@@ -205,6 +205,15 @@ pub fn save(
                 meta.tags.insert(target.clone(), tags);
                 changed = true;
             }
+            // 批注、平行稿也跟着文件走，改标题改名后不能丢
+            if let Some(c) = meta.comments.remove(&name) {
+                meta.comments.insert(target.clone(), c);
+                changed = true;
+            }
+            if let Some(d) = meta.drafts.remove(&name) {
+                meta.drafts.insert(target.clone(), d);
+                changed = true;
+            }
             if changed {
                 let _ = write_meta(dir, &meta);
             }

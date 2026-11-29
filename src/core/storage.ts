@@ -4,6 +4,7 @@ import type { DocStamp } from './docGuard'
 import { vaultStorage } from './storage-vault'
 import type { Comment } from './comments'
 import type { RawChapter } from './rawChapters'
+import type { Draft } from './drafts'
 
 /** 一次提交（文件模式才有） */
 export interface CommitInfo {
@@ -122,6 +123,9 @@ export interface DocStorage {
   /* ---- 批注（不写进 .md，存元数据） ---- */
   comments?(id: string): Promise<Comment[]>
   setComments?(id: string, list: Comment[]): Promise<void>
+  /* ---- 平行稿（同一篇的另一个写法；存元数据，跟着 git 走） ---- */
+  drafts?(id: string): Promise<Draft[]>
+  setDrafts?(id: string, list: Draft[]): Promise<void>
 }
 
 /* ------------------------- 浏览器：IndexedDB ------------------------- */
@@ -133,6 +137,7 @@ const TAGS_KEY = 'quill-set:tags'
 const TRASH_KEY = 'quill-set:trash'
 const STATS_KEY = 'quill-set:stats'
 const COMMENTS_KEY = 'quill-set:comments'
+const DRAFTS_KEY = 'quill-set:drafts'
 
 let handle: Promise<IDBPDatabase> | null = null
 
@@ -281,6 +286,15 @@ export const browserStorage: DocStorage = {
     if (list.length) all[id] = list
     else delete all[id]
     writeJson(COMMENTS_KEY, all)
+  },
+  async drafts(id) {
+    return readJson<Record<string, Draft[]>>(DRAFTS_KEY, {})[id] ?? []
+  },
+  async setDrafts(id, list) {
+    const all = readJson<Record<string, Draft[]>>(DRAFTS_KEY, {})
+    if (list.length) all[id] = list
+    else delete all[id]
+    writeJson(DRAFTS_KEY, all)
   },
 }
 

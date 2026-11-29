@@ -19,6 +19,7 @@ export interface MenuCtx {
   commentCount: number
   commentsOpen: boolean
   historyOpen: boolean
+  draftsOpen: boolean
   focusMode: boolean
   typewriter: boolean
   theme: Theme
@@ -45,6 +46,7 @@ export interface MenuCtx {
   setReaderOpen: Dispatch<SetStateAction<boolean>>
   setCommentsOpen: Dispatch<SetStateAction<boolean>>
   setHistoryOpen: Dispatch<SetStateAction<boolean>>
+  setDraftsOpen: Dispatch<SetStateAction<boolean>>
   setLibraryOpen: Dispatch<SetStateAction<boolean>>
   setSettingsOpen: Dispatch<SetStateAction<boolean>>
   setChatOpen: Dispatch<SetStateAction<boolean>>
@@ -67,6 +69,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     commentCount,
     commentsOpen,
     historyOpen,
+    draftsOpen,
     focusMode,
     typewriter,
     theme,
@@ -86,6 +89,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     setReaderOpen,
     setCommentsOpen,
     setHistoryOpen,
+    setDraftsOpen,
     setLibraryOpen,
     setSettingsOpen,
     setChatOpen,
@@ -180,6 +184,15 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
       on: historyOpen,
       disabled: !vaultMode || !hasDoc,
       onSelect: () => setHistoryOpen((v) => !v),
+    },
+    {
+      key: 'drafts',
+      icon: '⑂',
+      label: '平行稿',
+      hint: '试另一种写法',
+      on: draftsOpen,
+      disabled: !hasDoc,
+      onSelect: () => setDraftsOpen((v) => !v),
     },
     {
       key: 'focus',

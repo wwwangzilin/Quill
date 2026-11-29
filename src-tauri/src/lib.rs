@@ -316,6 +316,23 @@ fn set_doc_comments(
     vault::set_comments(&dir, &file, comments)
 }
 
+/// 平行稿：同一篇文档的另一个写法，存在 .quill-meta.json 里，跟着 git 走
+#[tauri::command]
+fn doc_drafts(app: tauri::AppHandle, file: String) -> Result<Vec<vault::Draft>, String> {
+    let dir = prepare(&app)?;
+    Ok(vault::drafts_of(&dir, &file))
+}
+
+#[tauri::command]
+fn set_doc_drafts(
+    app: tauri::AppHandle,
+    file: String,
+    drafts: Vec<vault::Draft>,
+) -> Result<(), String> {
+    let dir = prepare(&app)?;
+    vault::set_drafts(&dir, &file, drafts)
+}
+
 #[tauri::command]
 fn list_trash(app: tauri::AppHandle) -> Result<Vec<TrashEntry>, String> {
     let dir = prepare(&app)?;
@@ -817,6 +834,8 @@ pub fn run() {
             all_tags,
             doc_comments,
             set_doc_comments,
+            doc_drafts,
+            set_doc_drafts,
             list_trash,
             restore_trash,
             purge_trash,

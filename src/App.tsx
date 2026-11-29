@@ -5,6 +5,7 @@ import EditorPane from './editor/EditorPane'
 import Sidebar from './ui/Sidebar'
 import MindMap from './ui/MindMap'
 import HistoryDrawer from './ui/HistoryDrawer'
+import DraftsDrawer from './ui/DraftsDrawer'
 import ToastHost from './ui/ToastHost'
 import { toast } from './ui/toast'
 import { useSetting } from './core/settings'
@@ -82,6 +83,7 @@ export default function App() {
   const cycleTheme = useCallback(() => setTheme((t) => nextTheme(t)), [])
   const [mapSnap, setMapSnap] = useState<{ content: JSONContent; title: string } | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [draftsOpen, setDraftsOpen] = useState(false)
   const [focusMode, setFocusMode] = useSetting('focus-mode', false)
   const [typewriter, setTypewriter] = useSetting('typewriter', false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -558,6 +560,7 @@ export default function App() {
     commentCount: comments.length,
     commentsOpen,
     historyOpen,
+    draftsOpen,
     focusMode,
     typewriter,
     theme,
@@ -584,6 +587,7 @@ export default function App() {
     setReaderOpen,
     setCommentsOpen,
     setHistoryOpen,
+    setDraftsOpen,
     setLibraryOpen,
     setSettingsOpen,
     setChatOpen,
@@ -865,6 +869,14 @@ export default function App() {
             file={doc.id}
             onClose={() => setHistoryOpen(false)}
             onRestored={() => void openDoc(doc.id)}
+          />
+        )}
+
+        {draftsOpen && doc && (
+          <DraftsDrawer
+            doc={doc}
+            onClose={() => setDraftsOpen(false)}
+            onAdopted={() => void openDoc(doc.id)}
           />
         )}
 

@@ -1,6 +1,6 @@
-//! 元数据（`.quill-meta.json`）：星标、标签、批注。
+//! 元数据（`.quill-meta.json`）：星标、标签、批注、平行稿。
 //!
-//! 三类东西共用一个文件，所以所有写入口都走 `edit_meta` 这一把锁。
+//! 几类东西共用一个文件，所以所有写入口都走 `edit_meta` 这一把锁。
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -33,6 +33,18 @@ pub struct Comment {
     pub color: Option<String>,
 }
 
+/// 一份平行稿：同一篇文档的另一个写法（Markdown 全文快照）。
+///
+/// 和批注一样属于元数据，不进正文 .md、不出现在文档库里，但跟着 git 走。
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Draft {
+    pub id: String,
+    pub name: String,
+    pub created: i64,
+    pub md: String,
+}
+
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct VaultMeta {
     #[serde(default)]
@@ -42,6 +54,9 @@ pub struct VaultMeta {
     /// 文件名 → 该文档的批注
     #[serde(default)]
     pub comments: HashMap<String, Vec<Comment>>,
+    /// 文件名 → 该文档的平行稿
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub drafts: HashMap<String, Vec<Draft>>,
 }
 
 pub fn read_meta(dir: &Path) -> VaultMeta {
@@ -139,6 +154,29 @@ pub fn set_comments(dir: &Path, file: &str, list: Vec<Comment>) -> Result<(), St
     Ok(())
 }
 
+/// 某篇文档的全部平行稿
+pub fn drafts_of(dir: &Path, file: &str) -> Vec<Draft> {
+    let name = match safe_name(file) {
+        Ok(n) => n,
+        Err(_) => return Vec::new(),
+    };
+    read_meta(dir).drafts.get(&name).cloned().unwrap_or_default()
+}
+
+/// 整体覆盖某篇文档的平行稿
+pub fn set_drafts(dir: &Path, file: &str, list: Vec<Draft>) -> Result<(), String> {
+    let name = safe_name(file)?;
+    edit_meta(dir, |meta| {
+        if list.is_empty() {
+            meta.drafts.remove(&name);
+        } else {
+            meta.drafts.insert(name.clone(), list);
+        }
+    })?;
+    let _ = commit(dir, &format!("平行稿《{}》", name.trim_end_matches(".md")));
+    Ok(())
+}
+
 pub fn all_tags(dir: &Path) -> Vec<String> {
     let meta = read_meta(dir);
     let mut out: Vec<String> = Vec::new();
@@ -151,4 +189,58 @@ pub fn all_tags(dir: &Path) -> Vec<String> {
     }
     out.sort();
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(tag: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("quill-meta-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn draft(id: &str, md: &str) -> Draft {
+        Draft { id: id.into(), name: format!("稿{id}"), created: 1, md: md.into() }
+    }
+
+    #[test]
+    fn drafts_round_trip_and_clear() {
+        let d = tmp("drafts");
+        assert!(drafts_of(&d, "a.md").is_empty());
+        set_drafts(&d, "a.md", vec![draft("1", "# A\n\n正文"), draft("2", "另一版")]).unwrap();
+        let got = drafts_of(&d, "a.md");
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[0].md, "# A\n\n正文");
+        assert!(drafts_of(&d, "b.md").is_empty());
+        set_drafts(&d, "a.md", vec![]).unwrap();
+        assert!(drafts_of(&d, "a.md").is_empty());
+        // 清空后元数据里不留空的 drafts 字段
+        let text = std::fs::read_to_string(d.join(META_FILE)).unwrap();
+        assert!(!text.contains("drafts"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn old_meta_without_drafts_still_loads() {
+        let d = tmp("old");
+        std::fs::write(d.join(META_FILE), "{\"starred\":[\"a.md\"]}").unwrap();
+        let m = read_meta(&d);
+        assert_eq!(m.starred, vec!["a.md".to_string()]);
+        assert!(m.drafts.is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn drafts_do_not_disturb_comments_or_tags() {
+        let d = tmp("mix");
+        set_tags(&d, "a.md", vec!["草稿".into()]).unwrap();
+        set_drafts(&d, "a.md", vec![draft("1", "x")]).unwrap();
+        let m = read_meta(&d);
+        assert_eq!(m.tags.get("a.md").unwrap(), &vec!["草稿".to_string()]);
+        assert_eq!(m.drafts.get("a.md").unwrap().len(), 1);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

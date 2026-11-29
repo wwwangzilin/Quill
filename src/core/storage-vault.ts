@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { docToMarkdown } from './markdown'
 import { parseDocument } from './md-parse'
 import type { Comment } from './comments'
+import type { Draft } from './drafts'
 import type { RawChapter } from './rawChapters'
 import type { CommitInfo, ContextChunk, DocStorage, RemoteInfo, TrashItem } from './storage'
 import { asSaveConflict, type DocStamp } from './docGuard'
@@ -270,5 +271,13 @@ export const vaultStorage: DocStorage = {
 
   async setComments(id, list) {
     await invoke('set_doc_comments', { file: id, comments: list })
+  },
+
+  async drafts(id) {
+    return await invoke<Draft[]>('doc_drafts', { file: id })
+  },
+
+  async setDrafts(id, list) {
+    await invoke('set_doc_drafts', { file: id, drafts: list })
   },
 }
