@@ -27,6 +27,7 @@ import { applyRespectMotion, readRespectMotion } from '../core/motion'
 import { THEMES, type Theme } from '../core/theme'
 import AccentPicker from './AccentPicker'
 import { PERF_FULL, PERF_LITE, applyPerf, isLite, usePerf } from '../core/perf'
+import { applyLiquid, liquidSupported, useLiquid } from '../core/liquidGlass'
 import { isDesktop, type DesktopPrefs } from '../core/desktop'
 import { checkUpdate, currentVersion, installUpdate, type UpdateInfo } from '../core/update'
 import { toast } from './toast'
@@ -123,6 +124,7 @@ export default function SettingsView({
   const [respectMotion, setRespectMotion] = useState(readRespectMotion)
   /** 性能设置：模糊 / 质感 / 动效 / 3D 书架各自可关 */
   const perf = usePerf()
+  const liquid = useLiquid()
 
   /** 生成参数：拖一下即时生效，不必等「保存设置」 */
   const [tuning, setTuning] = useAiTuning()
@@ -350,6 +352,19 @@ export default function SettingsView({
           </button>
         ))}
       </div>
+
+      {liquidSupported() && (
+        <label className="sc-row" style={{ cursor: 'pointer', marginTop: 10 }}>
+          <span>
+            液态玻璃（实验）
+            <div className="hint">
+              选字浮条、命令面板、菜单与提示的边缘会折射背后的内容。较吃显卡；
+              「性能 → 毛玻璃模糊」关闭时自动失效
+            </div>
+          </span>
+          <input type="checkbox" checked={liquid} onChange={(e) => applyLiquid(e.target.checked)} />
+        </label>
+      )}
 
       <AccentPicker theme={theme} />
 

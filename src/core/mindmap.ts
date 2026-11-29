@@ -10,7 +10,7 @@
  */
 import { hierarchy, tree, type HierarchyPointNode } from 'd3-hierarchy'
 import type { JSONContent } from '@tiptap/core'
-import { extractChapters } from './chapters'
+import { extractChapters } from './chapters.ts'
 
 export type MapLayout = 'logic' | 'logicLeft' | 'mind' | 'org' | 'outline' | 'fishbone'
 

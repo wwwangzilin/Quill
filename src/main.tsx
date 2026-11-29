@@ -1,9 +1,11 @@
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import LiquidGlassDefs from './ui/LiquidGlassDefs'
 import QuickNote from './windows/QuickNote'
 import Sticky from './windows/Sticky'
 import { applyAppearance } from './core/fonts'
 import { initMotion } from './core/motion'
+import { initLiquid } from './core/liquidGlass'
 import { initPerf } from './core/perf'
 import { loadCustomFonts } from './core/customFonts'
 import { initSpotlight } from './core/spotlight'
@@ -25,6 +27,8 @@ initTheme()
 initMotion()
 // 性能开关（模糊 / 质感 / 动效）：同样要在渲染前贴到 <html> 上
 initPerf()
+// 液态玻璃（默认关）：同样要在渲染前决定贴不贴 class
+initLiquid()
 // 卡片悬停的鼠标跟随柔光（只写 --mx/--my 两个变量）
 initSpotlight()
 applyAppearance()
@@ -42,12 +46,28 @@ const role = windowRole()
 boot.push('role ' + JSON.stringify(role))
 
 try {
+  // 滤镜库每种窗口都挂一份：class 是全局的，少了它 backdrop-filter 会整条失效
   if (role.kind === 'quicknote') {
-    root.render(<QuickNote />)
+    root.render(
+      <>
+        <LiquidGlassDefs />
+        <QuickNote />
+      </>,
+    )
   } else if (role.kind === 'sticky') {
-    root.render(<Sticky doc={role.doc} />)
+    root.render(
+      <>
+        <LiquidGlassDefs />
+        <Sticky doc={role.doc} />
+      </>,
+    )
   } else {
-    root.render(<App />)
+    root.render(
+      <>
+        <LiquidGlassDefs />
+        <App />
+      </>,
+    )
   }
   boot.push('rendered')
 } catch (err) {

@@ -8,6 +8,7 @@ import {
   type MapLayout,
 } from '../core/mindmap'
 import { addChild, deleteNode, moveNode, renameNode } from '../core/mindmapEdit'
+import { toMarkdownOutline, toOpml } from '../core/mindmapExport'
 import { isDarkTheme } from '../core/theme'
 import { toast } from './toast'
 
@@ -266,6 +267,20 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
 
   /* ---------- 导出 ---------- */
 
+  /** 文本类导出：OPML 给别的导图 / 大纲软件，Markdown 大纲贴回任何编辑器 */
+  const exportText = (format: 'opml' | 'md') => {
+    const safe = title.trim().replace(/[\\/:*?"<>|]/g, '_') || '导图'
+    const body = format === 'opml' ? toOpml(outline) : toMarkdownOutline(outline)
+    const mime = format === 'opml' ? 'text/x-opml;charset=utf-8' : 'text/markdown;charset=utf-8'
+    const href = URL.createObjectURL(new Blob([body], { type: mime }))
+    const a = document.createElement('a')
+    a.href = href
+    a.download = `${safe}.${format === 'opml' ? 'opml' : 'md'}`
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(href), 2000)
+    toast.success(format === 'opml' ? '已导出 OPML' : '已导出 Markdown 大纲', a.download)
+  }
+
   const exportImage = async (format: 'png' | 'svg') => {
     const svg = svgRef.current
     if (!svg) return
@@ -457,6 +472,12 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
             </button>
             <button className="btn" onClick={() => void exportImage('svg')} title="导出为矢量 SVG">
               导出 SVG
+            </button>
+            <button className="btn" onClick={() => exportText('opml')} title="导出为 OPML，可导入 XMind 等大纲 / 导图软件">
+              导出 OPML
+            </button>
+            <button className="btn" onClick={() => exportText('md')} title="导出为 Markdown 嵌套列表">
+              导出大纲
             </button>
           </>
         )}

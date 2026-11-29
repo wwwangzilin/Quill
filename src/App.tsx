@@ -36,6 +36,8 @@ import { useDesktopPrefs } from './app/useDesktopPrefs'
 import { useUpdateCheck } from './app/useUpdateCheck'
 import { useComments } from './app/useComments'
 import { useExportImport } from './app/useExportImport'
+import { useOpenWith } from './app/useOpenWith'
+import { useReadingReminder } from './app/useReadingReminder'
 import { useEditorBridge } from './app/useEditorBridge'
 import { useDocSession } from './app/useDocSession'
 import ConflictDialog from './ui/ConflictDialog'
@@ -371,6 +373,10 @@ export default function App() {
     importFiles,
     importPaths,
   } = useExportImport({ docRef, liveRef, editorRef, refreshDocs })
+  // 双击 .md / .txt / .epub 或再开一次 Quill 时，把文件导入并打开
+  useOpenWith({ importPaths, openDoc })
+  // 每日阅读提醒（到点、今天还没读够 → 系统通知）
+  useReadingReminder()
   const { desk, autostart, applyDesk, applyAutostart } = useDesktopPrefs()
   useUpdateCheck()
 

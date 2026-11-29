@@ -150,18 +150,20 @@ export function useExportImport(opts: {
    * 所以这条和上面那几个入口不是一回事，得单独接。
    */
   const importPaths = useCallback(
-    async (paths: string[]) => {
+    async (paths: string[]): Promise<boolean> => {
       try {
         const items = await readPathsAsDocs(paths)
         if (!items.length) {
           toast.info('不支持的文件类型', '仅支持 .md / .markdown / .txt / .epub')
-          return
+          return false
         }
         const n = await importMarkdown(items)
         await refreshDocs()
         toast.success(`已导入 ${n} 篇文档`, '同名文件自动加序号，不会覆盖；EPUB 按整本书导入，每章一个二级标题')
+        return true
       } catch (err) {
         toast.error('导入失败', String(err).slice(0, 120))
+        return false
       }
     },
     [refreshDocs],

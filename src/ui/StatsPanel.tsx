@@ -14,7 +14,7 @@ import {
   type DayPoint,
 } from '../core/readStats'
 import { goalProgress, goalStreak, loadGoal, saveGoal } from '../core/readGoal'
-import { GoalPicker } from './GoalRing'
+import { GoalPicker, RemindRow } from './GoalRing'
 
 interface Props {
   open: boolean
@@ -231,6 +231,7 @@ export default function StatsPanel({ open, onClose }: Props) {
                     }}
                   />
                 </div>
+                <RemindRow />
                 {goal > 0 && (
                   <div className="stats-goal-body">
                     {(() => {

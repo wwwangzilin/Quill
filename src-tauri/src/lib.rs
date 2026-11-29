@@ -2,7 +2,9 @@ mod ai;
 mod backup;
 mod desktop;
 mod git;
+mod openargs;
 mod vault;
+mod watch;
 mod webdav;
 
 use std::collections::{HashMap, HashSet};
@@ -11,6 +13,7 @@ use std::sync::Mutex;
 use tauri::window::Color;
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use openargs::paths_from_args;
 use vault::{DocEntry, SaveError, SaveResult, TrashEntry, VaultInfo};
 
 /// 每次调用都确保仓库就绪：目录存在 + git init + 本地身份兜底
@@ -33,6 +36,36 @@ fn toggle_window(app: &tauri::AppHandle) {
     }
 }
 
+
+/* ------------------------- 文件关联 / 单实例 ------------------------- */
+
+/// 系统交给我们、还没被前端取走的文件路径。
+///
+/// 双击 .md / .txt / .epub 时，系统把路径放在命令行参数里（macOS 走 Opened 事件）。
+/// 冷启动时前端还没挂好，事件会丢，所以先存在这里，由前端挂好后主动来取。
+#[derive(Default)]
+struct PendingOpen(Mutex<Vec<String>>);
+
+/// 把路径交给前端：先入队，再通知。前端收到通知后调 take_pending_open 取走。
+fn queue_open(app: &tauri::AppHandle, paths: Vec<String>) {
+    if paths.is_empty() {
+        return;
+    }
+    if let Ok(mut q) = app.state::<PendingOpen>().0.lock() {
+        q.extend(paths);
+    }
+    let _ = app.emit("quill:open-files", ());
+}
+
+/// 前端挂好之后来取（冷启动参数 / 二次启动转发 / macOS Opened），取走即清空
+#[tauri::command]
+fn take_pending_open(state: tauri::State<'_, PendingOpen>) -> Vec<String> {
+    state
+        .0
+        .lock()
+        .map(|mut q| std::mem::take(&mut *q))
+        .unwrap_or_default()
+}
 
 /* ------------------------------ 备份与恢复 ------------------------------ */
 
@@ -630,7 +663,14 @@ fn reveal_vault(app: tauri::AppHandle) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        // 单实例必须第一个注册。再次双击文件 / 再开一次 Quill 时，
+        // 新进程会把参数转给这里然后自己退出，我们负责把主窗口叫出来并打开那个文件
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            desktop::show_main(app);
+            queue_open(app, paths_from_args(&argv, Some(std::path::Path::new(&cwd))));
+        }))
         .manage(ReadyWindows::default())
+        .manage(PendingOpen::default())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
@@ -661,6 +701,19 @@ pub fn run() {
         // 自动更新：更新包必须带 minisign 签名，验不过就直接拒绝装
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
+        // 记住主窗口的大小、位置、是否最大化。便签 / 磁贴窗口自己定位，不记。
+        // 刻意不记「可见」：上次是收在托盘退出的，下次启动不能也藏着，不然像是没启动
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::POSITION
+                        | tauri_plugin_window_state::StateFlags::MAXIMIZED,
+                )
+                .with_filter(|label| label == "main")
+                .build(),
+        )
         .setup(|app| {
             if cfg!(debug_assertions) && std::env::var_os("QUILL_NO_LOG").is_none() {
                 app.handle().plugin(
@@ -669,9 +722,22 @@ pub fn run() {
                         .build(),
                 )?;
             }
+            // 双击文件启动：参数里的路径先存着，前端挂好后来取
+            let args: Vec<String> = std::env::args().collect();
+            let cwd = std::env::current_dir().ok();
+            if let Ok(mut q) = app.state::<PendingOpen>().0.lock() {
+                q.extend(paths_from_args(&args, cwd.as_deref()));
+            }
             // 启动即初始化仓库，省得第一次保存时才发现问题
-            if let Err(err) = prepare(app.handle()) {
-                log::warn!("vault 初始化失败: {err}");
+            match prepare(app.handle()) {
+                // 监听文档库：外部改动实时通知前端（失败只是退回「聚焦时检查」，不影响使用）
+                Ok(dir) => match watch::start(app.handle().clone(), dir) {
+                    Ok(w) => {
+                        app.manage(w);
+                    }
+                    Err(err) => log::warn!("文档库监听启动失败，退回聚焦时检查: {err}"),
+                },
+                Err(err) => log::warn!("vault 初始化失败: {err}"),
             }
             // 桌面行为偏好：托盘与「关闭到托盘」发生在前端之外，Rust 侧得自己存一份
             let prefs = desktop::load(app.handle());
@@ -733,6 +799,7 @@ pub fn run() {
             reveal_vault,
             search_vault,
             read_file_b64,
+            take_pending_open,
             git_remote_info,
             save_git_settings,
             git_push_now,
@@ -774,6 +841,18 @@ pub fn run() {
         // 退出前补一次同步（内部有 6 秒超时，绝不会把退出卡住）
         if let tauri::RunEvent::ExitRequested { .. } = event {
             desktop::sync_on_exit(app_handle);
+        }
+        // macOS：双击文件 / 拖到 Dock 图标走这里，不走命令行参数
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        if let tauri::RunEvent::Opened { urls } = &event {
+            let paths = urls
+                .iter()
+                .filter_map(|u| u.to_file_path().ok())
+                .filter(|p| p.is_file() && is_openable(p))
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect();
+            desktop::show_main(app_handle);
+            queue_open(app_handle, paths);
         }
     });
 }

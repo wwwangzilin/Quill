@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { GOAL_PRESETS, goalProgress, goalStreak, loadGoal, saveGoal } from '../core/readGoal'
 import { loadStats } from '../core/readStats'
 import { dayKey } from '../core/readStats'
+import { loadRemind, saveRemind, type RemindPrefs } from '../core/readRemind'
+import { notifyNow } from '../app/useReadingReminder'
+import { toast } from './toast'
 
 const R = 9
 const C = 2 * Math.PI * R
@@ -18,6 +21,41 @@ export function GoalPicker({ goal, onChange }: { goal: number; onChange: (m: num
           {m} 分钟
         </button>
       ))}
+    </div>
+  )
+}
+
+/** 每日阅读提醒：开关 + 时间 + 「发一条试试」（顺便把系统通知权限问掉） */
+export function RemindRow() {
+  const [p, setP] = useState<RemindPrefs>(loadRemind)
+  const update = (next: RemindPrefs) => {
+    setP(next)
+    saveRemind(next)
+  }
+  return (
+    <div className="stats-remind">
+      <label className="stats-remind-on">
+        <input type="checkbox" checked={p.on} onChange={(e) => update({ ...p, on: e.target.checked })} />
+        <span>每天</span>
+      </label>
+      <input
+        type="time"
+        value={p.time}
+        disabled={!p.on}
+        aria-label="提醒时间"
+        onChange={(e) => e.target.value && update({ ...p, time: e.target.value })}
+      />
+      <span>提醒我读书（今天读够了就不打扰）</span>
+      <button
+        type="button"
+        className="btn ghost"
+        onClick={async () => {
+          const ok = await notifyNow('Quill 阅读提醒', '这是一条测试通知，能看到它就说明提醒可以正常弹出。')
+          if (!ok) toast.info('没能发出通知', '桌面版才有系统通知；如果是桌面版，请检查系统是否关闭了 Quill 的通知权限')
+        }}
+      >
+        发一条试试
+      </button>
     </div>
   )
 }

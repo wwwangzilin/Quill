@@ -1,0 +1,67 @@
+/* ==========================================================================
+   液态玻璃（实验性，设置里手动开）。开关状态见 core/liquidGlass.ts，
+   只在 Chromium 内核、且系统没要求减少透明效果时才会给 <html> 贴 .liquid-glass；
+   滤镜本体在 ui/LiquidGlassDefs.tsx（ql-bar / ql-pill / ql-card 三档）。
+
+   只给**小面积、浮在内容上的**表面用：选字浮条、命令面板、菜单、提示。
+   整块阅读区、侧栏不用 —— SVG 背景滤镜按帧重算，大面积会明显拖慢滚动与翻页。
+
+   「设置 → 性能 → 毛玻璃模糊」关掉时，37-perf.css 的 !important 会把这里的
+   backdrop-filter 一并压掉，所以不用再写一份降级。
+   ========================================================================== */
+
+html.liquid-glass {
+  /* 边缘高光：亮色玻璃白一点，夜色玻璃淡一点 */
+  --lq-rim: rgba(255, 255, 255, 0.55);
+  --lq-rim-soft: rgba(255, 255, 255, 0.22);
+  --lq-hi: rgba(255, 255, 255, 0.7);
+  --lq-tint: 42%;
+}
+html.liquid-glass[data-theme="glass-night"] {
+  --lq-rim: rgba(190, 220, 255, 0.34);
+  --lq-rim-soft: rgba(190, 220, 255, 0.12);
+  --lq-hi: rgba(210, 232, 255, 0.4);
+  --lq-tint: 52%;
+}
+
+/* ---- 小胶囊：选字后的浮条（批注 / AI 改写） ---- */
+html.liquid-glass .ai-sel-row {
+  background: color-mix(in srgb, var(--surface-solid) var(--lq-tint), transparent);
+  border-color: var(--lq-rim-soft);
+  backdrop-filter: url(#ql-pill) blur(2px) saturate(1.7) brightness(1.04);
+  -webkit-backdrop-filter: url(#ql-pill) blur(2px) saturate(1.7) brightness(1.04);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 0 0 1px var(--lq-rim-soft),
+    inset 0 1.5px 1px var(--lq-hi),
+    inset 0 -1px 1px var(--lq-rim-soft);
+}
+
+/* ---- 卡片：AI 面板 / 命令面板 / 菜单 / 提示 ---- */
+html.liquid-glass .ai-sel-panel,
+html.liquid-glass .palette,
+html.liquid-glass .menu,
+html.liquid-glass .tpl-menu,
+html.liquid-glass .model-menu,
+html.liquid-glass .toast {
+  background: color-mix(in srgb, var(--surface-solid) var(--lq-tint), transparent);
+  border-color: var(--lq-rim-soft);
+  backdrop-filter: url(#ql-card) blur(2px) saturate(1.7) brightness(1.04);
+  -webkit-backdrop-filter: url(#ql-card) blur(2px) saturate(1.7) brightness(1.04);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--lq-rim-soft),
+    inset 0 1.5px 1px var(--lq-hi),
+    inset 0 -1px 1px var(--lq-rim-soft);
+}
+
+/* 小条的提示（toast）窄而扁，用条形那档，免得左右边缘折得太狠 */
+html.liquid-glass .toast {
+  backdrop-filter: url(#ql-pill) blur(2px) saturate(1.7) brightness(1.04);
+  -webkit-backdrop-filter: url(#ql-pill) blur(2px) saturate(1.7) brightness(1.04);
+}
+
+/* 玻璃变得更透之后，里头的字要有底气：选中行不再靠一层淡色，加一点实一点的底 */
+html.liquid-glass .palette-row.on {
+  background: color-mix(in srgb, var(--accent-1) 22%, transparent);
+}

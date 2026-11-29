@@ -13,6 +13,7 @@ import { setAssetResolver } from '../core/asset'
 import type { Saving, HeavyOutline } from './types'
 import { toMeta, sortDocs, countChars, todayKey } from './docUtils'
 import { merge3 } from '../core/merge3'
+import { pickStartDoc, readMru } from '../core/startDoc'
 import {
   SaveConflictError,
   asSaveConflict,
@@ -66,6 +67,24 @@ export function useDocSession(ui: SessionUi) {
   const lastCharsRef = useRef(0)
   /** 磁盘上这一篇的摘要（我最后见到的那一版）—— 保存时的 baseDigest 就从这儿来 */
   const diskMarkRef = useRef<DiskMark | null>(null)
+  /*
+   * 「我自己正在写盘」的记号。
+   * 文档库监听会把我们自己的保存也报一遍；保存期间文件已经变了、基线摘要还没更新，
+   * 这时候去比对会把自己的保存误判成外部改动。所以保存进行中、或比对到一半又发生了保存，
+   * 这一轮比对作废（外部改动之后还会再被聚焦检查 / 下一次通知逮到）。
+   */
+  const putInflightRef = useRef(0)
+  const putEpochRef = useRef(0)
+  const guardedPut = useCallback(async (...args: Parameters<typeof storage.put>) => {
+    putInflightRef.current += 1
+    putEpochRef.current += 1
+    try {
+      return await storage.put(...args)
+    } finally {
+      putInflightRef.current -= 1
+      putEpochRef.current += 1
+    }
+  }, [])
   /** 上次成功保存（或打开）时的正文，三方合并的 base */
   const baseMdRef = useRef('')
   /** 有没有还没落盘的改动：窗口重新聚焦时据此决定「静默跟上」还是「弹冲突」 */
@@ -190,7 +209,7 @@ export function useDocSession(ui: SessionUi) {
         updatedAt: Date.now(),
       }
       try {
-        const res = await storage.put(candidate, {
+        const res = await guardedPut(candidate, {
           baseDigest: force ? null : diskMarkRef.current?.digest,
         })
         if (res.digest != null) {
@@ -301,7 +320,9 @@ export function useDocSession(ui: SessionUi) {
 
       // 启动时也走同一个打开入口：大文档在这里同样要进长文本模式，
       // 否则「自动判定」只在手动切文档时生效，一重启就漏了
-      if (list[0] && !cancelled) void openDoc(list[0].id)
+      // 打开上次最后看的那篇（而不是列表第一篇 = 最近修改的那篇）
+      const startId = pickStartDoc(list, readMru())
+      if (startId && !cancelled) void openDoc(startId)
       setReady(true)
     })()
     return () => {
@@ -420,7 +441,7 @@ export function useDocSession(ui: SessionUi) {
         toast.error('那个文件又不见了', info.renamedTo)
         return
       }
-      const res = await storage.put(
+      const res = await guardedPut(
         { ...base, id: info.renamedTo, title: live.title, content: live.content, updatedAt: Date.now() },
         { baseDigest: st?.digest },
       )
@@ -454,7 +475,7 @@ export function useDocSession(ui: SessionUi) {
     try {
       const fresh = await storage.create(live.title || base?.title || '未命名')
       const body: Doc = { ...fresh, title: live.title || fresh.title, content: live.content }
-      const res = await storage.put(body)
+      const res = await guardedPut(body)
       const next: Doc = { ...body, id: res.id }
       docRef.current = next
       liveRef.current = { title: next.title, content: next.content }
@@ -506,19 +527,21 @@ export function useDocSession(ui: SessionUi) {
   /*
    * 窗口重新聚焦时对一眼磁盘。
    *
-   * 为什么先做「聚焦时检查」而不是实时监听：实时监听要引 notify / fsevents，
-   * 三平台的坑比收益大；而一个人改完外部文件，回到 Quill 的第一件事就是点窗口，
-   * 这一刻足以覆盖绝大多数场景。
+   * 聚焦检查是兜底：监听可能没起来（权限、网络盘），而一个人改完外部文件，
+   * 回到 Quill 的第一件事就是点窗口。实时通知见下面的 quill:vault-changed。
    */
   useEffect(() => {
     if (!vaultMode || !storage.stamp) return
     let busy = false
     const check = async () => {
       const cur = docRef.current
-      if (busy || !cur || conflictRef.current) return
+      if (busy || !cur || conflictRef.current || putInflightRef.current > 0) return
       busy = true
+      const epoch = putEpochRef.current
       try {
         const st = await storage.stamp!(cur.id)
+        // 比对期间我自己存过盘：这一轮的摘要对不上基线是正常的，不是外部改动
+        if (putInflightRef.current > 0 || putEpochRef.current !== epoch) return
         const mark = diskMarkRef.current
         if (!st.exists) {
           // 没有基线 = 这篇本来就没落过盘（新建还没保存），不算被删
@@ -563,7 +586,42 @@ export function useDocSession(ui: SessionUi) {
     }
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisible)
+
+    /*
+     * 实时那一半：Rust 侧监听文档库，外部改了文件就发 quill:vault-changed（带变化的文件名）。
+     * · 当前这篇变了 → 走同一个 check()，是不是自己刚存的、要不要载入、要不要弹冲突，全看摘要
+     * · 别的文件变了 → 只刷新列表；只有当前这篇变了（多半是自己保存）就不重复刷
+     */
+    let alive = true
+    let unlisten: (() => void) | undefined
+    void (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event')
+        const un = await listen<string[]>('quill:vault-changed', (e) => {
+          const names = Array.isArray(e.payload) ? e.payload : []
+          const curId = docRef.current?.id
+          if (names.some((n) => n !== curId)) {
+            void storage
+              .list()
+              .then((list) => alive && setDocs(list))
+              .catch(() => {})
+            void storage
+              .allTags()
+              .then((tags) => alive && setAllTags(tags))
+              .catch(() => {})
+          }
+          if (curId && names.includes(curId)) void check()
+        })
+        if (alive) unlisten = un
+        else un()
+      } catch {
+        /* 浏览器模式没有 Tauri API，只靠聚焦检查 */
+      }
+    })()
+
     return () => {
+      alive = false
+      unlisten?.()
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onVisible)
     }

@@ -28,6 +28,14 @@ tauri-plugin-autostart = "2"
 tauri-plugin-updater = "2"
 # 更新装完重启自己
 tauri-plugin-process = "2"
+# 单实例 + 把双击的文件转给已运行的那个 Quill
+tauri-plugin-single-instance = "2"
+# 记住主窗口大小 / 位置 / 最大化
+tauri-plugin-window-state = "2"
+# 文档库实时监听（外部编辑器 / git 改了文件）
+notify = "8"
+# 系统通知（每日阅读提醒）
+tauri-plugin-notification = "2"
 # AI 续写：走兼容 OpenAI 的 /chat/completions。
 # tauri 自己就依赖 reqwest，版本对齐到同一个大版本，省一份重复编译。
 reqwest = { version = "0.13", features = ["json", "stream"] }
