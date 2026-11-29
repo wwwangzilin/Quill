@@ -29,6 +29,8 @@ import { BM_CATS } from '../core/bookmarks'
 import { Icon } from './Icon'
 import GoalRing from './GoalRing'
 import Recap from './reader/Recap'
+import PurifyDialog from './PurifyDialog'
+import { compileFor, loadRules, purifyDoc, purifyText, saveRules, type PurifyRule } from '../core/purify'
 import { isBigJump, pushSpot, popSpot } from '../core/backSpot'
 import { formatQuote, loadQuoteFmt } from '../core/quoteFmt'
 import { useSetting } from '../core/settings'
@@ -95,7 +97,7 @@ export { }
 export default function ReaderView({
   docId,
   title,
-  doc,
+  doc: docProp,
   outline: outlineProp,
   comments,
   onSaveComment,
@@ -113,6 +115,16 @@ export default function ReaderView({
 
   /** 超大文档：只有目录，正文按章现取 */
   const heavy = Boolean(outlineProp?.length)
+
+  /*
+   * 净化规则：阅读时去广告 / 水印 / 错别字。只改「显示出来的」，原文不动。
+   * 下面所有用到 doc 的地方（分章、搜索、朗读、批注定位）拿到的都是净化后的这一份，
+   * 所以彼此的文字下标始终对得上；批注靠引用原文片段定位，不受影响。
+   */
+  const [purifyRules, setPurifyRules] = useState<PurifyRule[]>(loadRules)
+  const [purifyOpen, setPurifyOpen] = useState(false)
+  const purify = useMemo(() => compileFor(purifyRules, docId), [purifyRules, docId])
+  const doc = useMemo(() => (docProp ? purifyDoc(docProp, purify) : undefined), [docProp, purify])
 
   /* 自定义章节规则：自动识别认错章时，用户自己写的正则。按书存本机。 */
   const [rule, setRule] = useState(() => loadRule(docId))
@@ -275,7 +287,8 @@ export default function ReaderView({
         if (!alive) return
         // 扒来的小说是单换行分段，Markdown 不认 —— 不补就是一个巨型段落
         setHeavyRaw(raw ?? '')
-        setHeavyBlocks(parseDocument(softWrapToParagraphs(raw ?? '')).doc.content ?? [])
+        // heavyRaw 留原文（摘出来改要拿它去对原书）；显示用的才过净化
+        setHeavyBlocks(parseDocument(softWrapToParagraphs(purifyText(raw ?? '', purify))).doc.content ?? [])
       })
       .catch(() => {
         if (alive) setHeavyBlocks([])
@@ -286,7 +299,7 @@ export default function ReaderView({
     return () => {
       alive = false
     }
-  }, [heavy, outline, docId, ci])
+  }, [heavy, outline, docId, ci, purify])
 
   const blocks = heavy ? heavyBlocks : (chapter?.blocks ?? [])
   /** 当前这一章在原文件里的**字节区间** —— 摘出去改、合并回来，全靠它定位 */
@@ -687,11 +700,11 @@ export default function ReaderView({
         const seg = outline[Math.min(i, outline.length - 1)]
         if (!seg) return ''
         const raw = (await storage.readSlice?.(docId, seg.from, seg.to)) ?? ''
-        return flatText(parseDocument(softWrapToParagraphs(raw)).doc.content ?? [])
+        return flatText(parseDocument(softWrapToParagraphs(purifyText(raw, purify))).doc.content ?? [])
       }
       return flatText(chapters[i]?.blocks ?? [])
     },
-    [heavy, outline, docId, chapters],
+    [heavy, outline, docId, chapters, purify],
   )
   /** 规则预览要的原文：超大文档整篇原文，普通文档每个顶层块的文字 */
   const loadRuleSource = useCallback(async (): Promise<RuleSource> => {
@@ -1181,6 +1194,13 @@ export default function ReaderView({
           <span className="reader-page">
             {page + 1} / {pages}
           </span>
+          <button
+            className={'btn ghost icon' + (purify.length ? ' pf-active' : '')}
+            onClick={() => setPurifyOpen(true)}
+            title={purify.length ? `净化规则（${purify.length} 条生效）` : '净化规则：去广告 / 水印 / 错别字（只改显示，不改原文）'}
+          >
+            <Icon name="filter" />
+          </button>
           <Recap docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} />
           <GoalRing />
           <ReaderStylePanel
@@ -1392,6 +1412,17 @@ export default function ReaderView({
         </footer>
       </main>
 
+      <PurifyDialog
+        open={purifyOpen}
+        docId={docId}
+        rules={purifyRules}
+        sample={heavy ? heavyRaw : (docProp?.content ?? []).map((b) => flatText([b])).join('\n')}
+        onChange={(r) => {
+          setPurifyRules(r)
+          saveRules(r)
+        }}
+        onClose={() => setPurifyOpen(false)}
+      />
       <ChapterRuleDialog
         open={ruleOpen}
         initial={rule}
