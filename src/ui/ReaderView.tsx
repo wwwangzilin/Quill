@@ -28,6 +28,7 @@ import { aheadBy } from '../core/progressAhead'
 import { BM_CATS } from '../core/bookmarks'
 import { Icon } from './Icon'
 import GoalRing from './GoalRing'
+import Recap from './reader/Recap'
 import { isBigJump, pushSpot, popSpot } from '../core/backSpot'
 import { formatQuote, loadQuoteFmt } from '../core/quoteFmt'
 import { useSetting } from '../core/settings'
@@ -1180,6 +1181,7 @@ export default function ReaderView({
           <span className="reader-page">
             {page + 1} / {pages}
           </span>
+          <Recap docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} />
           <GoalRing />
           <ReaderStylePanel
             style={rstyle}
