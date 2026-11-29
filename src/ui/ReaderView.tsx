@@ -30,6 +30,9 @@ import { Icon } from './Icon'
 import GoalRing from './GoalRing'
 import Recap from './reader/Recap'
 import PurifyDialog from './PurifyDialog'
+import { buildConverter, convertDoc, loadZhMode, nextZhMode, saveZhMode, ZH_LABEL, type ZhFn, type ZhMode } from '../core/zhconv'
+import ReadKeysDialog from './ReadKeysDialog'
+import { loadReadKeys, resolveKey, keyId, saveReadKeys, type ReadKeyConfig } from '../core/readKeys'
 import { compileFor, loadRules, purifyDoc, purifyText, saveRules, type PurifyRule } from '../core/purify'
 import { isBigJump, pushSpot, popSpot } from '../core/backSpot'
 import { formatQuote, loadQuoteFmt } from '../core/quoteFmt'
@@ -123,8 +126,33 @@ export default function ReaderView({
    */
   const [purifyRules, setPurifyRules] = useState<PurifyRule[]>(loadRules)
   const [purifyOpen, setPurifyOpen] = useState(false)
+  const [keysOpen, setKeysOpen] = useState(false)
+  const [readKeys, setReadKeys] = useState<ReadKeyConfig>(() => loadReadKeys())
   const purify = useMemo(() => compileFor(purifyRules, docId), [purifyRules, docId])
-  const doc = useMemo(() => (docProp ? purifyDoc(docProp, purify) : undefined), [docProp, purify])
+  /*
+   * 简繁转换：在净化之后、显示之前再过一道。字典（约 100KB）第一次用到才加载。
+   * 转换前后长度一致，文字下标不变，书签 / 朗读 / 搜索命中位置都对得上。
+   */
+  const [zhMode, setZhMode] = useState<ZhMode>(loadZhMode)
+  const [zhFn, setZhFn] = useState<ZhFn | null>(null)
+  useEffect(() => {
+    if (zhMode === 'off') {
+      setZhFn(null)
+      return
+    }
+    let alive = true
+    void import('../core/zhconvData').then((d) => {
+      if (!alive) return
+      setZhFn(() => buildConverter(zhMode === 's2t' ? { chars: d.S2T_CHARS, phrases: d.S2T_PHRASES } : { chars: d.T2S_CHARS, phrases: d.T2S_PHRASES }))
+    })
+    return () => {
+      alive = false
+    }
+  }, [zhMode])
+  const doc = useMemo(
+    () => (docProp ? convertDoc(purifyDoc(docProp, purify), zhFn) : undefined),
+    [docProp, purify, zhFn],
+  )
 
   /* 自定义章节规则：自动识别认错章时，用户自己写的正则。按书存本机。 */
   const [rule, setRule] = useState(() => loadRule(docId))
@@ -288,7 +316,7 @@ export default function ReaderView({
         // 扒来的小说是单换行分段，Markdown 不认 —— 不补就是一个巨型段落
         setHeavyRaw(raw ?? '')
         // heavyRaw 留原文（摘出来改要拿它去对原书）；显示用的才过净化
-        setHeavyBlocks(parseDocument(softWrapToParagraphs(purifyText(raw ?? '', purify))).doc.content ?? [])
+        setHeavyBlocks(parseDocument(softWrapToParagraphs(zhFn ? zhFn(purifyText(raw ?? '', purify)) : purifyText(raw ?? '', purify))).doc.content ?? [])
       })
       .catch(() => {
         if (alive) setHeavyBlocks([])
@@ -299,7 +327,7 @@ export default function ReaderView({
     return () => {
       alive = false
     }
-  }, [heavy, outline, docId, ci, purify])
+  }, [heavy, outline, docId, ci, purify, zhFn])
 
   const blocks = heavy ? heavyBlocks : (chapter?.blocks ?? [])
   /** 当前这一章在原文件里的**字节区间** —— 摘出去改、合并回来，全靠它定位 */
@@ -700,11 +728,11 @@ export default function ReaderView({
         const seg = outline[Math.min(i, outline.length - 1)]
         if (!seg) return ''
         const raw = (await storage.readSlice?.(docId, seg.from, seg.to)) ?? ''
-        return flatText(parseDocument(softWrapToParagraphs(purifyText(raw, purify))).doc.content ?? [])
+        return flatText(parseDocument(softWrapToParagraphs(zhFn ? zhFn(purifyText(raw, purify)) : purifyText(raw, purify))).doc.content ?? [])
       }
       return flatText(chapters[i]?.blocks ?? [])
     },
-    [heavy, outline, docId, chapters, purify],
+    [heavy, outline, docId, chapters, purify, zhFn],
   )
   /** 规则预览要的原文：超大文档整篇原文，普通文档每个顶层块的文字 */
   const loadRuleSource = useCallback(async (): Promise<RuleSource> => {
@@ -1037,6 +1065,14 @@ export default function ReaderView({
     const onKey = (e: KeyboardEvent) => {
       // 外观面板自己会收（它在同一个 Esc 里先于关闭阅读视图处理），这里让路
       if (e.key === 'Escape' && styleOpenRef.current) return
+      // 键位面板开着：按键归它（改绑时要把按下的键录下来），Esc 只关面板
+      if (keysOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          setKeysOpen(false)
+        }
+        return
+      }
       // Ctrl/⌘+F：全书搜索（不然会落到浏览器自己的查找上，而它只认当前这一屏的 DOM）
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
         e.preventDefault()
@@ -1074,37 +1110,22 @@ export default function ReaderView({
       // 焦点在滑块 / 下拉 / 输入框 / 批注输入里时，按键归它们自己用 ——
       // 不然在搜索框或批注框里打一个 f、一个空格，都会被当成「沉浸」「翻页」吃掉
       if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault()
-        setImmersive((v) => !v)
-        return
-      }
-      // 竖排是从右往左读：← 往后翻，→ 往前翻
-      const fwdKey = vert ? 'ArrowLeft' : 'ArrowRight'
-      const backKey = vert ? 'ArrowRight' : 'ArrowLeft'
-      if (e.key === fwdKey || e.key === 'PageDown' || e.key === ' ') {
-        e.preventDefault()
-        go(1)
-        return
-      }
-      if (e.key === backKey || e.key === 'PageUp') {
-        e.preventDefault()
-        go(-1)
-        return
-      }
-      if (e.key === ']' || e.key === 'ArrowDown') {
-        e.preventDefault()
+      const id = keyId(e)
+      const act = id ? resolveKey(readKeys, id, vert) : null
+      if (!act) return
+      e.preventDefault()
+      if (act === 'immersive') setImmersive((v) => !v)
+      else if (act === 'next') go(1)
+      else if (act === 'prev') go(-1)
+      else if (act === 'nextCh') {
         if (slicing && ci + 1 < chapters.length) setCi(ci + 1)
-        return
-      }
-      if (e.key === '[' || e.key === 'ArrowUp') {
-        e.preventDefault()
+      } else if (act === 'prevCh') {
         if (slicing && ci > 0) setCi(ci - 1)
       }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [go, close, ci, chapters.length, slicing, notesOpen, bmOpen, immersive, vert, searchOpen, clearHitMark])
+  }, [go, close, ci, chapters.length, slicing, notesOpen, bmOpen, immersive, vert, searchOpen, clearHitMark, readKeys, keysOpen])
 
   return (
     <div
@@ -1200,6 +1221,20 @@ export default function ReaderView({
             title={purify.length ? `净化规则（${purify.length} 条生效）` : '净化规则：去广告 / 水印 / 错别字（只改显示，不改原文）'}
           >
             <Icon name="filter" />
+          </button>
+          <button
+            className={'btn ghost' + (zhMode !== 'off' ? ' pf-active' : '')}
+            onClick={() => {
+              const m = nextZhMode(zhMode)
+              setZhMode(m)
+              saveZhMode(m)
+            }}
+            title={`简繁转换：当前「${ZH_LABEL[zhMode]}」，点击切换（只改显示，不改原文）`}
+          >
+            {zhMode === 's2t' ? '繁' : zhMode === 't2s' ? '简' : '简/繁'}
+          </button>
+          <button className="btn ghost icon" onClick={() => setKeysOpen(true)} title="翻页键位">
+            <Icon name="command" />
           </button>
           <Recap docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} />
           <GoalRing />
@@ -1412,6 +1447,16 @@ export default function ReaderView({
         </footer>
       </main>
 
+      <ReadKeysDialog
+        open={keysOpen}
+        cfg={readKeys}
+        vert={vert}
+        onChange={(c) => {
+          setReadKeys(c)
+          saveReadKeys(c)
+        }}
+        onClose={() => setKeysOpen(false)}
+      />
       <PurifyDialog
         open={purifyOpen}
         docId={docId}
