@@ -358,6 +358,36 @@ fn git_history(app: tauri::AppHandle, limit: Option<usize>) -> Result<Vec<git::C
     git::log(&dir, limit.unwrap_or(80))
 }
 
+/// 只含这一篇的提交历史（新→旧）。每条的 files[0] 是那次提交时的文件名。
+#[tauri::command]
+async fn git_file_history(
+    app: tauri::AppHandle,
+    file: String,
+    limit: Option<usize>,
+) -> Result<Vec<git::CommitInfo>, String> {
+    let dir = prepare(&app)?;
+    tauri::async_runtime::spawn_blocking(move || git::log_file(&dir, &file, limit.unwrap_or(300)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 批量取多个版本的内容（写作回放一次要几十个）。取不到的（那时没有这个文件）给 None。
+#[tauri::command]
+async fn git_files_at(
+    app: tauri::AppHandle,
+    items: Vec<(String, String)>,
+) -> Result<Vec<Option<String>>, String> {
+    let dir = prepare(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        items
+            .iter()
+            .map(|(hash, file)| git::show_at(&dir, hash, file).ok())
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn git_file_at(app: tauri::AppHandle, hash: String, file: String) -> Result<String, String> {
     let dir = prepare(&app)?;
@@ -795,6 +825,8 @@ pub fn run() {
             writing_stats,
             git_history,
             git_file_at,
+            git_file_history,
+            git_files_at,
             git_restore,
             reveal_vault,
             search_vault,

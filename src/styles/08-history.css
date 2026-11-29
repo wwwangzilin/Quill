@@ -158,3 +158,159 @@
   background: rgba(20, 20, 40, 0.045);
 }
 
+
+/* ---------- 写作回放 ---------- */
+.rp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.rp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(880px, 100%);
+  height: min(760px, 100%);
+  padding: 14px 16px;
+  color: var(--text-2);
+  border: 1px solid var(--glass-border, var(--border));
+  border-radius: var(--radius);
+  background: var(--glass-bg, var(--surface-solid));
+  box-shadow: var(--shadow);
+}
+.rp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rp-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.rp-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+.rp-add {
+  background: rgba(70, 170, 110, 0.2);
+}
+.rp-del {
+  background: rgba(220, 90, 90, 0.18);
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+.rp-add-inline {
+  text-decoration: none;
+  background: rgba(70, 170, 110, 0.28);
+  border-radius: 3px;
+}
+.rp-del-inline {
+  background: rgba(220, 90, 90, 0.22);
+  color: var(--text-3);
+  border-radius: 3px;
+}
+.rp-skip {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.rp-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.rp-stats {
+  display: inline-flex;
+  gap: 8px;
+}
+.rp-plus {
+  color: #3d9a63;
+}
+.rp-minus {
+  color: #cf5a5a;
+}
+.rp-msg {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+.rp-spark {
+  width: 100%;
+  height: 56px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+}
+.rp-spark-line {
+  fill: none;
+  stroke: var(--accent-1);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.rp-spark-cursor {
+  stroke: var(--text-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+/* 圆点用「零长度的圆头线」画：svg 被拉伸时 circle 会变成椭圆，线头不会 */
+.rp-spark-dot {
+  stroke: var(--accent-1);
+  stroke-width: 8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.rp-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rp-range {
+  flex: 1;
+  min-width: 120px;
+}
+.rp-speed {
+  display: inline-flex;
+  gap: 4px;
+}
+.rp-speed button {
+  padding: 2px 8px;
+  font: inherit;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.rp-speed button.on {
+  color: var(--accent-1);
+  border-color: var(--accent-1);
+}
+.rp-restore {
+  display: inline-flex;
+  gap: 6px;
+}

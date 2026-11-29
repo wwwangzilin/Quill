@@ -86,19 +86,8 @@ pub struct CommitInfo {
 
 const SEP: char = '\u{1f}';
 
-/// 最近若干次提交（含每次改动的文件清单）。
-pub fn log(dir: &Path, limit: usize) -> Result<Vec<CommitInfo>, String> {
-    if !has_repo(dir) {
-        return Ok(vec![]);
-    }
-    let n = format!("-{limit}");
-    let pretty = format!("--pretty=format:%H{SEP}%h{SEP}%ct{SEP}%s");
-    let out = match run(dir, &["log", &n, &pretty, "--name-only"]) {
-        Ok(s) => s,
-        // 仓库刚 init、还没有任何提交时 git log 会失败，视为空历史
-        Err(_) => return Ok(vec![]),
-    };
-
+/// 解析 `git log --pretty=format:%H<SEP>%h<SEP>%ct<SEP>%s --name-only` 的输出
+fn parse_log(out: &str) -> Vec<CommitInfo> {
     let mut list: Vec<CommitInfo> = Vec::new();
     for line in out.lines() {
         if line.contains(SEP) {
@@ -122,7 +111,39 @@ pub fn log(dir: &Path, limit: usize) -> Result<Vec<CommitInfo>, String> {
             last.files.push(trimmed.to_string());
         }
     }
-    Ok(list)
+    list
+}
+
+/// 最近若干次提交（含每次改动的文件清单）。
+pub fn log(dir: &Path, limit: usize) -> Result<Vec<CommitInfo>, String> {
+    if !has_repo(dir) {
+        return Ok(vec![]);
+    }
+    let n = format!("-{limit}");
+    let pretty = format!("--pretty=format:%H{SEP}%h{SEP}%ct{SEP}%s");
+    let out = match run(dir, &["log", &n, &pretty, "--name-only"]) {
+        Ok(s) => s,
+        // 仓库刚 init、还没有任何提交时 git log 会失败，视为空历史
+        Err(_) => return Ok(vec![]),
+    };
+    Ok(parse_log(&out))
+}
+
+/// **只含这一篇**的提交历史（新→旧），改名也跟得上（--follow）。
+///
+/// 每条的 `files[0]` 是这一篇**在那次提交时的路径**：改过标题的文档文件名会变，
+/// 取旧版本内容要用当时的名字，不能一直用现在的。
+pub fn log_file(dir: &Path, file: &str, limit: usize) -> Result<Vec<CommitInfo>, String> {
+    if !has_repo(dir) {
+        return Ok(vec![]);
+    }
+    let n = format!("-{limit}");
+    let pretty = format!("--pretty=format:%H{SEP}%h{SEP}%ct{SEP}%s");
+    let out = match run(dir, &["log", &n, &pretty, "--name-only", "--follow", "--", file]) {
+        Ok(s) => s,
+        Err(_) => return Ok(vec![]),
+    };
+    Ok(parse_log(&out))
 }
 
 /// 取某次提交里某文件的内容（用于对比与预览）。
@@ -236,4 +257,55 @@ pub fn push(dir: &Path) -> Result<String, String> {
     }
     let merged = format!("{}{}", stderr, stdout);
     Ok(merged.trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Command as Cmd;
+
+    fn git(dir: &Path, args: &[&str]) {
+        let st = Cmd::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"])
+            .args(args)
+            .status()
+            .expect("需要装 git 才能跑这个测试");
+        assert!(st.success(), "git {args:?}");
+    }
+
+    #[test]
+    fn 单篇历史_只含这一篇_且改名后仍能跟上() {
+        let dir = std::env::temp_dir().join(format!("quill-git-log-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "-q"]);
+
+        // 1) 新建 a.md；2) 另一篇 other.md（不该出现在 a 的历史里）；3) a.md 改一笔；4) 改名为 b.md
+        std::fs::write(dir.join("a.md"), "第一版内容，足够长以便 git 识别改名\n第二行\n第三行\n").unwrap();
+        git(&dir, &["add", "-A"]);
+        git(&dir, &["commit", "-q", "-m", "新建 a"]);
+        std::fs::write(dir.join("other.md"), "别的文档\n").unwrap();
+        git(&dir, &["add", "-A"]);
+        git(&dir, &["commit", "-q", "-m", "新建 other"]);
+        std::fs::write(dir.join("a.md"), "第一版内容，足够长以便 git 识别改名\n第二行\n第三行\n第四行\n").unwrap();
+        git(&dir, &["add", "-A"]);
+        git(&dir, &["commit", "-q", "-m", "改 a"]);
+        std::fs::rename(dir.join("a.md"), dir.join("b.md")).unwrap();
+        git(&dir, &["add", "-A"]);
+        git(&dir, &["commit", "-q", "-m", "改名为 b"]);
+
+        let h = log_file(&dir, "b.md", 50).unwrap();
+        let msgs: Vec<&str> = h.iter().map(|c| c.message.as_str()).collect();
+        assert_eq!(msgs, vec!["改名为 b", "改 a", "新建 a"], "不含 other，且跨改名");
+        // 每条的 files[0] 是「那次提交时」的路径：旧版本要用旧名字才取得到
+        let names: Vec<&str> = h.iter().map(|c| c.files[0].as_str()).collect();
+        assert_eq!(names, vec!["b.md", "a.md", "a.md"]);
+        assert!(show_at(&dir, &h[2].hash, &h[2].files[0]).unwrap().contains("第一版"));
+
+        // 整库历史不受影响
+        assert_eq!(log(&dir, 50).unwrap().len(), 4);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

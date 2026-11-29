@@ -220,6 +220,16 @@ export const vaultStorage: DocStorage = {
     await invoke('git_restore', { hash, file: id })
   },
 
+  async fileHistory(id, limit = 300) {
+    return await invoke<CommitInfo[]>('git_file_history', { file: id, limit })
+  },
+
+  async filesAt(items) {
+    return await invoke<(string | null)[]>('git_files_at', {
+      items: items.map((x) => [x.hash, x.path]),
+    })
+  },
+
   async reveal() {
     await invoke('reveal_vault')
   },

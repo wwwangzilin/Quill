@@ -105,6 +105,10 @@ export interface DocStorage {
   writingStats(): Promise<Record<string, number>>
   history(limit?: number): Promise<CommitInfo[]>
   fileAt(hash: string, id: string): Promise<string>
+  /** 只含这一篇的提交历史（新→旧）；每条 files[0] 是那次提交时的文件名。浏览器模式没有 */
+  fileHistory?(id: string, limit?: number): Promise<CommitInfo[]>
+  /** 批量取多个版本的内容，取不到（那时没这个文件）的是 null。浏览器模式没有 */
+  filesAt?(items: { hash: string; path: string }[]): Promise<(string | null)[]>
   restore(hash: string, id: string): Promise<void>
   reveal(): Promise<void>
   /* ---- 远程备份（浏览器模式不提供） ---- */

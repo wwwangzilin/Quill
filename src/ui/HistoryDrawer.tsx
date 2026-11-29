@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { storage, type CommitInfo } from '../core/storage'
 import { formatWhen } from '../core/time'
 import { toast } from './toast'
+import HistoryReplay from './HistoryReplay'
 
 interface Props {
   file: string
@@ -17,6 +19,7 @@ export default function HistoryDrawer({ file, onClose, onRestored }: Props) {
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [replay, setReplay] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -75,6 +78,9 @@ export default function HistoryDrawer({ file, onClose, onRestored }: Props) {
             {file}
           </div>
         </div>
+        <button className="btn ghost" onClick={() => setReplay(true)} title="把这一篇的每次保存按时间回放：看它是怎么一步步写出来的">
+          回放
+        </button>
         <button className="btn ghost icon" onClick={onClose} title="关闭">
           ×
         </button>
@@ -140,6 +146,19 @@ export default function HistoryDrawer({ file, onClose, onRestored }: Props) {
           <pre className="preview">{preview || '该版本中不存在此文件'}</pre>
         </div>
       )}
+      {/* 挂到 body 上：抽屉自己有定位 / 动画，fixed 的遮罩放里面会被它框住 */}
+      {replay &&
+        createPortal(
+          <HistoryReplay
+            file={file}
+            onClose={() => setReplay(false)}
+            onRestored={() => {
+              void load()
+              onRestored()
+            }}
+          />,
+          document.body,
+        )}
     </aside>
   )
 }
