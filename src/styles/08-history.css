@@ -371,3 +371,52 @@
 .dr-diff {
   margin: 6px 12px 10px;
 }
+
+/* ---------- 文稿体检 ---------- */
+.lint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.lint-chip {
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.lint-chip.on {
+  border-color: var(--accent-1);
+  color: var(--accent-1);
+}
+.lint-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0;
+}
+.lint-item .dr-hit {
+  flex: 1;
+  min-width: 0;
+}
+.lint-kind {
+  font-family: inherit;
+  font-size: 11px;
+}
+.lint-text {
+  margin-left: 8px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lint-fix {
+  flex: none;
+  margin: 6px 8px 0 0;
+  font-size: 12px;
+}

@@ -6,6 +6,10 @@ import Sidebar from './ui/Sidebar'
 import MindMap from './ui/MindMap'
 import HistoryDrawer from './ui/HistoryDrawer'
 import DraftsDrawer from './ui/DraftsDrawer'
+import LintPanel from './ui/LintPanel'
+import TypesetDialog from './ui/TypesetDialog'
+import SprintDock from './ui/SprintDock'
+import { loadActive as sprintActive } from './core/sprint'
 import ToastHost from './ui/ToastHost'
 import { toast } from './ui/toast'
 import { useSetting } from './core/settings'
@@ -84,6 +88,9 @@ export default function App() {
   const [mapSnap, setMapSnap] = useState<{ content: JSONContent; title: string } | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [draftsOpen, setDraftsOpen] = useState(false)
+  const [lintOpen, setLintOpen] = useState(false)
+  const [typesetOpen, setTypesetOpen] = useState(false)
+  const [sprintOpen, setSprintOpen] = useState(false)
   const [focusMode, setFocusMode] = useSetting('focus-mode', false)
   const [typewriter, setTypewriter] = useSetting('typewriter', false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -561,6 +568,9 @@ export default function App() {
     commentsOpen,
     historyOpen,
     draftsOpen,
+    lintOpen,
+    typesetOpen,
+    sprintOn: sprintOpen || sprintActive() !== null,
     focusMode,
     typewriter,
     theme,
@@ -588,6 +598,9 @@ export default function App() {
     setCommentsOpen,
     setHistoryOpen,
     setDraftsOpen,
+    setLintOpen,
+    setTypesetOpen,
+    setSprintOpen,
     setLibraryOpen,
     setSettingsOpen,
     setChatOpen,
@@ -871,6 +884,17 @@ export default function App() {
             onRestored={() => void openDoc(doc.id)}
           />
         )}
+
+        <SprintDock
+          editor={liveEditor}
+          doc={doc ? { id: doc.id, title: doc.title } : null}
+          panelOpen={sprintOpen}
+          onPanelClose={() => setSprintOpen(false)}
+        />
+
+        {typesetOpen && doc && <TypesetDialog editor={liveEditor} onClose={() => setTypesetOpen(false)} />}
+
+        {lintOpen && doc && <LintPanel editor={liveEditor} onClose={() => setLintOpen(false)} />}
 
         {draftsOpen && doc && (
           <DraftsDrawer

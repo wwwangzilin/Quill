@@ -20,6 +20,9 @@ export interface MenuCtx {
   commentsOpen: boolean
   historyOpen: boolean
   draftsOpen: boolean
+  lintOpen: boolean
+  typesetOpen: boolean
+  sprintOn: boolean
   focusMode: boolean
   typewriter: boolean
   theme: Theme
@@ -47,6 +50,9 @@ export interface MenuCtx {
   setCommentsOpen: Dispatch<SetStateAction<boolean>>
   setHistoryOpen: Dispatch<SetStateAction<boolean>>
   setDraftsOpen: Dispatch<SetStateAction<boolean>>
+  setLintOpen: Dispatch<SetStateAction<boolean>>
+  setTypesetOpen: Dispatch<SetStateAction<boolean>>
+  setSprintOpen: Dispatch<SetStateAction<boolean>>
   setLibraryOpen: Dispatch<SetStateAction<boolean>>
   setSettingsOpen: Dispatch<SetStateAction<boolean>>
   setChatOpen: Dispatch<SetStateAction<boolean>>
@@ -70,6 +76,9 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     commentsOpen,
     historyOpen,
     draftsOpen,
+    lintOpen,
+    typesetOpen,
+    sprintOn,
     focusMode,
     typewriter,
     theme,
@@ -90,6 +99,9 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     setCommentsOpen,
     setHistoryOpen,
     setDraftsOpen,
+    setLintOpen,
+    setTypesetOpen,
+    setSprintOpen,
     setLibraryOpen,
     setSettingsOpen,
     setChatOpen,
@@ -193,6 +205,33 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
       on: draftsOpen,
       disabled: !hasDoc,
       onSelect: () => setDraftsOpen((v) => !v),
+    },
+    {
+      key: 'lint',
+      icon: '✓',
+      label: '文稿体检',
+      hint: '错别字 / 标点 / 引号',
+      on: lintOpen,
+      disabled: !hasDoc,
+      onSelect: () => setLintOpen((v) => !v),
+    },
+    {
+      key: 'typeset',
+      icon: '¶',
+      label: '排版整理',
+      hint: '标点 / 引号 / 空行',
+      on: typesetOpen,
+      disabled: !hasDoc,
+      onSelect: () => setTypesetOpen(true),
+    },
+    {
+      key: 'sprint',
+      icon: '⏱',
+      label: '写作冲刺',
+      hint: sprintOn ? '进行中' : '定时写',
+      on: sprintOn,
+      disabled: !hasDoc,
+      onSelect: () => setSprintOpen(true),
     },
     {
       key: 'focus',
