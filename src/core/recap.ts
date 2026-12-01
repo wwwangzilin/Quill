@@ -87,7 +87,7 @@ export function buildNotePrompt(title: string, text: string): PromptReq {
 }
 
 /** 从模型回复里抠出 JSON 对象：容忍 ```json 围栏和前后多余的话 */
-function extractJson(raw: string): unknown {
+export function extractJson(raw: string): unknown {
   const t = raw.trim()
   const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(t)
   const body = fenced ? fenced[1] : t
@@ -226,8 +226,19 @@ export interface GenerateResult {
   noteCalls: number
 }
 
-/** 生成前情提要；被作废或没有前情可回顾时返回 null */
-export async function generateRecap(d: GenerateDeps): Promise<GenerateResult | null> {
+export interface CollectResult {
+  items: { title: string; note: ChapterNote }[]
+  from: number
+  to: number
+  noteCalls: number
+}
+
+/**
+ * 取「当前章之前最近 win 章」的章笔记：命中缓存的直接用，没有的才调模型。
+ * 前情提要和人物关系图共用这一步，所以两边谁先点，另一个都不用重新读一遍。
+ * 被作废或没有可回看的章节时返回 null。
+ */
+export async function collectNotes(d: GenerateDeps): Promise<CollectResult | null> {
   const r = recapRange(d.ci, d.win)
   if (!r) return null
   const stale = () => d.isStale?.() ?? false
@@ -264,11 +275,19 @@ export async function generateRecap(d: GenerateDeps): Promise<GenerateResult | n
   }
   await Promise.all(Array.from({ length: Math.min(d.pool ?? 3, total) }, worker))
   if (stale()) return null
-  // 章笔记先存：后面串联失败了，重试时这些不用再花一遍钱
+  // 章笔记先存：后面一步失败了，重试时这些不用再花一遍钱
   saveNotes(d.docId, cache)
+  return { items, from: r.from, to: r.to, noteCalls }
+}
+
+/** 生成前情提要；被作废或没有前情可回顾时返回 null */
+export async function generateRecap(d: GenerateDeps): Promise<GenerateResult | null> {
+  const stale = () => d.isStale?.() ?? false
+  const got = await collectNotes(d)
+  if (!got) return null
 
   d.onProgress?.('正在串联前情')
-  const recap = parseRecap(await d.complete(buildRecapPrompt(items)))
+  const recap = parseRecap(await d.complete(buildRecapPrompt(got.items)))
   if (stale()) return null
-  return { recap, from: r.from, to: r.to, noteCalls }
+  return { recap, from: got.from, to: got.to, noteCalls: got.noteCalls }
 }

@@ -1620,3 +1620,69 @@ html.perf-no-texture .reader[data-rtheme='paper'][data-ptex] {
   font-size: 12px;
   color: var(--accent-1);
 }
+
+/* ---------- 人物关系图 ---------- */
+.rg {
+  width: min(700px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+}
+.rg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rg-head h3 {
+  margin: 0;
+}
+.rg-svg {
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.rg-edge line {
+  stroke: currentColor;
+  opacity: 0.25;
+}
+.rg-edge.has line {
+  opacity: 0.55;
+}
+.rg-edge.hot line {
+  stroke: var(--accent-1);
+  opacity: 0.95;
+}
+.rg-edge.dim {
+  opacity: 0.25;
+}
+.rg-edge text {
+  font-size: 11px;
+  fill: var(--accent-1);
+}
+.rg-node {
+  cursor: pointer;
+}
+.rg-node circle {
+  fill: var(--accent-1);
+  fill-opacity: 0.28;
+  stroke: var(--accent-1);
+  stroke-width: 1.5;
+}
+.rg-node.on circle,
+.rg-node:hover circle {
+  fill-opacity: 0.6;
+}
+.rg-node text {
+  font-size: 12px;
+  fill: currentColor;
+  pointer-events: none;
+}
+.rg-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}

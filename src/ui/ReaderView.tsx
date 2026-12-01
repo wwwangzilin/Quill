@@ -29,6 +29,7 @@ import { BM_CATS } from '../core/bookmarks'
 import { Icon } from './Icon'
 import GoalRing from './GoalRing'
 import Recap from './reader/Recap'
+import RelationGraph from './reader/RelationGraph'
 import PurifyDialog from './PurifyDialog'
 import { buildConverter, convertDoc, loadZhMode, nextZhMode, saveZhMode, ZH_LABEL, type ZhFn, type ZhMode } from '../core/zhconv'
 import ReadKeysDialog from './ReadKeysDialog'
@@ -1065,6 +1066,8 @@ export default function ReaderView({
     const onKey = (e: KeyboardEvent) => {
       // 外观面板自己会收（它在同一个 Esc 里先于关闭阅读视图处理），这里让路
       if (e.key === 'Escape' && styleOpenRef.current) return
+      // 人物关系图开着：按键（尤其 Esc）归它，别在后面翻页 / 把阅读视图关掉
+      if (document.querySelector('.rg[role="dialog"]')) return
       // 键位面板开着：按键归它（改绑时要把按下的键录下来），Esc 只关面板
       if (keysOpen) {
         if (e.key === 'Escape') {
@@ -1237,6 +1240,7 @@ export default function ReaderView({
             <Icon name="command" />
           </button>
           <Recap docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} />
+          <RelationGraph docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} />
           <GoalRing />
           <ReaderStylePanel
             style={rstyle}
