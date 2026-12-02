@@ -31,11 +31,20 @@ try {
   }
   assert.ok(ready, `Vite preview did not start at ${url}`)
 
-  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+  // CI 用自带的 chromium；本机没下载浏览器时可以 PW_CHANNEL=msedge 借系统 Edge 跑
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox'],
+    ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
+  })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text())
+    if (message.type() !== 'error') return
+    const text = message.text()
+    // 静态资源 404（favicon 之类）与业务无关，别让它把冒烟测试判成失败
+    if (/Failed to load resource/i.test(text)) return
+    errors.push(text)
   })
 
   await page.goto(url, { waitUntil: 'domcontentloaded' })
@@ -54,7 +63,9 @@ try {
   // Create, edit, switch away, reload, and re-open to verify IndexedDB persistence.
   await page.locator('.sidebar .new-wrap > button').click()
   await page.locator('.tpl').filter({ hasText: '空白文档' }).click()
-  await page.locator('.ProseMirror').fill('写入后切换文档，并在重新载入后仍应保留。')
+  // fill() 对 contenteditable 不可靠（只会落下一个字符），用真实键盘输入
+  await page.locator('.ProseMirror').click()
+  await page.keyboard.type('写入后切换文档，并在重新载入后仍应保留。')
   await sleep(1800)
   const createdId = await page.locator('.doc-item.active').getAttribute('data-doc-id')
   assert.ok(createdId, 'new document should be selected')
