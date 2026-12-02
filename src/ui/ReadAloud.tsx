@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { useSetting } from '../core/settings'
-import { READ_RATES, pickVoice, splitSpeech } from '../core/tts'
+import { READ_RATES, SLEEP_OPTS, pickVoice, sleepDelayMs, splitSpeech, type SleepOpt } from '../core/tts'
 
 /**
  * 阅读视图的朗读。
@@ -31,6 +31,10 @@ export function useReadAloud(h: ReadAloudHooks) {
   const [rate, setRate] = useSetting<number>('ttsRate', 1)
   const [voiceName, setVoiceName] = useSetting<string>('ttsVoice', '')
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  /** 睡眠定时：只管这一次听书，不记住 */
+  const [sleep, setSleep] = useState<SleepOpt>(0)
+  const sleepRef = useRef<SleepOpt>(0)
+  sleepRef.current = sleep
 
   const hooks = useRef(h)
   hooks.current = h
@@ -79,6 +83,12 @@ export function useReadAloud(h: ReadAloudHooks) {
       const finish = () => {
         unmark()
         last.current = null
+        if (sleepRef.current === 'chapter') {
+          want.current = false
+          setPlaying(false)
+          setSleep(0)
+          return
+        }
         if (hooks.current.nextChapter()) {
           pendingChapter.current = true // 等章节换完（chapterKey 变）再接着念
         } else {
@@ -139,6 +149,17 @@ export function useReadAloud(h: ReadAloudHooks) {
 
   const toggle = useCallback(() => (want.current ? stop() : play()), [play, stop])
 
+  // 睡眠定时：到点直接闭嘴（听着听着睡着了就别一直念下去）
+  useEffect(() => {
+    const ms = sleepDelayMs(sleep)
+    if (ms === null) return
+    const t = window.setTimeout(() => {
+      stop()
+      setSleep(0)
+    }, ms)
+    return () => window.clearTimeout(t)
+  }, [sleep, stop])
+
   // 换章（自动进下一章，或读者自己切了章）：朗读中就在新章里从头接着念；
   // 不重开的话，还在念的是旧章那批已经卸掉的段落
   useEffect(() => {
@@ -159,7 +180,7 @@ export function useReadAloud(h: ReadAloudHooks) {
     if (supported()) window.speechSynthesis.cancel()
   }, [])
 
-  return { supported: supported(), playing, toggle, stop, rate, setRate, voices, voiceName, setVoiceName, voice: voiceRef }
+  return { supported: supported(), playing, toggle, stop, rate, setRate, voices, voiceName, setVoiceName, voice: voiceRef, sleep, setSleep }
 }
 
 export type ReadAloudCtl = ReturnType<typeof useReadAloud>
@@ -187,7 +208,7 @@ export function ReadAloudButton({ ctl }: { ctl: ReadAloudCtl }) {
         <Icon name={ctl.playing ? 'stop' : 'speaker'} />
       </button>
       <button className="btn ghost reader-bm-count" onClick={() => setOpen((o) => !o)} title="音色与语速">
-        {ctl.rate}x
+        {ctl.rate}x{ctl.sleep ? ' ☾' : ''}
       </button>
       {open && (
         <div className="reader-bm-list reader-tts-pop" onPointerDown={(e) => e.stopPropagation()}>
@@ -214,6 +235,23 @@ export function ReadAloudButton({ ctl }: { ctl: ReadAloudCtl }) {
                   onClick={() => ctl.setRate(r)}
                 >
                   {r}x
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="tts-row">
+            <span>定时</span>
+            <div className="rstyle-cols" role="radiogroup" aria-label="睡眠定时">
+              {SLEEP_OPTS.map((o) => (
+                <button
+                  key={String(o.id)}
+                  type="button"
+                  role="radio"
+                  aria-checked={ctl.sleep === o.id}
+                  className={ctl.sleep === o.id ? 'on' : ''}
+                  onClick={() => ctl.setSleep(o.id)}
+                >
+                  {o.name}
                 </button>
               ))}
             </div>

@@ -20,3 +20,14 @@ ok(() => assert.equal(pickVoice(V, 'zh-CN', 'Huihui').name, 'Huihui'))
 ok(() => assert.equal(pickVoice(V, 'zh-CN', '不存在').name, 'Xiaoxiao Online (Natural)'))
 ok(() => assert.equal(pickVoice([V[0]], 'zh-CN'), undefined))
 console.log(`全部通过：${n} 项`)
+
+// ---- 睡眠定时 ----
+{
+  const { sleepDelayMs, SLEEP_OPTS } = await import('./src/core/tts.ts')
+  const assert2 = (await import('node:assert/strict')).default
+  assert2.equal(sleepDelayMs(0), null)
+  assert2.equal(sleepDelayMs('chapter'), null)
+  assert2.equal(sleepDelayMs(30), 30 * 60_000)
+  assert2.equal(SLEEP_OPTS[0].id, 0)
+  console.log('睡眠定时 ok')
+}

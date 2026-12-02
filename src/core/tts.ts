@@ -106,3 +106,17 @@ export function pickVoice<T extends { lang: string; name: string; default?: bool
 
 /** 当前段落是不是已经念到了最后一句 */
 export const isLast = (i: number, n: number) => i >= n - 1
+
+/** 睡眠定时：0 = 关；数字 = 多少分钟后停；'chapter' = 念完本章就停 */
+export type SleepOpt = 0 | 15 | 30 | 60 | 'chapter'
+export const SLEEP_OPTS: { id: SleepOpt; name: string }[] = [
+  { id: 0, name: '不定时' },
+  { id: 15, name: '15 分钟' },
+  { id: 30, name: '30 分钟' },
+  { id: 60, name: '60 分钟' },
+  { id: 'chapter', name: '本章念完' },
+]
+/** 到点的毫秒数；'chapter' 和 0 没有时间点 */
+export function sleepDelayMs(opt: SleepOpt): number | null {
+  return typeof opt === 'number' && opt > 0 ? opt * 60_000 : null
+}
