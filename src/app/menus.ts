@@ -31,6 +31,7 @@ export interface MenuCtx {
   dailyNote: () => Promise<void>
   makeBookNote: () => Promise<void>
   continueReading: () => void
+  renumberChapters: () => void
   switchView: (v: ViewMode) => void
   pinToDesktop: () => Promise<void>
   exportMd: () => void
@@ -310,6 +311,7 @@ export function buildPaletteCommands(c: MenuCtx): PaletteCommand[] {
     dailyNote,
     makeBookNote,
     continueReading,
+    renumberChapters,
     switchView,
     pinToDesktop,
     exportMd,
@@ -359,6 +361,7 @@ export function buildPaletteCommands(c: MenuCtx): PaletteCommand[] {
       run: () => void importFiles(),
     },
     { id: 'continue-reading', title: '继续阅读上一本', hint: '最近在读的', icon: '▶', run: continueReading },
+    { id: 'renumber', title: '整理章节编号', hint: '第N章按顺序重排', icon: '№', run: renumberChapters },
     { id: 'book-note', title: '为这本书生成读书笔记', hint: '批注按标签整理', icon: '✎', run: () => void makeBookNote() },
     { id: 'daily', title: '今天的日记', hint: 'Ctrl+D', icon: '☀', run: () => void dailyNote() },
     { id: 'reading', title: '阅读模式', hint: 'F9', icon: '▤', run: toggleReading },

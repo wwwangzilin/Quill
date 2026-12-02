@@ -50,6 +50,7 @@ import { parseDocument } from './core/md-parse'
 import { useAppShortcuts } from './app/useAppShortcuts'
 import { buildMoreItems, buildPaletteCommands } from './app/menus'
 import { lastReadingId } from './core/continueBook'
+import { renumber } from './core/renumber'
 import { loadStats } from './core/readStats'
 import { loadStatuses } from './core/shelfStatus'
 import TitleBar from './app/TitleBar'
@@ -570,6 +571,41 @@ export default function App() {
     void openDoc(id)
   }, [docs, openDoc])
 
+  /** 把标题里的「第N章」按顺序重新编号：先给预览，点了「整理」才动，且可以一步撤销 */
+  const renumberChapters = useCallback(() => {
+    const ed = editorRef.current
+    if (!ed || ed.isDestroyed) return void toast.info('请先打开一篇文档')
+    const heads: { pos: number; text: string }[] = []
+    ed.state.doc.descendants((node, pos) => {
+      // 只处理纯文字标题：带行内节点时文字下标和文档位置对不上，宁可跳过
+      if (node.type.name === 'heading' && node.textContent.length === node.content.size) {
+        heads.push({ pos: pos + 1, text: node.textContent })
+      }
+      return true
+    })
+    const fixes = renumber(heads.map((h) => h.text))
+    if (!fixes.length) return void toast.info('章节编号已经是顺的', '没有需要整理的')
+    const eg = fixes[0]
+    toast.ask(`要整理 ${fixes.length} 处章节编号吗？`, `例如：编号「${eg.from}」改成「${eg.to}」（只改数字，改完可以 Ctrl+Z 撤销）`, [
+      {
+        label: '整理',
+        primary: true,
+        run: () => {
+          if (ed.isDestroyed) return
+          const tr = ed.state.tr
+          // 从后往前改，前面的位置才不会被挤歪
+          for (const f of [...fixes].reverse()) {
+            const h = heads[f.index]
+            tr.insertText(f.to, h.pos + f.start, h.pos + f.end)
+          }
+          ed.view.dispatch(tr)
+          toast.success(`已整理 ${fixes.length} 处章节编号`)
+        },
+      },
+      { label: '算了', run: () => {} },
+    ])
+  }, [editorRef])
+
   const menuCtx = {
     hasDoc: Boolean(doc),
     vaultMode,
@@ -590,6 +626,7 @@ export default function App() {
     dailyNote,
     makeBookNote,
     continueReading,
+    renumberChapters,
     switchView,
     pinToDesktop,
     exportMd,
