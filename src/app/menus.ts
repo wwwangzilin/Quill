@@ -29,6 +29,7 @@ export interface MenuCtx {
 
   createNew: (templateId?: string) => Promise<void>
   dailyNote: () => Promise<void>
+  makeBookNote: () => Promise<void>
   switchView: (v: ViewMode) => void
   pinToDesktop: () => Promise<void>
   exportMd: () => void
@@ -306,6 +307,7 @@ export function buildPaletteCommands(c: MenuCtx): PaletteCommand[] {
     theme,
     createNew,
     dailyNote,
+    makeBookNote,
     switchView,
     pinToDesktop,
     exportMd,
@@ -354,6 +356,7 @@ export function buildPaletteCommands(c: MenuCtx): PaletteCommand[] {
       icon: '⇧',
       run: () => void importFiles(),
     },
+    { id: 'book-note', title: '为这本书生成读书笔记', hint: '批注按标签整理', icon: '✎', run: () => void makeBookNote() },
     { id: 'daily', title: '今天的日记', hint: 'Ctrl+D', icon: '☀', run: () => void dailyNote() },
     { id: 'reading', title: '阅读模式', hint: 'F9', icon: '▤', run: toggleReading },
     { id: 'zen', title: '禅模式', hint: 'F11', icon: '⛶', run: toggleZen },

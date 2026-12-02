@@ -5,6 +5,10 @@ import { TEMPLATES } from '../core/templates'
 import { openSticky } from '../core/windows'
 import { initStorage, storage } from '../core/storage'
 import { splitTitle, parseDocument } from '../core/md-parse'
+import { bookNoteMarkdown } from '../core/bookNote'
+import { loadStats } from '../core/readStats'
+import { readBookmarks } from '../core/bookmarks'
+import { STATUS_LIST, effectiveStatus, loadStatuses } from '../core/shelfStatus'
 import { docToMarkdown } from '../core/markdown'
 import { clearOrigin, fnv1a32, readOrigin, writeOrigin } from '../core/chapterOrigin'
 import type { Doc, DocMeta, ViewMode } from '../core/types'
@@ -763,6 +767,40 @@ export function useDocSession(ui: SessionUi) {
     }
   }, [canLeave, openDoc, showConflict, syncDiskMark])
 
+  /** 当前这本书（正在读 / 正在编辑的）整理成一篇「读书笔记」新文档并打开 */
+  const makeBookNote = useCallback(async () => {
+    const id = heavyOutline?.id ?? docRef.current?.id
+    if (!id) {
+      toast.info('先打开一本书')
+      return
+    }
+    try {
+      const title = heavyOutline?.title ?? docRef.current?.title ?? '未命名'
+      const comments = (await storage.comments?.(id).catch(() => [])) ?? []
+      const book = loadStats().books[id]
+      const st = effectiveStatus(loadStatuses()[id], book)
+      const md = bookNoteMarkdown({
+        title,
+        secs: book?.secs,
+        first: book?.first,
+        done: book?.done,
+        comments,
+        bookmarks: readBookmarks(id).map((b) => b.label),
+        status: STATUS_LIST.find((x) => x.id === st)?.name,
+      })
+      if (!(await canLeave())) return
+      const fresh = await storage.create(`《${title}》读书笔记`)
+      const withBody = { ...fresh, content: parseDocument(md).doc }
+      await storage.put(withBody)
+      void syncDiskMark(withBody.id)
+      setDocs((prev) => sortDocs([toMeta(withBody), ...prev]))
+      await openDoc(withBody.id)
+      toast.success('已生成读书笔记', `${comments.length} 条批注已按标签整理`)
+    } catch (err) {
+      toast.error('生成失败', String(err).slice(0, 120))
+    }
+  }, [heavyOutline, canLeave, openDoc, syncDiskMark])
+
   const removeDoc = useCallback(
     async (id: string) => {
       const target = docs.find((d) => d.id === id)
@@ -956,6 +994,7 @@ export function useDocSession(ui: SessionUi) {
     createNew,
     editChapterFromReader,
     dailyNote,
+    makeBookNote,
     removeDoc,
     toggleStar,
     setTagsFor,

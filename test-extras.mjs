@@ -130,3 +130,19 @@ console.log(`全部通过：${n} 项`)
   assert.equal(r.restored, 1)
   console.log('批注快照 ok')
 }
+
+// ---- 读书笔记 ----
+{
+  const { bookNoteMarkdown, groupByTag } = await import('./src/core/bookNote.ts')
+  const c = (id, quote, tags, created = 1, note = '') => ({ id, quote, note, created, resolved: false, ...(tags ? { tags } : {}) })
+  const list = [c('1', '句一', ['金句'], 3), c('2', '句二\n换行', ['金句', '伏笔'], 2, '好'), c('3', '句三', undefined, 1), c('4', '   ', ['金句'], 4)]
+  const g = groupByTag(list.filter((x) => x.quote.trim()))
+  assert.deepEqual(g.map((x) => x.tag), ['金句', '伏笔', '未分类'])
+  assert.equal(g[0].items.length, 2)
+  const md = bookNoteMarkdown({ title: '书', secs: 3700, first: 0, comments: list, bookmarks: ['第一章'], status: '读完' })
+  assert.ok(md.startsWith('# 《书》读书笔记'))
+  assert.ok(md.includes('> 句二 换行') && md.includes('### 未分类') && md.includes('## 我的想法') && md.includes('- 第一章'))
+  assert.ok(!md.includes('>    '), '空引文跳过')
+  assert.ok(bookNoteMarkdown({ title: '', comments: [], bookmarks: [] }).includes('《未命名》'))
+  console.log('读书笔记 ok')
+}
