@@ -29,6 +29,7 @@ import AccentPicker from './AccentPicker'
 import { PERF_FULL, PERF_LITE, applyPerf, isLite, usePerf } from '../core/perf'
 import { applyLiquid, applyLiquidCa, liquidSupported, useLiquid, useLiquidCa } from '../core/liquidGlass'
 import { isDesktop, type DesktopPrefs } from '../core/desktop'
+import { setSmartPunct, useSmartPunct } from '../core/smartPunct'
 import { checkUpdate, currentVersion, installUpdate, type UpdateInfo } from '../core/update'
 import { toast } from './toast'
 import BackupSection from './BackupSection'
@@ -124,6 +125,8 @@ export default function SettingsView({
   const [respectMotion, setRespectMotion] = useState(readRespectMotion)
   /** 性能设置：模糊 / 质感 / 动效 / 3D 书架各自可关 */
   const perf = usePerf()
+  /** 智能标点：输入时把 " 变 “ ”，... 变 ……（默认关） */
+  const smartPunct = useSmartPunct()
   const liquid = useLiquid()
   const liquidCa = useLiquidCa()
 
@@ -540,6 +543,20 @@ export default function SettingsView({
           step={0.005}
           value={prose.tracking}
           onChange={(e) => onProse({ ...prose, tracking: clampTracking(Number(e.target.value)) })}
+        />
+      </label>
+
+      <label className="sc-row" style={{ cursor: 'pointer' }}>
+        <span>
+          智能标点
+          <div className="hint">
+            打字时把 " 变成成对的 “ ”，... / 。。。 变成 ……，汉字后的 -- 变成 ——；代码里不动，退格可退回
+          </div>
+        </span>
+        <input
+          type="checkbox"
+          checked={smartPunct}
+          onChange={(e) => setSmartPunct(e.target.checked)}
         />
       </label>
 

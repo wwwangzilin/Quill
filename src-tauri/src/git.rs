@@ -4,8 +4,9 @@
 //! 1. 行为与主人手敲 `git log` 完全一致，排查时所见即所得；
 //! 2. 不用为 libgit2 拉一套 C 构建链，Tauri 首次编译能省好几分钟。
 
+use std::io::Write;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -213,20 +214,150 @@ pub fn ahead_count(dir: &Path) -> Option<usize> {
     out.trim().parse::<usize>().ok()
 }
 
-/// 把凭据写进仓库内的 .git 目录（不会被提交），并让 git 用它
-pub fn save_token(dir: &Path, token: &str) -> Result<(), String> {
-    let token = token.trim();
-    let file = dir.join(".git").join("quill-credentials");
-    if token.is_empty() {
-        let _ = std::fs::remove_file(&file);
-        unset_config(dir, "credential.helper");
+const LEGACY_GITHUB_CREDENTIAL_FILE: &str = ".git/quill-credentials";
+const GITHUB_CREDENTIAL_USER: &str = "x-access-token";
+
+/// 探测已安装的 Git Credential Manager 版本；它把凭据交给系统凭据库保存。
+fn credential_manager(dir: &Path) -> Option<&'static str> {
+    for helper in ["credential-manager", "credential-manager-core"] {
+        let mut cmd = Command::new("git");
+        cmd.arg("-C").arg(dir).arg(helper).arg("--version");
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        if cmd.output().map(|out| out.status.success()).unwrap_or(false) {
+            return Some(helper);
+        }
+    }
+    None
+}
+
+/// Force the platform's secure GCM store rather than honoring a plaintext-store
+/// override from user-level Git configuration.
+fn use_secure_credential_store(cmd: &mut Command) {
+    #[cfg(windows)]
+    cmd.env("GCM_CREDENTIAL_STORE", "wincredman");
+    #[cfg(target_os = "macos")]
+    cmd.env("GCM_CREDENTIAL_STORE", "keychain");
+    #[cfg(target_os = "linux")]
+    cmd.env("GCM_CREDENTIAL_STORE", "secretservice");
+}
+
+/// 通过 Git Credential Manager 的标准凭据协议安全地存取 GitHub Token。
+/// Token 只通过 stdin 传入，不进入命令行参数、Git 配置或应用日志。
+fn credential_manager_action(
+    dir: &Path,
+    helper: &str,
+    action: &str,
+    token: Option<&str>,
+) -> Result<(), String> {
+    let mut input = format!(
+        "protocol=https\nhost=github.com\nusername={GITHUB_CREDENTIAL_USER}\n"
+    );
+    if let Some(token) = token {
+        input.push_str("password=");
+        input.push_str(token);
+        input.push('\n');
+    }
+    input.push('\n');
+
+    let mut cmd = Command::new("git");
+    cmd.arg("-C")
+        .arg(dir)
+        .arg(helper)
+        .arg(action)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    use_secure_credential_store(&mut cmd);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|_| "无法启动 Git Credential Manager；请安装或更新它".to_string())?;
+    let write_result = child
+        .stdin
+        .take()
+        .ok_or_else(|| "无法连接 Git Credential Manager".to_string())?
+        .write_all(input.as_bytes());
+    if write_result.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err("无法向系统凭据库传递 GitHub Token".into());
+    }
+    let status = child.wait().map_err(|_| "读取凭据库结果失败".to_string())?;
+    if !status.success() {
+        return Err("Git Credential Manager 未能完成凭据操作".into());
+    }
+    Ok(())
+}
+
+fn legacy_github_token(contents: &str) -> Option<&str> {
+    contents
+        .lines()
+        .next()?
+        .trim()
+        .strip_prefix("https://x-access-token:")?
+        .strip_suffix("@github.com")
+}
+
+fn credential_helper_config(helper_command: &str) -> Option<&'static str> {
+    match helper_command {
+        "credential-manager" => Some("manager"),
+        "credential-manager-core" => Some("manager-core"),
+        _ => None,
+    }
+}
+
+fn configure_credential_helper(dir: &Path, helper_command: &str) -> Result<(), String> {
+    let helper_config = credential_helper_config(helper_command)
+        .ok_or_else(|| "不支持的 Git Credential Manager 版本".to_string())?;
+    let _ = run(dir, &["config", "--local", "--unset-all", "credential.helper"]);
+    set_config(dir, "credential.helper", helper_config)
+}
+
+/// 把旧版本写在仓库里的凭据迁移到 Git Credential Manager。
+fn migrate_legacy_github_token(dir: &Path) -> Result<(), String> {
+    let file = dir.join(LEGACY_GITHUB_CREDENTIAL_FILE);
+    if !file.exists() {
         return Ok(());
     }
-    // git credential-store 的格式：一行一个 URL
-    let content = format!("https://x-access-token:{token}@github.com\n");
-    std::fs::write(&file, content).map_err(|e| format!("写凭据失败: {e}"))?;
-    let path = file.to_string_lossy().replace('\\', "/");
-    set_config(dir, "credential.helper", &format!("store --file={path}"))
+    let contents = std::fs::read_to_string(&file)
+        .map_err(|_| "无法读取旧版 GitHub 凭据；请重新填写 Token".to_string())?;
+    let token = legacy_github_token(&contents)
+        .ok_or_else(|| "旧版 GitHub 凭据格式无法识别；请重新填写 Token".to_string())?;
+    save_token(dir, token)
+}
+
+/// 将 Token 存入系统凭据库，并配置 Git 使用 Git Credential Manager。
+pub fn save_token(dir: &Path, token: &str) -> Result<(), String> {
+    let token = token.trim();
+    let file = dir.join(LEGACY_GITHUB_CREDENTIAL_FILE);
+    if token.is_empty() {
+        let current_helper = get_config(dir, "credential.helper").unwrap_or_default();
+        if let Some(helper) = credential_manager(dir) {
+            credential_manager_action(dir, helper, "erase", None)?;
+        } else if current_helper == "manager" || current_helper == "manager-core" {
+            return Err("找不到 Git Credential Manager，无法从系统凭据库删除 Token".into());
+        }
+        if file.exists() {
+            std::fs::remove_file(&file).map_err(|_| "无法删除旧版本地凭据文件".to_string())?;
+        }
+        let _ = run(dir, &["config", "--local", "--unset-all", "credential.helper"]);
+        return Ok(());
+    }
+    if token.chars().any(char::is_control) {
+        return Err("GitHub Token 含有无效控制字符".into());
+    }
+    let helper = credential_manager(dir).ok_or_else(|| {
+        "未检测到 Git Credential Manager。请先安装它，再保存 Token".to_string()
+    })?;
+    credential_manager_action(dir, helper, "store", Some(token))?;
+    configure_credential_helper(dir, helper)?;
+    if file.exists() {
+        std::fs::remove_file(&file).map_err(|_| "无法删除旧版本地凭据文件".to_string())?;
+    }
+    Ok(())
 }
 
 /// 推送到 origin。成功时返回 git 的输出（进度信息在 stderr 里）。
@@ -234,6 +365,9 @@ pub fn push(dir: &Path) -> Result<String, String> {
     if remote_url(dir).is_none() {
         return Err("还没配置远程仓库".into());
     }
+    // 旧版本凭据只在明确的同步动作中迁移；若系统凭据库不可用则中止，
+    // 不会继续使用仓库中的明文 Token。
+    migrate_legacy_github_token(dir)?;
     let mut cmd = Command::new("git");
     // 无人值守：凭据缺失/需要交互时直接失败返回，绝不挂在提示上等输入 ——
     // 后台定时同步和「退出前补一次」都在这条路径上，卡住就等于卡住退出。
@@ -243,6 +377,7 @@ pub fn push(dir: &Path) -> Result<String, String> {
         .arg("-c")
         .arg("core.quotepath=false")
         .args(["push", "-u", "origin", "HEAD"]);
+    use_secure_credential_store(&mut cmd);
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
@@ -263,6 +398,30 @@ pub fn push(dir: &Path) -> Result<String, String> {
 mod tests {
     use super::*;
     use std::process::Command as Cmd;
+
+    #[test]
+    fn gcm_command_maps_to_git_helper_config() {
+        assert_eq!(credential_helper_config("credential-manager"), Some("manager"));
+        assert_eq!(
+            credential_helper_config("credential-manager-core"),
+            Some("manager-core")
+        );
+        assert_eq!(credential_helper_config("other"), None);
+    }
+
+    #[test]
+    fn legacy_github_token_parser_accepts_only_the_expected_format() {
+        let expected_format = concat!(
+            "https://x-access-token:",
+            "test-placeholder",
+            "@github.com\n"
+        );
+        assert_eq!(legacy_github_token(expected_format), Some("test-placeholder"));
+        assert_eq!(
+            legacy_github_token("https://user:password@example.com\n"),
+            None
+        );
+    }
 
     fn git(dir: &Path, args: &[&str]) {
         let st = Cmd::new("git")

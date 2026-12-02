@@ -1,5 +1,5 @@
 import BrandMark from './ui/BrandMark'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import EditorPane from './editor/EditorPane'
 import Sidebar from './ui/Sidebar'
@@ -7,6 +7,7 @@ import MindMap from './ui/MindMap'
 import HistoryDrawer from './ui/HistoryDrawer'
 import DraftsDrawer from './ui/DraftsDrawer'
 import LintPanel from './ui/LintPanel'
+import AnalyzePanel from './ui/AnalyzePanel'
 import TypesetDialog from './ui/TypesetDialog'
 import SprintDock from './ui/SprintDock'
 import { loadActive as sprintActive } from './core/sprint'
@@ -94,6 +95,7 @@ export default function App() {
   const [draftsOpen, setDraftsOpen] = useState(false)
   const [lintOpen, setLintOpen] = useState(false)
   const [typesetOpen, setTypesetOpen] = useState(false)
+  const [analyzeOpen, setAnalyzeOpen] = useState(false)
   const [sprintOpen, setSprintOpen] = useState(false)
   const [focusMode, setFocusMode] = useSetting('focus-mode', false)
   const [typewriter, setTypewriter] = useSetting('typewriter', false)
@@ -376,6 +378,21 @@ export default function App() {
     readerOnly: Boolean(heavyOutline),
     sessionKey,
   })
+
+  // 右侧抽屉（历史 / 批注 / 平行稿 / 体检 / 分析）共用同一块位置：新打开一个，其它的就收起，免得叠在一起
+  const drawerPrev = useRef({ history: false, comments: false, drafts: false, lint: false, analyze: false })
+  useEffect(() => {
+    const now = { history: historyOpen, comments: commentsOpen, drafts: draftsOpen, lint: lintOpen, analyze: analyzeOpen }
+    const prev = drawerPrev.current
+    const opened = (Object.keys(now) as (keyof typeof now)[]).find((k) => now[k] && !prev[k])
+    drawerPrev.current = now
+    if (!opened) return
+    if (opened !== 'history') setHistoryOpen(false)
+    if (opened !== 'comments') setCommentsOpen(false)
+    if (opened !== 'drafts') setDraftsOpen(false)
+    if (opened !== 'lint') setLintOpen(false)
+    if (opened !== 'analyze') setAnalyzeOpen(false)
+  }, [historyOpen, commentsOpen, draftsOpen, lintOpen, analyzeOpen])
   const {
     copyRichText,
     exportMd,
@@ -619,6 +636,7 @@ export default function App() {
     draftsOpen,
     lintOpen,
     typesetOpen,
+    analyzeOpen,
     sprintOn: sprintOpen || sprintActive() !== null,
     focusMode,
     typewriter,
@@ -654,6 +672,7 @@ export default function App() {
     setDraftsOpen,
     setLintOpen,
     setTypesetOpen,
+    setAnalyzeOpen,
     setSprintOpen,
     setLibraryOpen,
     setSettingsOpen,
@@ -947,6 +966,8 @@ export default function App() {
         />
 
         {typesetOpen && doc && <TypesetDialog editor={liveEditor} onClose={() => setTypesetOpen(false)} />}
+
+        {analyzeOpen && doc && <AnalyzePanel editor={liveEditor} onClose={() => setAnalyzeOpen(false)} />}
 
         {lintOpen && doc && <LintPanel editor={liveEditor} onClose={() => setLintOpen(false)} />}
 

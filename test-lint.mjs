@@ -1,4 +1,4 @@
-import { lintParagraph, lintDoc, summarize, LONG_SENTENCE, TYPOS } from './src/core/lint.ts'
+import { lintParagraph, lintDoc, summarize, LONG_SENTENCE, TYPOS, parseTerms, serializeTerms, compileTerms, MAX_TERMS } from './src/core/lint.ts'
 
 let ok = 0
 function eq(name, got, want) {
@@ -73,6 +73,19 @@ const all = lintDoc(['即然，，好的', '没问题。'])
 eq('按段按位置排序', all.map((i) => i.para + ':' + i.start), ['0:0', '0:2'])
 eq('汇总', summarize(all), { typo: 1, punct: 1 })
 eq('上限', lintDoc(Array.from({ length: 700 }, () => '即然')).length, 500)
+
+// 自定义词表
+eq('解析多种分隔', parseTerms('张三峰=张三丰\n李铭→李明\n王五 -> 王武\n# 注释\n\n坏行\n甲=甲\n=空\n空=\n'), { 张三峰: '张三丰', 李铭: '李明', 王五: '王武' })
+eq('全角等号', parseTerms('甲＝乙'), { 甲: '乙' })
+eq('往返', parseTerms(serializeTerms({ 甲: '乙', 丙: '丁' })), { 甲: '乙', 丙: '丁' })
+eq('空词表', compileTerms({}), null)
+const tissues = lintDoc(['张三峰来了，李铭也来了', '没问题'], { 张三峰: '张三丰', 李铭: '李明' })
+eq('词表命中', tissues.map((i) => i.kind + ':' + i.text + '→' + i.fix), ['term:张三峰→张三丰', 'term:李铭→李明'])
+eq('位置', [tissues[0].start, tissues[0].end], [0, 3])
+eq('长错写优先', lintDoc(['张三峰丰'], { 张三峰: 'A', 张三峰丰: 'B' }).map((i) => i.fix), ['B'])
+eq('正则特殊字符被转义', lintDoc(['a.b 和 axb'], { 'a.b': 'c' }).map((i) => i.text), ['a.b'])
+eq('不给词表就不查', lintDoc(['张三峰']).length, 0)
+eq('词条数上限', Object.keys(parseTerms(Array.from({ length: MAX_TERMS + 50 }, (_, i) => `错${i}=对${i}`).join('\n'))).length, MAX_TERMS)
 // 待补标记
 const td = lintParagraph('这里待补一段心理描写。另外TODO：核对年份，XXX。')
 eq('待补标记', td.filter((i) => i.kind === 'todo').map((i) => i.text), ['待补', 'TODO', 'XXX'])

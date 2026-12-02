@@ -22,6 +22,7 @@ export interface MenuCtx {
   draftsOpen: boolean
   lintOpen: boolean
   typesetOpen: boolean
+  analyzeOpen: boolean
   sprintOn: boolean
   focusMode: boolean
   typewriter: boolean
@@ -57,6 +58,7 @@ export interface MenuCtx {
   setDraftsOpen: Dispatch<SetStateAction<boolean>>
   setLintOpen: Dispatch<SetStateAction<boolean>>
   setTypesetOpen: Dispatch<SetStateAction<boolean>>
+  setAnalyzeOpen: Dispatch<SetStateAction<boolean>>
   setSprintOpen: Dispatch<SetStateAction<boolean>>
   setLibraryOpen: Dispatch<SetStateAction<boolean>>
   setSettingsOpen: Dispatch<SetStateAction<boolean>>
@@ -83,6 +85,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     draftsOpen,
     lintOpen,
     typesetOpen,
+    analyzeOpen,
     sprintOn,
     focusMode,
     typewriter,
@@ -108,6 +111,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     setDraftsOpen,
     setLintOpen,
     setTypesetOpen,
+    setAnalyzeOpen,
     setSprintOpen,
     setLibraryOpen,
     setSettingsOpen,
@@ -223,6 +227,15 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
       on: lintOpen,
       disabled: !hasDoc,
       onSelect: () => setLintOpen((v) => !v),
+    },
+    {
+      key: 'analyze',
+      icon: '▤',
+      label: '文章分析',
+      hint: '对话占比 / 节奏 / 口头禅',
+      on: analyzeOpen,
+      disabled: !hasDoc,
+      onSelect: () => setAnalyzeOpen((v) => !v),
     },
     {
       key: 'typeset',

@@ -4,7 +4,7 @@
 // 比如不查「的地得」（要懂语法才分得清）、不查「ABAB」式重复（「考虑考虑」是对的）。
 // 纯逻辑：输入是一段段文字，输出是问题列表；和编辑器的对接在界面层。
 
-export type LintKind = 'dup' | 'punct' | 'halfwidth' | 'quote' | 'long' | 'typo' | 'space' | 'todo'
+export type LintKind = 'dup' | 'punct' | 'halfwidth' | 'quote' | 'long' | 'typo' | 'space' | 'todo' | 'term'
 
 export interface LintIssue {
   kind: LintKind
@@ -28,6 +28,7 @@ export const LINT_LABEL: Record<LintKind, string> = {
   long: '长句',
   typo: '错别字',
   space: '多余空格',
+  term: '我的词表',
   todo: '待补标记',
 }
 
@@ -176,13 +177,21 @@ export function lintParagraph(text: string, para = 0): LintIssue[] {
  * 整篇体检。引号 / 括号要跨段跟踪：
  * 中文对话常常「一段开引号、下一段才闭引号」，每段开头再重复一个开引号，这是规范写法，不报。
  */
-export function lintDoc(paras: string[]): LintIssue[] {
+export function lintDoc(paras: string[], terms?: Record<string, string>): LintIssue[] {
   const out: LintIssue[] = []
+  const termRe = compileTerms(terms)
   const stacks = new Map<string, Pending[]>()
   PAIRS.forEach((p) => stacks.set(p.open, []))
 
   paras.forEach((text, para) => {
     out.push(...lintParagraph(text, para))
+    if (termRe && terms) {
+      pushRe(out, para, text, termRe, (m) => ({
+        kind: 'term',
+        message: `词表里说「${m[0]}」应写作「${terms[m[0]]}」`,
+        fix: terms[m[0]],
+      }))
+    }
     for (let i = 0; i < text.length; i++) {
       const c = text[i]
       for (const p of PAIRS) {
@@ -244,4 +253,59 @@ export function summarize(issues: LintIssue[]): Partial<Record<LintKind, number>
   const s: Partial<Record<LintKind, number>> = {}
   for (const i of issues) s[i.kind] = (s[i.kind] ?? 0) + 1
   return s
+}
+
+/* ---------------- 自定义词表：写错就提醒 ---------------- */
+// 给人名、地名、专有名词用：把容易写错的写法列出来（一行一条：错写=正写），
+// 写到错的就会在体检里报出来。比如全书统一写「张三丰」，就加一条「张三峰=张三丰」。
+
+export const MAX_TERMS = 200
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** 解析词表文本。支持「错=对」「错→对」「错->对」；空行和 # 开头的行忽略；错写等于正写、任何一边为空的丢掉 */
+export function parseTerms(text: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const line of text.split(/\r?\n/)) {
+    const l = line.trim()
+    if (!l || l.startsWith('#')) continue
+    const m = /^(.+?)\s*(?:=|＝|→|->)\s*(.+)$/.exec(l)
+    if (!m) continue
+    const wrong = m[1].trim()
+    const right = m[2].trim()
+    if (!wrong || !right || wrong === right) continue
+    if (!(wrong in out) && Object.keys(out).length >= MAX_TERMS) break
+    out[wrong] = right
+  }
+  return out
+}
+
+export function serializeTerms(terms: Record<string, string>): string {
+  return Object.entries(terms)
+    .map(([k, v]) => `${k}=${v}`)
+    .join('\n')
+}
+
+/** 编成一个正则，长的错写优先（「张三峰丰」先于「张三峰」）；没有词条返回 null */
+export function compileTerms(terms?: Record<string, string>): RegExp | null {
+  const keys = Object.keys(terms ?? {}).sort((a, b) => b.length - a.length)
+  return keys.length ? new RegExp(keys.map(esc).join('|'), 'g') : null
+}
+
+const TERMS_KEY = 'quill:lint-terms'
+
+export function loadTermsText(): string {
+  try {
+    return localStorage.getItem(TERMS_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveTermsText(t: string): void {
+  try {
+    localStorage.setItem(TERMS_KEY, t)
+  } catch {
+    /* 存不下就下次 */
+  }
 }

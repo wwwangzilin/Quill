@@ -166,6 +166,9 @@
 
 - **一篇文章对应一个纯 Markdown 文件**，不使用私有数据库或专有格式
 - **每次保存自动产生一次 git 提交**，提交信息为 `更新《标题》`；标题变更走 rename，历史连续
+- **本机 Git 历史不等于异地备份**：可配置远程 Git 仓库同步；自动 ZIP 备份默认保存在 `%USERPROFILE%\Documents\Quill Backups`。若要防止设备或磁盘损坏，请把备份目录放到另一块磁盘或可靠的同步位置，并定期确认备份可恢复
+- GitHub Token 通过 Git Credential Manager 保存到系统凭据库（Windows 上默认是 Windows Credential Manager），不会写入文档仓库；需安装 Git Credential Manager。升级后首次同步会尝试迁移旧版本凭据；未检测到时会中止同步，不会回退到明文文件
+- 自动 ZIP 备份会保留 `.git` 历史，但不会打包仓库内用于 GitHub 同步的旧凭据文件；升级前生成的备份可能仍含有该文件，曾配置 GitHub Token 的用户应删除旧备份并轮换 Token
 - 版本历史抽屉：列出提交、预览旧版本内容、一键回滚；回滚操作本身也产生一次提交
 - 仓库默认位于 `%USERPROFILE%\Documents\Quill`，点击标题栏文件夹图标可用资源管理器打开
 - 导出格式：Markdown、HTML（单文件）、PDF、JSON

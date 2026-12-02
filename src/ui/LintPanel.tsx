@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/react'
-import { LINT_LABEL, lintDoc, summarize, type LintIssue, type LintKind } from '../core/lint'
+import { collectParagraphs } from '../app/editorText'
+import {
+  LINT_LABEL,
+  lintDoc,
+  loadTermsText,
+  parseTerms,
+  saveTermsText,
+  summarize,
+  type LintIssue,
+  type LintKind,
+} from '../core/lint'
 
 interface Props {
   editor: Editor | null
@@ -13,22 +23,9 @@ interface Row extends LintIssue {
   to: number
 }
 
-/** 把编辑器里每个文本块变成一段文字；行内的非文字节点（换行、图片…）用占位符顶住，下标和文档位置一一对应 */
-function collect(ed: Editor): { texts: string[]; starts: number[] } {
-  const texts: string[] = []
-  const starts: number[] = []
-  ed.state.doc.descendants((node, pos) => {
-    if (!node.isTextblock) return true
-    texts.push(node.textBetween(0, node.content.size, undefined, '￼'))
-    starts.push(pos + 1)
-    return false
-  })
-  return { texts, starts }
-}
-
-function scan(ed: Editor): Row[] {
-  const { texts, starts } = collect(ed)
-  return lintDoc(texts).map((i) => ({ ...i, from: starts[i.para] + i.start, to: starts[i.para] + i.end }))
+function scan(ed: Editor, terms: Record<string, string>): Row[] {
+  const { texts, starts } = collectParagraphs(ed)
+  return lintDoc(texts, terms).map((i) => ({ ...i, from: starts[i.para] + i.start, to: starts[i.para] + i.end }))
 }
 
 /**
@@ -39,10 +36,13 @@ export default function LintPanel({ editor, onClose }: Props) {
   const [rows, setRows] = useState<Row[]>([])
   const [only, setOnly] = useState<LintKind | null>(null)
   const timer = useRef<number | undefined>(undefined)
+  const [termsText, setTermsText] = useState(() => loadTermsText())
+  const [termsOpen, setTermsOpen] = useState(false)
+  const terms = useMemo(() => parseTerms(termsText), [termsText])
 
   const refresh = useCallback(() => {
-    if (editor && !editor.isDestroyed) setRows(scan(editor))
-  }, [editor])
+    if (editor && !editor.isDestroyed) setRows(scan(editor, terms))
+  }, [editor, terms])
 
   useEffect(() => {
     refresh()
@@ -100,6 +100,27 @@ export default function LintPanel({ editor, onClose }: Props) {
           ))}
         </div>
       )}
+
+      <div className="lint-terms">
+        <button className="lint-chip" onClick={() => setTermsOpen((v) => !v)}>
+          我的词表 {Object.keys(terms).length || ''} {termsOpen ? '▴' : '▾'}
+        </button>
+        {termsOpen && (
+          <>
+            <textarea
+              className="lint-terms-box"
+              value={termsText}
+              placeholder={'一行一条：错写=正写\n张三峰=张三丰\n李铭=李明'}
+              onChange={(e) => {
+                setTermsText(e.target.value)
+                saveTermsText(e.target.value)
+              }}
+              spellCheck={false}
+            />
+            <div className="rk-hint">人名、地名、专有名词写错时提醒你。支持 = 或 →，# 开头是注释。</div>
+          </>
+        )}
+      </div>
 
       <div className="drawer-list">
         {!rows.length && (

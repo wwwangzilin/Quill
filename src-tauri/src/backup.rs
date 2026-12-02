@@ -2,8 +2,8 @@
 //!
 //! 为什么要有它：文档仓库自带 git，每次保存都提交 —— 但 `.git` 目录损坏、
 //! 整个库目录被误删、磁盘满把文件写坏，这些情况下 git 历史**跟着一起没了**。
-//! 这里的备份是「和仓库不同生共死」的第二份：整库（含 .git）打成 zip，
-//! 放在仓库之外的一个目录里，按份数滚动清理。
+//! 这里的备份是「和仓库不同生共死」的第二份：整库（含 .git 历史）打成 zip，
+//! 放在仓库之外的一个目录里，按份数滚动清理。仓库内的 GitHub 凭据文件不备份。
 //!
 //! 设计上的几条硬规矩：
 //! 1. 恢复**整库之前先给当前状态打一份快照** —— 恢复错了还回得去；
@@ -199,7 +199,7 @@ fn civil(ts: i64) -> (i64, u32, u32, u32, u32, u32) {
     (y, m, d, secs / 3600, (secs % 3600) / 60, secs % 60)
 }
 
-/// 递归收集仓库里的文件（含 `.git`，那正是要保住的东西）
+/// 递归收集仓库里的文件（含 `.git` 历史，但不含可复用的 GitHub 凭据）
 fn collect_files(root: &Path, out: &mut Vec<PathBuf>, dir: &Path) -> Result<(), String> {
     let entries = std::fs::read_dir(dir).map_err(|e| format!("读取 {} 失败: {e}", dir.display()))?;
     for entry in entries.flatten() {
@@ -211,6 +211,13 @@ fn collect_files(root: &Path, out: &mut Vec<PathBuf>, dir: &Path) -> Result<(), 
         if md.is_dir() {
             collect_files(root, out, &path)?;
         } else if md.is_file() {
+            let relative = path.strip_prefix(root).unwrap_or(&path);
+            let credential_path = Path::new(".git").join("quill-credentials");
+            // Git token 由 git.rs 存在这个文件中。备份会被复制到其他位置，
+            // 因此不能把可复用的凭据也打进去。
+            if relative == credential_path.as_path() {
+                continue;
+            }
             out.push(path);
         }
     }
@@ -586,6 +593,11 @@ mod tests {
         std::fs::write(vault.join(".quill-meta.json"), "{\"starred\":[\"a.md\"]}").unwrap();
         std::fs::create_dir_all(vault.join(".git")).unwrap();
         std::fs::write(vault.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        std::fs::write(
+            vault.join(".git/quill-credentials"),
+            "https://x-access-token:example-token@github.com\n",
+        )
+        .unwrap();
     }
 
     /// 打一份、列出来、能读出里面有哪几篇
@@ -606,7 +618,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(vault.parent().unwrap());
     }
 
-    /// 备份要连 .git 一起打包 —— 那正是「仓库挂了还能回来」的关键
+    /// 备份保留 .git 历史，但不能把可复用的 GitHub 凭据一起打包
     #[test]
     fn backup_contains_git_dir() {
         let (vault, dest) = scratch("git");
@@ -617,7 +629,11 @@ mod tests {
         let names: Vec<String> = (0..archive.len())
             .filter_map(|i| archive.by_index(i).ok().map(|e| e.name().to_string()))
             .collect();
-        assert!(names.iter().any(|n| n.starts_with(".git/")), "应该包含 .git");
+        assert!(names.iter().any(|n| n == ".git/HEAD"), "应该包含 .git 历史相关文件");
+        assert!(
+            !names.iter().any(|n| n == ".git/quill-credentials"),
+            "备份不能包含 GitHub 凭据文件"
+        );
         let _ = std::fs::remove_dir_all(vault.parent().unwrap());
     }
 

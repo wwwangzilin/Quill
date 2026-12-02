@@ -420,3 +420,99 @@
   margin: 6px 8px 0 0;
   font-size: 12px;
 }
+
+.lint-terms {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.lint-terms-box {
+  display: block;
+  width: 100%;
+  min-height: 90px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+/* ---------- 文章分析 ---------- */
+.an {
+  padding: 10px 14px;
+}
+.an-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.an-stat {
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.an-v {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.an-v small {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.an-l {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.an-h {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.an-split {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.an-split .s1 {
+  background: var(--accent-1);
+  opacity: 0.35;
+}
+.an-split .s2 {
+  background: var(--accent-1);
+  opacity: 0.65;
+}
+.an-split .s3 {
+  background: var(--accent-1);
+}
+.an-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+.an-bars {
+  width: 100%;
+  height: 56px;
+  fill: var(--accent-1);
+  fill-opacity: 0.7;
+}
+.an-jump {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.an-phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
