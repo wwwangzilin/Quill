@@ -13,6 +13,10 @@ import {
   weekdayTotals,
   type DayPoint,
 } from '../core/readStats'
+import { useSetting } from '../core/settings'
+import { renderExcerptCard } from '../core/excerptCard'
+import { reviewText, yearReview } from '../core/yearReview'
+import { toast } from './toast'
 import { goalProgress, goalStreak, loadGoal, saveGoal } from '../core/readGoal'
 import { GoalPicker, RemindRow } from './GoalRing'
 
@@ -50,6 +54,32 @@ export default function StatsPanel({ open, onClose }: Props) {
   const [stats, setStats] = useState(loadStats)
   const [tip, setTip] = useState<Tip | null>(null)
   const [goal, setGoal] = useState(loadGoal)
+  const [cardTheme] = useSetting('cardTheme', 'paper')
+  const [making, setMaking] = useState(false)
+  /** 把今年的阅读汇成一张年报卡片图（复用批注卡片的画法） */
+  const saveYearCard = async () => {
+    if (making) return
+    setMaking(true)
+    try {
+      const t = Date.now()
+      const r = yearReview(stats, new Date(t).getFullYear(), t)
+      const text = reviewText(r)
+      const blob = await renderExcerptCard({ quote: text.quote, note: text.note, title: `${r.year} 年度阅读回顾`, theme: cardTheme })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `阅读年报-${r.year}.png`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+      toast.success('年报卡片已保存', `阅读年报-${r.year}.png`)
+    } catch (e) {
+      toast.error('生成失败', e instanceof Error ? e.message : '')
+    } finally {
+      setMaking(false)
+    }
+  }
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   // quill-reading-features:selected-day-state
 
@@ -194,6 +224,9 @@ export default function StatsPanel({ open, onClose }: Props) {
             ))}
           </div>
           <span className="grow" />
+          <button className="btn ghost mini" disabled={making || empty} onClick={() => void saveYearCard()} title="把今年的阅读汇成一张图片">
+            {making ? '生成中…' : '年报卡片'}
+          </button>
           <div className="stats-seg" role="radiogroup" aria-label="日期范围">
             {RANGES.map((r) => (
               <button

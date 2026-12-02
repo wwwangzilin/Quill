@@ -156,3 +156,34 @@ console.log(`全部通过：${n} 项`)
   assert.equal(lastReadingId({ books }, new Set()), null)
   console.log('继续阅读 ok')
 }
+
+// ---- 年度回顾 ----
+{
+  const { yearReview, reviewText } = await import('./src/core/yearReview.ts')
+  const hrs = (h, s) => { const a = new Array(24).fill(0); a[h] = s; return a }
+  const stats = {
+    v: 1,
+    days: {
+      '2026-03-01': { secs: 600, hours: hrs(22, 600), docs: { a: 400, b: 200 } },
+      '2026-03-02': { secs: 300, hours: hrs(22, 300), docs: { a: 300 } },
+      '2026-03-03': { secs: 100, hours: hrs(8, 100), docs: { b: 100 } },
+      '2026-03-09': { secs: 50, hours: hrs(8, 50), docs: { b: 50 } },
+      '2025-12-31': { secs: 999, hours: hrs(1, 999), docs: { a: 999 } },
+    },
+    books: { a: { title: '甲', secs: 1699, first: 1, last: 2, done: Date.parse('2026-03-02T10:00:00') }, b: { title: '乙', secs: 350, first: 1, last: 2 } },
+  }
+  const r = yearReview(stats, 2026, Date.parse('2026-06-01T00:00:00'))
+  assert.equal(r.secs, 1050)
+  assert.equal(r.activeDays, 4)
+  assert.equal(r.longestStreak, 3)
+  assert.equal(r.books, 2)
+  assert.equal(r.finished, 1)
+  assert.equal(r.top[0].title, '甲')
+  assert.equal(r.peakHour, 22)
+  assert.equal(r.complete, true)
+  assert.equal(yearReview(stats, 2026, Date.parse('2028-01-01T00:00:00')).complete, false)
+  const t = reviewText(r)
+  assert.ok(t.quote.includes('2026') && t.note.includes('《甲》'))
+  assert.ok(reviewText(yearReview(stats, 2020, Date.now())).quote.includes('还没有'))
+  console.log('年度回顾 ok')
+}
