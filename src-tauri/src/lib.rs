@@ -333,6 +333,19 @@ fn set_doc_drafts(
     vault::set_drafts(&dir, &file, drafts)
 }
 
+/// 设定卡：人物 / 地点 / 物品，整个文档库共用，存在 .quill-meta.json 里
+#[tauri::command]
+fn vault_cards(app: tauri::AppHandle) -> Result<Vec<vault::Card>, String> {
+    let dir = prepare(&app)?;
+    Ok(vault::cards_of(&dir))
+}
+
+#[tauri::command]
+fn set_vault_cards(app: tauri::AppHandle, cards: Vec<vault::Card>) -> Result<(), String> {
+    let dir = prepare(&app)?;
+    vault::set_cards(&dir, cards)
+}
+
 #[tauri::command]
 fn list_trash(app: tauri::AppHandle) -> Result<Vec<TrashEntry>, String> {
     let dir = prepare(&app)?;
@@ -836,6 +849,8 @@ pub fn run() {
             set_doc_comments,
             doc_drafts,
             set_doc_drafts,
+            vault_cards,
+            set_vault_cards,
             list_trash,
             restore_trash,
             purge_trash,

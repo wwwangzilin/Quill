@@ -26,6 +26,8 @@ export interface MenuCtx {
   lintOpen: boolean
   typesetOpen: boolean
   analyzeOpen: boolean
+  cardsOpen: boolean
+  setCardsOpen: (v: boolean | ((x: boolean) => boolean)) => void
   sprintOn: boolean
   focusMode: boolean
   typewriter: boolean
@@ -62,6 +64,7 @@ export interface MenuCtx {
   setLintOpen: Dispatch<SetStateAction<boolean>>
   setTypesetOpen: Dispatch<SetStateAction<boolean>>
   setAnalyzeOpen: Dispatch<SetStateAction<boolean>>
+  setPublishOpen: Dispatch<SetStateAction<boolean>>
   setSprintOpen: Dispatch<SetStateAction<boolean>>
   setLibraryOpen: Dispatch<SetStateAction<boolean>>
   setSettingsOpen: Dispatch<SetStateAction<boolean>>
@@ -90,6 +93,8 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     lintOpen,
     typesetOpen,
     analyzeOpen,
+    cardsOpen,
+    setCardsOpen,
     sprintOn,
     focusMode,
     typewriter,
@@ -116,6 +121,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     setLintOpen,
     setTypesetOpen,
     setAnalyzeOpen,
+    setPublishOpen,
     setSprintOpen,
     setLibraryOpen,
     setSettingsOpen,
@@ -231,6 +237,23 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
       on: lintOpen,
       disabled: !hasDoc,
       onSelect: () => setLintOpen((v) => !v),
+    },
+    {
+      key: 'publish',
+      icon: '⇪',
+      label: '网文发布格式',
+      hint: '纯文本 / 全角缩进',
+      disabled: !hasDoc,
+      onSelect: () => setPublishOpen(true),
+    },
+    {
+      key: 'cards',
+      icon: '◈',
+      label: '设定集',
+      hint: '人物 / 地点卡片，悬停查看',
+      on: cardsOpen,
+      disabled: !hasDoc,
+      onSelect: () => setCardsOpen((v) => !v),
     },
     {
       key: 'analyze',

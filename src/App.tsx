@@ -9,6 +9,11 @@ import DraftsDrawer from './ui/DraftsDrawer'
 import LintPanel from './ui/LintPanel'
 import AnalyzePanel from './ui/AnalyzePanel'
 import EditorBackdrop from './ui/EditorBackdrop'
+import { storage } from './core/storage'
+import CardsPanel from './ui/CardsPanel'
+import CardHover from './ui/CardHover'
+import type { Card } from './core/cards'
+import PublishDialog from './ui/PublishDialog'
 import TypesetDialog from './ui/TypesetDialog'
 import SprintDock from './ui/SprintDock'
 import { loadActive as sprintActive } from './core/sprint'
@@ -97,6 +102,9 @@ export default function App() {
   const [lintOpen, setLintOpen] = useState(false)
   const [typesetOpen, setTypesetOpen] = useState(false)
   const [analyzeOpen, setAnalyzeOpen] = useState(false)
+  const [cardsOpen, setCardsOpen] = useState(false)
+  const [cards, setCards] = useState<Card[]>([])
+  const [publishOpen, setPublishOpen] = useState(false)
   const [sprintOpen, setSprintOpen] = useState(false)
   const [focusMode, setFocusMode] = useSetting('focus-mode', false)
   const [typewriter, setTypewriter] = useSetting('typewriter', false)
@@ -442,9 +450,9 @@ export default function App() {
   })
 
   // 右侧抽屉（历史 / 批注 / 平行稿 / 体检 / 分析）共用同一块位置：新打开一个，其它的就收起，免得叠在一起
-  const drawerPrev = useRef({ history: false, comments: false, drafts: false, lint: false, analyze: false })
+  const drawerPrev = useRef({ history: false, comments: false, drafts: false, lint: false, analyze: false, cards: false })
   useEffect(() => {
-    const now = { history: historyOpen, comments: commentsOpen, drafts: draftsOpen, lint: lintOpen, analyze: analyzeOpen }
+    const now = { history: historyOpen, comments: commentsOpen, drafts: draftsOpen, lint: lintOpen, analyze: analyzeOpen, cards: cardsOpen }
     const prev = drawerPrev.current
     const opened = (Object.keys(now) as (keyof typeof now)[]).find((k) => now[k] && !prev[k])
     drawerPrev.current = now
@@ -454,7 +462,18 @@ export default function App() {
     if (opened !== 'drafts') setDraftsOpen(false)
     if (opened !== 'lint') setLintOpen(false)
     if (opened !== 'analyze') setAnalyzeOpen(false)
-  }, [historyOpen, commentsOpen, draftsOpen, lintOpen, analyzeOpen])
+    if (opened !== 'cards') setCardsOpen(false)
+  }, [historyOpen, commentsOpen, draftsOpen, lintOpen, analyzeOpen, cardsOpen])
+  // 设定卡：存储就绪（第一次有文档）后读一次，供悬停提示和体检用；面板里改了会通过 onChange 回来
+  const hasDocForCards = Boolean(doc)
+  useEffect(() => {
+    if (!hasDocForCards) return
+    let alive = true
+    void (storage.cards?.() ?? Promise.resolve([] as Card[])).then((l) => alive && setCards(l)).catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [hasDocForCards])
   const {
     copyRichText,
     exportMd,
@@ -708,6 +727,8 @@ export default function App() {
     lintOpen,
     typesetOpen,
     analyzeOpen,
+    cardsOpen,
+    setCardsOpen,
     sprintOn: sprintOpen || sprintActive() !== null,
     focusMode,
     typewriter,
@@ -748,6 +769,7 @@ export default function App() {
     setLintOpen,
     setTypesetOpen,
     setAnalyzeOpen,
+    setPublishOpen,
     setSprintOpen,
     setLibraryOpen,
     setSettingsOpen,
@@ -1102,9 +1124,13 @@ export default function App() {
 
         {typesetOpen && doc && <TypesetDialog editor={liveEditor} onClose={() => setTypesetOpen(false)} />}
 
+        {publishOpen && doc && <PublishDialog editor={liveEditor} title={doc.title} onClose={() => setPublishOpen(false)} />}
+
+        {doc && <CardHover editor={liveEditor} cards={cards} />}
+        {cardsOpen && doc && <CardsPanel editor={liveEditor} onChange={setCards} onClose={() => setCardsOpen(false)} />}
         {analyzeOpen && doc && <AnalyzePanel editor={liveEditor} onClose={() => setAnalyzeOpen(false)} />}
 
-        {lintOpen && doc && <LintPanel editor={liveEditor} onClose={() => setLintOpen(false)} />}
+        {lintOpen && doc && <LintPanel editor={liveEditor} cards={cards} onClose={() => setLintOpen(false)} />}
 
         {draftsOpen && doc && (
           <DraftsDrawer

@@ -50,6 +50,29 @@ pub struct Draft {
     pub md: String,
 }
 
+/// 一张设定卡：人物 / 地点 / 物品等的名字、别称和一句话设定。
+///
+/// 整个文档库共用一份（长篇小说会分成很多篇，设定不属于某一篇），
+/// 和批注、平行稿一样存在 .quill-meta.json 里，跟着 git 走。
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Card {
+    pub id: String,
+    pub name: String,
+    /// 类别：人物 / 地点 / 物品 / 其他（前端自定，这里不限制）
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<String>,
+    /// 容易写错的写法：体检会把它们当成「错写=正写」来提醒
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wrongs: Vec<String>,
+    #[serde(default)]
+    pub note: String,
+    #[serde(default)]
+    pub created: i64,
+}
+
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct VaultMeta {
     #[serde(default)]
@@ -62,6 +85,9 @@ pub struct VaultMeta {
     /// 文件名 → 该文档的平行稿
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub drafts: HashMap<String, Vec<Draft>>,
+    /// 设定卡（整个文档库共用）
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cards: Vec<Card>,
 }
 
 pub fn read_meta(dir: &Path) -> VaultMeta {
@@ -182,6 +208,18 @@ pub fn set_drafts(dir: &Path, file: &str, list: Vec<Draft>) -> Result<(), String
     Ok(())
 }
 
+/// 全部设定卡
+pub fn cards_of(dir: &Path) -> Vec<Card> {
+    read_meta(dir).cards
+}
+
+/// 整体覆盖设定卡
+pub fn set_cards(dir: &Path, cards: Vec<Card>) -> Result<(), String> {
+    edit_meta(dir, |meta| meta.cards = cards)?;
+    let _ = commit(dir, "设定卡");
+    Ok(())
+}
+
 pub fn all_tags(dir: &Path) -> Vec<String> {
     let meta = read_meta(dir);
     let mut out: Vec<String> = Vec::new();
@@ -250,6 +288,33 @@ mod tests {
         let json = serde_json::to_string(&comments_of(&d, "b.md")).unwrap();
         assert!(!json.contains("tags"));
         assert!(comments_of(&d, "b.md")[0].tags.is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn cards_round_trip_and_stay_out_of_other_fields() {
+        let d = tmp("cards");
+        assert!(cards_of(&d).is_empty());
+        let c = Card {
+            id: "k1".into(),
+            name: "张三丰".into(),
+            kind: "人物".into(),
+            aliases: vec!["张真人".into()],
+            wrongs: vec!["张三峰".into()],
+            note: "武当创始人".into(),
+            created: 1,
+        };
+        set_cards(&d, vec![c]).unwrap();
+        let got = cards_of(&d);
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].aliases, vec!["张真人".to_string()]);
+        assert_eq!(got[0].wrongs, vec!["张三峰".to_string()]);
+        // 旧文件（没有 cards 字段）照样能读
+        std::fs::write(d.join(META_FILE), "{\"starred\":[]}").unwrap();
+        assert!(cards_of(&d).is_empty());
+        set_cards(&d, vec![]).unwrap();
+        let text = std::fs::read_to_string(d.join(META_FILE)).unwrap();
+        assert!(!text.contains("cards"));
         let _ = std::fs::remove_dir_all(&d);
     }
 

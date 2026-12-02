@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import { collectParagraphs } from '../app/editorText'
+import { cardTerms, mergeTerms, type Card } from '../core/cards'
 import {
   LINT_LABEL,
   lintDoc,
+  loadBannedText,
   loadTermsText,
+  parseBanned,
   parseTerms,
+  saveBannedText,
   saveTermsText,
   summarize,
   type LintIssue,
@@ -14,6 +18,8 @@ import {
 
 interface Props {
   editor: Editor | null
+  /** 设定卡里「容易写错的写法」并进词表（手写词表优先） */
+  cards?: Card[]
   onClose: () => void
 }
 
@@ -23,26 +29,29 @@ interface Row extends LintIssue {
   to: number
 }
 
-function scan(ed: Editor, terms: Record<string, string>): Row[] {
+function scan(ed: Editor, terms: Record<string, string>, banned: string[]): Row[] {
   const { texts, starts } = collectParagraphs(ed)
-  return lintDoc(texts, terms).map((i) => ({ ...i, from: starts[i.para] + i.start, to: starts[i.para] + i.end }))
+  return lintDoc(texts, terms, banned).map((i) => ({ ...i, from: starts[i.para] + i.start, to: starts[i.para] + i.end }))
 }
 
 /**
  * 文稿体检：全在本机算。点一条跳到那里，有建议的可以一键改。
  * 文档一改就（稍等一下）重新扫，所以改完一条，列表会自己更新。
  */
-export default function LintPanel({ editor, onClose }: Props) {
+export default function LintPanel({ editor, cards, onClose }: Props) {
   const [rows, setRows] = useState<Row[]>([])
   const [only, setOnly] = useState<LintKind | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const [termsText, setTermsText] = useState(() => loadTermsText())
   const [termsOpen, setTermsOpen] = useState(false)
-  const terms = useMemo(() => parseTerms(termsText), [termsText])
+  const terms = useMemo(() => mergeTerms(parseTerms(termsText), cardTerms(cards ?? [])), [termsText, cards])
+  const [bannedText, setBannedText] = useState(() => loadBannedText())
+  const [bannedOpen, setBannedOpen] = useState(false)
+  const banned = useMemo(() => parseBanned(bannedText), [bannedText])
 
   const refresh = useCallback(() => {
-    if (editor && !editor.isDestroyed) setRows(scan(editor, terms))
-  }, [editor, terms])
+    if (editor && !editor.isDestroyed) setRows(scan(editor, terms, banned))
+  }, [editor, terms, banned])
 
   useEffect(() => {
     refresh()
@@ -103,7 +112,7 @@ export default function LintPanel({ editor, onClose }: Props) {
 
       <div className="lint-terms">
         <button className="lint-chip" onClick={() => setTermsOpen((v) => !v)}>
-          我的词表 {Object.keys(terms).length || ''} {termsOpen ? '▴' : '▾'}
+          我的词表 {Object.keys(parseTerms(termsText)).length || ''} {termsOpen ? '▴' : '▾'}
         </button>
         {termsOpen && (
           <>
@@ -118,6 +127,27 @@ export default function LintPanel({ editor, onClose }: Props) {
               spellCheck={false}
             />
             <div className="rk-hint">人名、地名、专有名词写错时提醒你。支持 = 或 →，# 开头是注释。</div>
+          </>
+        )}
+      </div>
+
+      <div className="lint-terms">
+        <button className="lint-chip" onClick={() => setBannedOpen((v) => !v)}>
+          屏蔽词 {banned.length || ''} {bannedOpen ? '▴' : '▾'}
+        </button>
+        {bannedOpen && (
+          <>
+            <textarea
+              className="lint-terms-box"
+              value={bannedText}
+              placeholder={'一行一个（或用逗号分隔）\n平台会卡的词写在这里'}
+              onChange={(e) => {
+                setBannedText(e.target.value)
+                saveBannedText(e.target.value)
+              }}
+              spellCheck={false}
+            />
+            <div className="rk-hint">发布前扫一遍，命中的只提醒、不会自动替换；词表由你自己维护，只存在本机。</div>
           </>
         )}
       </div>

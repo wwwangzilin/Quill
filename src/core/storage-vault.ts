@@ -3,6 +3,7 @@ import { docToMarkdown } from './markdown'
 import { parseDocument } from './md-parse'
 import type { Comment } from './comments'
 import type { Draft } from './drafts'
+import type { Card } from './cards'
 import type { RawChapter } from './rawChapters'
 import type { CommitInfo, ContextChunk, DocStorage, RemoteInfo, TrashItem } from './storage'
 import { asSaveConflict, type DocStamp } from './docGuard'
@@ -279,5 +280,13 @@ export const vaultStorage: DocStorage = {
 
   async setDrafts(id, list) {
     await invoke('set_doc_drafts', { file: id, drafts: list })
+  },
+
+  async cards() {
+    return await invoke<Card[]>('vault_cards')
+  },
+
+  async setCards(list) {
+    await invoke('set_vault_cards', { cards: list })
   },
 }
