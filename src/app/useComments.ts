@@ -4,6 +4,7 @@ import { toast } from '../ui/toast'
 import { locate, type Comment } from '../core/comments'
 import { applyComments, onCommentPick } from '../editor/commentMark'
 import { storage } from '../core/storage'
+import { loadSnaps, pushSnap, restoreMissing, saveSnaps } from '../core/commentSnaps'
 
 /**
  * 当前文档的批注：读取、落盘、增删、跳转。
@@ -116,16 +117,49 @@ export function useComments(opts: {
     [persistComments],
   )
 
+  /** 把最近一份快照里被删掉的批注补回来（不动现有的）；返回补回几条 */
+  const restoreDeleted = useCallback(
+    async (fileId: string): Promise<number> => {
+      const snap = loadSnaps(fileId)[0]
+      if (!snap) return 0
+      let restored = 0
+      await persistComments(fileId, (list) => {
+        const r = restoreMissing(list, snap)
+        restored = r.restored
+        return r.next
+      })
+      return restored
+    },
+    [persistComments],
+  )
+
   const removeComment = useCallback(
     (cid: string) => {
       const id = idRef.current
       if (!id) return
       setComments((prev) => prev.filter((c) => c.id !== cid))
-      void persistComments(id, (list) => list.filter((c) => c.id !== cid)).catch((err) =>
-        toast.error('批注删除失败', String(err).slice(0, 120)),
-      )
+      void persistComments(id, (list) => {
+        // 删之前留一份快照，后悔了能补回来
+        saveSnaps(id, pushSnap(loadSnaps(id), list, Date.now()))
+        return list.filter((c) => c.id !== cid)
+      })
+        .then(() =>
+          toast.ask('已删除 1 条批注', '手滑了的话可以撤销', [
+            {
+              label: '撤销',
+              primary: true,
+              run: () => {
+                void restoreDeleted(id)
+                  .then((n) => toast.success(n ? `已找回 ${n} 条批注` : '没有可找回的批注'))
+                  .catch((err) => toast.error('撤销失败', String(err).slice(0, 120)))
+              },
+            },
+            { label: '好', run: () => {} },
+          ]),
+        )
+        .catch((err) => toast.error('批注删除失败', String(err).slice(0, 120)))
     },
-    [persistComments],
+    [persistComments, restoreDeleted],
   )
 
   /** 跳回批注锚定的那段文字；正文改过就按引文重新找 */

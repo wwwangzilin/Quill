@@ -113,3 +113,20 @@ console.log(`全部通过：${n} 项`)
   assert.equal(checkImports([{ title: '短', content: '很短' }]).length, 0)
   console.log('导入查重 ok')
 }
+
+// ---- 批注快照 ----
+{
+  const { pushSnap, restoreMissing, SNAP_MAX } = await import('./src/core/commentSnaps.ts')
+  const mk = (id, created = 1) => ({ id, quote: 'q' + id, note: '', created, resolved: false })
+  let s = pushSnap([], [], 1)
+  assert.equal(s.length, 0, '空列表不存')
+  s = pushSnap(s, [mk('a'), mk('b')], 10)
+  assert.equal(pushSnap(s, [mk('a'), mk('b')], 11).length, 1, '相同内容不重复')
+  for (let i = 0; i < 20; i++) s = pushSnap(s, [mk('x' + i)], 100 + i)
+  assert.equal(s.length, SNAP_MAX)
+  assert.equal(s[0].comments[0].id, 'x19')
+  const r = restoreMissing([mk('b', 2), mk('n', 5)], { at: 1, comments: [mk('a', 1), mk('b', 2)] })
+  assert.deepEqual(r.next.map((c) => c.id), ['a', 'b', 'n'])
+  assert.equal(r.restored, 1)
+  console.log('批注快照 ok')
+}
