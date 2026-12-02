@@ -187,3 +187,17 @@ console.log(`全部通过：${n} 项`)
   assert.ok(reviewText(yearReview(stats, 2020, Date.now())).quote.includes('还没有'))
   console.log('年度回顾 ok')
 }
+
+// ---- 伏笔 ----
+{
+  const { foreshadowStats, filterForeshadow, isForeshadow } = await import('./src/core/foreshadow.ts')
+  const l = [
+    { id: 1, tags: ['伏笔'], resolved: false }, { id: 2, tags: ['伏笔', '金句'], resolved: true },
+    { id: 3, tags: ['金句'], resolved: true }, { id: 4, resolved: false }, { id: 5, tags: ['伏笔'], resolved: false },
+  ]
+  assert.deepEqual(foreshadowStats(l), { open: 2, done: 1 })
+  assert.deepEqual(filterForeshadow(l, 'fs-open').map((c) => c.id), [1, 5])
+  assert.deepEqual(filterForeshadow(l, 'fs-done').map((c) => c.id), [2])
+  assert.equal(isForeshadow(l[3]), false)
+  console.log('伏笔 ok')
+}

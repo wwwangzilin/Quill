@@ -4,6 +4,7 @@ import { CARD_THEMES, renderExcerptCard } from '../core/excerptCard'
 import { HI_COLORS, commentsToMarkdown, newCommentId, whenOf, type Comment, type HiColor } from '../core/comments'
 import { toast } from './toast'
 import { makeZip, safeName, type ZipFile } from '../core/zip'
+import { filterForeshadow, foreshadowStats, isForeshadow, isFsFilter } from '../core/foreshadow'
 import { filterByTag, parseTags, tagCounts, tagsText } from '../core/annotTags'
 import ReviewCards from './ReviewCards'
 import { dueList, readReview } from '../core/review'
@@ -63,8 +64,15 @@ export default function CommentsPanel({
   const [tagFilter, setTagFilter] = useState('all')
   const counts = useMemo(() => tagCounts(comments), [comments])
   // 筛选的标签被删光了就回到「全部」
-  const activeFilter = tagFilter === 'all' || tagFilter === 'none' || counts.some((t) => t.tag === tagFilter) ? tagFilter : 'all'
-  const shown = useMemo(() => filterByTag(comments, activeFilter), [comments, activeFilter])
+  const fs = useMemo(() => foreshadowStats(comments), [comments])
+  const activeFilter =
+    tagFilter === 'all' || tagFilter === 'none' || counts.some((t) => t.tag === tagFilter) || (isFsFilter(tagFilter) && fs.open + fs.done > 0)
+      ? tagFilter
+      : 'all'
+  const shown = useMemo(
+    () => (isFsFilter(activeFilter) ? filterForeshadow(comments, activeFilter) : filterByTag(comments, activeFilter)),
+    [comments, activeFilter],
+  )
   const newRef = useRef<HTMLTextAreaElement>(null)
 
   // 带着草稿进来 → 清空输入并聚焦
@@ -291,6 +299,12 @@ export default function CommentsPanel({
           <div className="comment-tagbar" role="tablist" aria-label="按标签筛选">
             {[
               { id: 'all', label: `全部 ${comments.length}` },
+              ...(fs.open + fs.done > 0
+                ? [
+                    { id: 'fs-open', label: `伏笔·未回收 ${fs.open}` },
+                    { id: 'fs-done', label: `伏笔·已回收 ${fs.done}` },
+                  ]
+                : []),
               ...counts.map((t) => ({ id: t.tag, label: `#${t.tag} ${t.n}` })),
               { id: 'none', label: '无标签' },
             ].map((t) => (
@@ -312,7 +326,7 @@ export default function CommentsPanel({
           <div
             key={c.id}
             data-id={c.id}
-            className={'comment-item' + (c.id === focusId ? ' on' : '')}
+            className={'comment-item' + (c.id === focusId ? ' on' : '') + (isForeshadow(c) && c.resolved ? ' is-paid' : '')}
           >
             <div className="comment-quote" title={c.quote} onClick={() => onJump(c)}>
               {c.quote.length > 100 ? `${c.quote.slice(0, 100)}…` : c.quote}
@@ -393,6 +407,15 @@ export default function CommentsPanel({
                   </span>
                   <span className="comment-when">{whenOf(c.created)}</span>
                   <span className="grow" />
+                  {isForeshadow(c) && (
+                    <button
+                      className="btn ghost mini"
+                      title={c.resolved ? '这个伏笔已经收了，点一下重新打开' : '这个伏笔在后文收掉了，点一下标记'}
+                      onClick={() => onSave({ ...c, resolved: !c.resolved })}
+                    >
+                      {c.resolved ? '重开' : '已回收'}
+                    </button>
+                  )}
                   <button className="btn ghost mini" onClick={() => onJump(c)}>
                     定位
                   </button>
