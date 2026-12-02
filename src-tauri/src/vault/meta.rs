@@ -31,6 +31,11 @@ pub struct Comment {
     /// 读出来是 None、写回去也不出现，所以不影响已有的 .quill-meta.json。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// 批注标签（伏笔 / 金句…，见前端 annotTags.ts）。
+    /// 以前这里漏了这个字段：前端传来的 tags 在反序列化时被悄悄丢掉，
+    /// 桌面版里批注打的标签一重开就没了（只有浏览器模式存得住）。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 /// 一份平行稿：同一篇文档的另一个写法（Markdown 全文快照）。
@@ -220,6 +225,31 @@ mod tests {
         // 清空后元数据里不留空的 drafts 字段
         let text = std::fs::read_to_string(d.join(META_FILE)).unwrap();
         assert!(!text.contains("drafts"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn comment_tags_survive_a_round_trip() {
+        let d = tmp("ctags");
+        let c = Comment {
+            id: "c1".into(),
+            quote: "原文".into(),
+            note: "".into(),
+            created: 1,
+            resolved: true,
+            color: None,
+            tags: vec!["伏笔".into(), "金句".into()],
+        };
+        set_comments(&d, "a.md", vec![c]).unwrap();
+        let got = comments_of(&d, "a.md");
+        assert_eq!(got[0].tags, vec!["伏笔".to_string(), "金句".to_string()]);
+        assert!(got[0].resolved);
+        // 没标签的老批注：文件里不写 tags 字段，也能读回来
+        let c2 = Comment { id: "c2".into(), quote: "q".into(), note: "n".into(), created: 2, resolved: false, color: None, tags: vec![] };
+        set_comments(&d, "b.md", vec![c2]).unwrap();
+        let json = serde_json::to_string(&comments_of(&d, "b.md")).unwrap();
+        assert!(!json.contains("tags"));
+        assert!(comments_of(&d, "b.md")[0].tags.is_empty());
         let _ = std::fs::remove_dir_all(&d);
     }
 
