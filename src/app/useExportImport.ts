@@ -4,6 +4,8 @@ import { toast } from '../ui/toast'
 import { importMarkdown, isDesktop, readMarkdownFolder, readPathsAsDocs } from '../core/desktop'
 import { docToMarkdown, safeFileName } from '../core/markdown'
 import { checkImports } from '../core/fingerprint'
+import { chapterFiles } from '../core/splitExport'
+import { makeZip, safeName } from '../core/zip'
 import type { Doc } from '../core/types'
 import { docToDocx } from '../core/docx'
 import { download, downloadBytes, buildStandaloneHtml } from './exportUtils'
@@ -95,6 +97,25 @@ export function useExportImport(opts: {
     if (!docRef.current) return
     toast.info('在系统打印窗口中选择「Microsoft Print to PDF」', '导出 PDF')
     window.setTimeout(() => window.print(), 120)
+  }, [])
+
+  /** 按章拆分导出：一章一个 .md，打成 zip（往投稿平台逐章粘贴用） */
+  const exportChapters = useCallback(() => {
+    const live = liveRef.current
+    if (!live) return void toast.info('请先打开一篇文档')
+    const files = chapterFiles(live.content, live.title)
+    if (files.length < 2) return void toast.info('没认出章节', '需要用标题（# / ##）或「第N章」分出至少两章')
+    const enc = new TextEncoder()
+    const zip = makeZip(files.map((f) => ({ name: f.name, data: enc.encode(f.markdown) })))
+    const url = URL.createObjectURL(new Blob([zip.buffer as ArrayBuffer], { type: 'application/zip' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${safeName(live.title, 30)}-分章.zip`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+    toast.success('已按章导出', `共 ${files.length} 个文件`)
   }, [])
 
   /** 把选出来的文件真正导进去 —— .txt 在读的时候就已经转成 Markdown 了 */
@@ -197,6 +218,7 @@ export function useExportImport(opts: {
     runImport,
     importFolder,
     importFiles,
+    exportChapters,
     importPaths,
   }
 }
