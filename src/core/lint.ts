@@ -4,7 +4,7 @@
 // 比如不查「的地得」（要懂语法才分得清）、不查「ABAB」式重复（「考虑考虑」是对的）。
 // 纯逻辑：输入是一段段文字，输出是问题列表；和编辑器的对接在界面层。
 
-export type LintKind = 'dup' | 'punct' | 'halfwidth' | 'quote' | 'long' | 'typo' | 'space'
+export type LintKind = 'dup' | 'punct' | 'halfwidth' | 'quote' | 'long' | 'typo' | 'space' | 'todo'
 
 export interface LintIssue {
   kind: LintKind
@@ -28,7 +28,14 @@ export const LINT_LABEL: Record<LintKind, string> = {
   long: '长句',
   typo: '错别字',
   space: '多余空格',
+  todo: '待补标记',
 }
+
+/**
+ * 自己留给自己的占位记号：写到一半先空着、回头补。
+ * 只收很明确的几个词；「待定」「待续」平时正文里也常见，不收，免得乱报。
+ */
+export const TODO_RE = /待补|待写|待查|待核实?|TODO|FIXME|XXX/gi
 
 /** 单句超过这么多字就提醒（按句号 / 问号 / 感叹号 / 分号 / 省略号切句） */
 export const LONG_SENTENCE = 120
@@ -133,6 +140,11 @@ export function lintParagraph(text: string, para = 0): LintIssue[] {
     kind: 'typo',
     message: `「${m[0]}」应为「${TYPOS[m[0]]}」`,
     fix: TYPOS[m[0]],
+  }))
+
+  pushRe(out, para, text, TODO_RE, (m) => ({
+    kind: 'todo',
+    message: `留了个「${m[0]}」，别忘了回来补`,
   }))
 
   // 长句

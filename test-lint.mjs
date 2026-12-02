@@ -73,4 +73,8 @@ const all = lintDoc(['即然，，好的', '没问题。'])
 eq('按段按位置排序', all.map((i) => i.para + ':' + i.start), ['0:0', '0:2'])
 eq('汇总', summarize(all), { typo: 1, punct: 1 })
 eq('上限', lintDoc(Array.from({ length: 700 }, () => '即然')).length, 500)
+// 待补标记
+const td = lintParagraph('这里待补一段心理描写。另外TODO：核对年份，XXX。')
+eq('待补标记', td.filter((i) => i.kind === 'todo').map((i) => i.text), ['待补', 'TODO', 'XXX'])
+eq('待定/待续不报', lintParagraph('时间待定，未完待续。').filter((i) => i.kind === 'todo').length, 0)
 console.log(`test-lint: ${ok} 项断言通过`)
