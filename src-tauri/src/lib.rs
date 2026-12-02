@@ -899,7 +899,7 @@ pub fn run() {
             let paths = urls
                 .iter()
                 .filter_map(|u| u.to_file_path().ok())
-                .filter(|p| p.is_file() && is_openable(p))
+                .filter(|p| p.is_file() && openargs::is_openable(p))
                 .map(|p| p.to_string_lossy().into_owned())
                 .collect();
             desktop::show_main(app_handle);

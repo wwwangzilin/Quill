@@ -1,8 +1,8 @@
 //! AI 续写：调兼容 OpenAI 的 `/chat/completions`（流式 SSE），把增量逐块推给前端。
 //!
 //! 两条硬规矩：
-//! 1. **API Key 只落在应用配置目录**（`%APPDATA%/com.quill.write/ai.json`），
-//!    绝不写进文档仓库 —— 那个仓库是要推到远程备份的。
+//! 1. **API Key 只保存在操作系统凭据库**，配置文件只保存地址与模型名。
+//!    旧版 `ai.json` 中的明文 key 会在成功迁移后从文件中清除。
 //! 2. 默认关闭、限长、限频，由前端控制触发时机；这里只负责「别乱花钱」地发一次请求。
 
 use std::path::PathBuf;
@@ -27,7 +27,8 @@ pub struct AiConfig {
     pub base_url: String,
     #[serde(default = "default_model")]
     pub model: String,
-    #[serde(default)]
+    // 兼容读取旧版 ai.json，但序列化时绝不再把密钥写回文件。
+    #[serde(default, skip_serializing)]
     pub api_key: String,
 }
 
@@ -96,14 +97,42 @@ fn config_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("ai.json"))
 }
 
-fn load_config(app: &tauri::AppHandle) -> AiConfig {
-    let Ok(path) = config_path(app) else {
-        return AiConfig::default();
+fn keyring_entry() -> Result<keyring::Entry, String> {
+    keyring::Entry::new("com.quill.write", "ai-api-key")
+        .map_err(|_| "无法连接系统凭据库；请检查系统钥匙串/凭据管理器".to_string())
+}
+
+fn load_config(app: &tauri::AppHandle) -> Result<AiConfig, String> {
+    let path = config_path(app)?;
+    let mut cfg = match std::fs::read_to_string(&path) {
+        Ok(text) => serde_json::from_str::<AiConfig>(&text)
+            .map_err(|_| "AI 配置文件无法读取，请检查文件格式".to_string())?,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => AiConfig::default(),
+        Err(_) => return Err("读取 AI 配置文件失败".into()),
     };
-    std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+
+    let legacy_key = cfg.api_key.clone();
+    let entry = keyring_entry()?;
+    match entry.get_password() {
+        Ok(key) => {
+            cfg.api_key = key;
+            // 若旧文件仍有明文副本，重写配置以移除它。
+            if !legacy_key.is_empty() {
+                store_config(app, &cfg)?;
+            }
+        }
+        Err(keyring::Error::NoEntry) if !legacy_key.is_empty() => {
+            // 先安全写入系统凭据库，再重写配置；迁移任一步失败都不丢旧密钥。
+            entry
+                .set_password(&legacy_key)
+                .map_err(|_| "无法将旧版 AI 密钥迁移到系统凭据库".to_string())?;
+            cfg.api_key = legacy_key;
+            store_config(app, &cfg)?;
+        }
+        Err(keyring::Error::NoEntry) => cfg.api_key.clear(),
+        Err(_) => return Err("读取系统凭据库失败；AI 密钥未加载".into()),
+    }
+    Ok(cfg)
 }
 
 fn store_config(app: &tauri::AppHandle, cfg: &AiConfig) -> Result<(), String> {
@@ -115,7 +144,7 @@ fn store_config(app: &tauri::AppHandle, cfg: &AiConfig) -> Result<(), String> {
 /// 读当前设置（不含 key 明文）
 #[tauri::command]
 pub fn ai_status(app: tauri::AppHandle) -> Result<AiStatus, String> {
-    Ok(AiStatus::from(&load_config(&app)))
+    Ok(AiStatus::from(&load_config(&app)?))
 }
 
 /// 保存设置；`api_key` 传 None 表示「不改动原来那个」
@@ -126,7 +155,7 @@ pub fn ai_save(
     model: String,
     api_key: Option<String>,
 ) -> Result<AiStatus, String> {
-    let mut cfg = load_config(&app);
+    let mut cfg = load_config(&app)?;
     if !base_url.trim().is_empty() {
         cfg.base_url = base_url.trim().trim_end_matches('/').to_string();
     }
@@ -136,11 +165,19 @@ pub fn ai_save(
     if let Some(k) = api_key {
         let k = k.trim().to_string();
         if !k.is_empty() {
+            keyring_entry()?
+                .set_password(&k)
+                .map_err(|_| "无法将 AI 密钥写入系统凭据库".to_string())?;
             cfg.api_key = k;
         }
     }
     store_config(&app, &cfg)?;
-    log::info!("AI 设置已更新：{} / {}（key {}）", cfg.base_url, cfg.model, if cfg.api_key.is_empty() { "无" } else { "有" });
+    log::info!(
+        "AI 设置已更新：{} / {}（key {}）",
+        cfg.base_url,
+        cfg.model,
+        if cfg.api_key.is_empty() { "无" } else { "有" }
+    );
     Ok(AiStatus::from(&cfg))
 }
 
@@ -154,7 +191,7 @@ pub async fn ai_models(
     app: tauri::AppHandle,
     base_url: Option<String>,
 ) -> Result<Vec<String>, String> {
-    let cfg = load_config(&app);
+    let cfg = load_config(&app)?;
     let base = base_url
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -233,7 +270,11 @@ fn parse_chunk(line: &str) -> Option<(Option<String>, Option<String>)> {
     }
     let value: serde_json::Value = serde_json::from_str(data).ok()?;
     // 有的网关会把错误塞在流里
-    if let Some(err) = value.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()) {
+    if let Some(err) = value
+        .get("error")
+        .and_then(|e| e.get("message"))
+        .and_then(|m| m.as_str())
+    {
         return Some((Some(format!("\u{0}ERR:{err}")), None));
     }
     let delta = value
@@ -275,7 +316,7 @@ pub async fn ai_stream(
     req: AiRequest,
     channel: Channel<AiEvent>,
 ) -> Result<(), String> {
-    let cfg = load_config(&app);
+    let cfg = load_config(&app)?;
     if cfg.api_key.trim().is_empty() {
         return Err("还没填 API Key，去「更多 → 备份与设置 → AI 续写」里填一个".into());
     }
@@ -338,7 +379,10 @@ pub async fn ai_stream(
             buf.drain(..=idx);
             lines += 1;
             if line == "data: [DONE]" {
-                log::info!("AI 流收到 [DONE]（{lines} 行，{full_len} 字）", full_len = full.chars().count());
+                log::info!(
+                    "AI 流收到 [DONE]（{lines} 行，{full_len} 字）",
+                    full_len = full.chars().count()
+                );
                 break 'outer;
             }
             if let Some((delta, reason)) = parse_chunk(&line) {
@@ -372,7 +416,32 @@ pub async fn ai_stream(
         reason = finish.as_deref().unwrap_or("未知"),
     );
     channel
-        .send(AiEvent { delta: String::new(), done: true, text: Some(full), finish_reason: finish })
+        .send(AiEvent {
+            delta: String::new(),
+            done: true,
+            text: Some(full),
+            finish_reason: finish,
+        })
         .map_err(|e| format!("推送失败: {e}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_ai_key_is_read_but_never_serialized() {
+        let cfg: AiConfig = serde_json::from_str(
+            r#"{"base_url":"https://example.invalid/v1","model":"test","api_key":"legacy-test-key"}"#,
+        )
+        .unwrap();
+        assert_eq!(cfg.api_key, "legacy-test-key");
+
+        let saved = serde_json::to_string(&cfg).unwrap();
+        assert!(saved.contains("base_url"));
+        assert!(saved.contains("model"));
+        assert!(!saved.contains("api_key"));
+        assert!(!saved.contains("legacy-test-key"));
+    }
 }

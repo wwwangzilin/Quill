@@ -1,6 +1,6 @@
 # Quill（羽笔）
 
-面向长文本创作的桌面写作工具：**沉浸式编辑 + 大纲层级 + 一键思维导图**。数据完全本地，每篇文档是一个纯 Markdown 文件，由 git 提供版本管理。
+本地优先的**写作与阅读工作台**：沉浸式长文编辑、章节阅读、书架与进度管理，并支持大纲和思维导图。正文以纯 Markdown 文件保存，Git 提供版本历史。
 
 > **开发版**：功能已成形、可用于日常工作与创作，但接口与数据格式仍可能调整，不建议存放不可替代的唯一副本。安装包见 [Releases](../../releases)。
 
@@ -108,7 +108,7 @@
 
 **③ 文档问答** `Ctrl + Shift + A`：摘要、问题排查、大纲提取、标题拟定。结果可插入文末或复制。
 
-- **API 密钥仅保存在本机配置目录**（`%APPDATA%\com.quill.write\ai.json`），不写入文档仓库
+- **AI API 密钥保存在操作系统凭据库**（Windows Credential Manager / macOS Keychain / Linux Secret Service）；AI 配置文件只保存接口地址和模型名。旧版 `ai.json` 中的密钥会在访问 AI 设置时迁移，无法安全迁移时会报错，不会继续回退使用明文
 - 全部请求走 SSE 流式传输
 
 续写功能设有成本限制（每次请求均产生费用）：
@@ -166,6 +166,10 @@
 
 - **一篇文章对应一个纯 Markdown 文件**，不使用私有数据库或专有格式
 - **每次保存自动产生一次 git 提交**，提交信息为 `更新《标题》`；标题变更走 rename，历史连续
+- **本机 Git 历史不等于异地备份**：可配置远程 Git 仓库同步；自动 ZIP 备份默认保存在 `%USERPROFILE%\Documents\Quill Backups`。若要防止设备或磁盘损坏，请把备份目录放到另一块磁盘或可靠的同步位置，并定期确认备份可恢复
+- GitHub Token 通过 Git Credential Manager 保存到系统凭据库（Windows 上默认是 Windows Credential Manager），不会写入文档仓库；需安装 Git Credential Manager。升级后首次同步会尝试迁移旧版本凭据；未检测到时会中止同步，不会回退到明文文件
+- WebView 启用内容安全策略，仅允许应用脚本、Tauri IPC、本地媒体资源、用户文档中的 HTTPS 图片/视频和现有字体 CDN；AI 请求由 Rust 后端发送到用户配置的接口地址
+- 自动 ZIP 备份会保留 `.git` 历史，但不会打包仓库内用于 GitHub 同步的旧凭据文件；升级前生成的备份可能仍含有该文件，曾配置 GitHub Token 的用户应删除旧备份并轮换 Token
 - **本机 Git 历史不等于异地备份**：可配置远程 Git 仓库同步；自动 ZIP 备份默认保存在 `%USERPROFILE%\Documents\Quill Backups`。若要防止设备或磁盘损坏，请把备份目录放到另一块磁盘或可靠的同步位置，并定期确认备份可恢复
 - GitHub Token 通过 Git Credential Manager 保存到系统凭据库（Windows 上默认是 Windows Credential Manager），不会写入文档仓库；需安装 Git Credential Manager。升级后首次同步会尝试迁移旧版本凭据；未检测到时会中止同步，不会回退到明文文件
 - 自动 ZIP 备份会保留 `.git` 历史，但不会打包仓库内用于 GitHub 同步的旧凭据文件；升级前生成的备份可能仍含有该文件，曾配置 GitHub Token 的用户应删除旧备份并轮换 Token
@@ -297,10 +301,11 @@ https://github.com/<owner>/<repo>/releases/latest/download/latest.json
 
 ## 验收
 
-全部通过 CDP 驱动无头 Edge 执行真实断言。
+核心逻辑测试在 CI 中运行；Playwright Chromium 冒烟测试覆盖浏览器存储、文档切换与思维导图渲染。其余 `verify-*.mjs` 脚本使用本机无头 Edge 做更完整的交互验收。
 
 ```powershell
-pnpm test                   # 纯逻辑断言（无需构建、无需浏览器）：test-core / test-math / test-conflict，CI 每次都跑
+pnpm test                   # 前端核心逻辑与功能回归（无需浏览器），CI 每次都跑
+pnpm verify:browser         # 生产构建的浏览器冒烟：新增、编辑、切换、重载持久化与导图；CI 每次都跑
 node verify-browser.mjs     # 基础渲染 + 排版 + 导图 + 截图
 node verify-features.mjs    # 折叠 / 专注 / 打字机 / Toast / 正文搜索 / 侧栏动画
 node verify-batch2.mjs      # 斜杠命令 / 模板 / 快捷键面板 / 导图导出

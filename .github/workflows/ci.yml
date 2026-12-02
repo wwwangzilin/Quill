@@ -33,6 +33,12 @@ jobs:
       - name: 核心逻辑断言
         run: pnpm test
 
+      - name: 安装 Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: 浏览器端到端冒烟测试
+        run: pnpm verify:browser
+
   rust:
     name: Rust 单元测试（vault / 备份）
     # 和发布用同一个系统：Windows 自带 WebView2，不必另装一堆 Linux 图形库
