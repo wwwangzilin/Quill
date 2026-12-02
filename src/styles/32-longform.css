@@ -12,7 +12,7 @@
   background: var(--bg);
   /* 建层叠上下文：下面 ::before 的负 z-index 才停在这一层里 */
   isolation: isolate;
-  animation: view-in 0.2s var(--ease-out) both;
+  /* 不做入场动画：进长文本要和普通文档一样「直接就在那」 */
 }
 
 /* 长文本只在普通编辑器的元信息行增加章节导航；正文仍使用 EditorPane 的原生布局。 */

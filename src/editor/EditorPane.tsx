@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { JSONContent, Editor } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
+import { EditorState } from '@tiptap/pm/state'
 import { buildExtensions } from './extensions'
 import { formatWhen } from '../core/time'
 import { storage } from '../core/storage'
@@ -207,7 +208,9 @@ export default function EditorPane({
    */
   const [switching, setSwitching] = useState(false)
   useEffect(() => {
-    setSwitching(true)
+    // 长文本里按章翻页要「像在同一篇里往下写」，不淡入
+    if (!chapterLabel) setSwitching(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc.id])
   const [slash, setSlash] = useState<SlashState | null>(null)
   /** 光标前正在打的 Markdown 语法（认出来才显示，浮在光标后面） */
@@ -664,7 +667,20 @@ export default function EditorPane({
       idRef.current = doc.id
       docIdRef.current = doc.id
       editor.commands.setContent(doc.content, { emitUpdate: false })
+      /*
+       * 撤销栈也得换掉：不然在新文档里按 Ctrl+Z，会把「换内容」这一步撤回去，
+       * 或者把上一篇的改动套到这一篇上。用同一批插件重建一份状态——视图、
+       * 工具条、浮层都还是原来的，只有各插件的状态（包括历史）归零。
+       */
+      editor.view.updateState(
+        EditorState.create({
+          schema: editor.state.schema,
+          doc: editor.state.doc,
+          plugins: editor.state.plugins,
+        }),
+      )
       setStats(countStats(doc.content))
+      if (scrollRef.current) scrollRef.current.scrollTop = 0
       editor.commands.focus('start')
     }
 

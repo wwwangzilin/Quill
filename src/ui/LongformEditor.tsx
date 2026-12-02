@@ -52,6 +52,27 @@ interface Chap {
 
 const bytesOf = (s: string) => new TextEncoder().encode(s).length
 
+/** 上次写到第几章：和普通文档记滚动位置一样，下次打开直接回到那里 */
+const chapKey = (file: string) => `quill:lf-chap:${file}`
+function readChap(file: string): number {
+  try {
+    const n = Number(localStorage.getItem(chapKey(file)))
+    return Number.isInteger(n) && n > 0 ? n : 0
+  } catch {
+    return 0
+  }
+}
+function writeChap(file: string, n: number) {
+  try {
+    if (n > 0) localStorage.setItem(chapKey(file), String(n))
+    else localStorage.removeItem(chapKey(file))
+  } catch {
+    /* 存不了就算了 */
+  }
+}
+/** 窗口外（当前章前后各 2 章以外）干净的章节把正文放掉，长篇不会越翻越占内存 */
+const KEEP_AROUND = 2
+
 export default function LongformEditor({
   file,
   title,
@@ -198,8 +219,11 @@ export default function LongformEditor({
         }))
         chapsRef.current = list
         setChaps(list)
-        await loadChapter(0, list)
-        if (!cancelled) setReady(true)
+        const start = Math.min(readChap(file), Math.max(0, list.length - 1))
+        await loadChapter(start, list)
+        if (cancelled) return
+        setCurrent(start)
+        setReady(true)
       } catch (err) {
         if (!cancelled) toast.error('长文本打开失败', String(err).slice(0, 160))
       }
@@ -228,8 +252,17 @@ export default function LongformEditor({
   const jumpTo = useCallback(
     async (index: number) => {
       if (index < 0 || index >= chapsRef.current.length || index === current) return
-      if (!(await flushDirty())) return
+      const target = chapsRef.current[index]
       try {
+        if (target.loaded) {
+          // 目标章已经在内存里（翻页时会提前读好相邻章）：立刻切过去，存盘放后台，不让人等
+          setCurrent(index)
+          setSidebarOpen(false)
+          void flushDirty()
+          return
+        }
+        // 没读过的章要按字节偏移去取，得先等前面的保存落定，偏移才是对的
+        if (!(await flushDirty())) return
         await loadChapter(index)
         setCurrent(index)
         setSidebarOpen(false)
@@ -240,9 +273,47 @@ export default function LongformEditor({
     [current, flushDirty, loadChapter],
   )
 
+  // 记住读到哪章；并把相邻章提前读好、窗口外的放掉
+  useEffect(() => {
+    if (!ready) return
+    writeChap(file, current)
+    const t = window.setTimeout(() => {
+      if (!aliveRef.current) return
+      const list = chapsRef.current
+      const dirty = list.some((c) => c.md !== undefined && c.md !== c.baseline)
+      if (dirty || savingRef.current) return // 保存没落定时偏移可能还要平移，等下一次
+      void (async () => {
+        for (const i of [current + 1, current - 1]) {
+          if (i < 0 || i >= list.length || list[i].loaded) continue
+          try {
+            await loadChapter(i)
+          } catch {
+            return
+          }
+        }
+        const kept = chapsRef.current.map((c) =>
+          c.loaded && Math.abs(c.index - current) > KEEP_AROUND && c.md === c.baseline
+            ? { ...c, loaded: false, md: undefined, baseline: '' }
+            : c,
+        )
+        if (kept.some((c, i) => c !== chapsRef.current[i])) {
+          chapsRef.current = kept
+          setChaps(kept)
+        }
+      })()
+    }, 350)
+    return () => window.clearTimeout(t)
+  }, [ready, current, file, loadChapter, chaps.length])
+
   const chapter = chaps[current]
+  /*
+   * 正文只在「换章 / 这章刚读进来」时解析一次。打字时 chapter.md 每次都变，
+   * 但编辑器自己持有最新内容，没必要每个键都把整章 Markdown 重新解析一遍。
+   */
+  const chapterLoaded = chapter?.md !== undefined
   const chapterDoc = useMemo<Doc | null>(() => {
-    if (!chapter || chapter.md === undefined) return null
+    const md = chapsRef.current[current]?.md
+    if (md === undefined) return null
     return {
       id: `${file}::longform:${current}`,
       title,
@@ -250,9 +321,10 @@ export default function LongformEditor({
       updatedAt: docMeta?.updatedAt ?? Date.now(),
       starred: docMeta?.starred ?? false,
       tags,
-      content: parseDocument(chapter.md).doc,
+      content: parseDocument(md).doc,
     }
-  }, [chapter, current, docMeta, file, tags, title])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapterLoaded, current, docMeta?.createdAt, docMeta?.starred, file, tags, title])
 
   const onChapterChange = useCallback(
     (content: JSONContent) => {
@@ -321,10 +393,9 @@ export default function LongformEditor({
   return (
     <div className="lf">
       {!ready || !chapterDoc ? (
-        <div className="lf-loading">正在载入章节…</div>
+        <div className="lf-loading" />
       ) : (
         <EditorPane
-          key={`${file}:${current}`}
           doc={chapterDoc}
           saving={saving}
           focusMode={editorTools.focusMode}
