@@ -49,6 +49,9 @@ import ConflictDialog from './ui/ConflictDialog'
 import { parseDocument } from './core/md-parse'
 import { useAppShortcuts } from './app/useAppShortcuts'
 import { buildMoreItems, buildPaletteCommands } from './app/menus'
+import { lastReadingId } from './core/continueBook'
+import { loadStats } from './core/readStats'
+import { loadStatuses } from './core/shelfStatus'
 import TitleBar from './app/TitleBar'
 import StatusBar from './app/StatusBar'
 
@@ -560,6 +563,13 @@ export default function App() {
     toast.info(next ? '打字机模式已开：光标锁定视口' : '打字机模式已关')
   }, [typewriter, setTypewriter])
 
+  /** 命令面板「继续阅读」：打开最近读过、还没读完的那一本 */
+  const continueReading = useCallback(() => {
+    const id = lastReadingId(loadStats(), new Set(docs.map((d) => d.id)), loadStatuses())
+    if (!id) return void toast.info('还没有在读的书', '读过的书会出现在这里')
+    void openDoc(id)
+  }, [docs, openDoc])
+
   const menuCtx = {
     hasDoc: Boolean(doc),
     vaultMode,
@@ -579,6 +589,7 @@ export default function App() {
     createNew,
     dailyNote,
     makeBookNote,
+    continueReading,
     switchView,
     pinToDesktop,
     exportMd,

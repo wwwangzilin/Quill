@@ -373,6 +373,11 @@ export default function Sidebar({
                   <div className="row">
                     {d.starred && <span className="star"><Glyph g="★" filled /></span>}
                     <span className="t">{d.title || '无标题'}</span>
+                    {statusOf(d.id) && (
+                      <span className={'doc-status ' + statusOf(d.id)} title="阅读状态">
+                        {STATUS_LIST.find((x) => x.id === statusOf(d.id))?.name}
+                      </span>
+                    )}
                   </div>
                   <div className="sub">{hits[d.id] ? hits[d.id] : formatWhen(d.updatedAt)}</div>
                   {(d.tags?.length ?? 0) > 0 && (

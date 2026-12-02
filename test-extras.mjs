@@ -146,3 +146,13 @@ console.log(`全部通过：${n} 项`)
   assert.ok(bookNoteMarkdown({ title: '', comments: [], bookmarks: [] }).includes('《未命名》'))
   console.log('读书笔记 ok')
 }
+
+// ---- 继续阅读 ----
+{
+  const { lastReadingId } = await import('./src/core/continueBook.ts')
+  const books = { a: { title: 'A', secs: 1, first: 1, last: 50 }, b: { title: 'B', secs: 1, first: 1, last: 90, done: 99 }, c: { title: 'C', secs: 1, first: 1, last: 70 }, d: { title: 'D', secs: 1, first: 1, last: 80 } }
+  assert.equal(lastReadingId({ books }, new Set(['a', 'b', 'c'])), 'c', '读完的、已删的都跳过')
+  assert.equal(lastReadingId({ books }, new Set(['a', 'c']), { c: 'done' }), 'a', '手动读完也跳过')
+  assert.equal(lastReadingId({ books }, new Set()), null)
+  console.log('继续阅读 ok')
+}
