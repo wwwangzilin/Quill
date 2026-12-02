@@ -26,12 +26,12 @@ import {
 } from '../core/docGuard'
 
 /**
- * 超过这个体积就不进编辑器了。
+ * 超过这个体积不把全文塞进普通文档模型，改走按章窗口化编辑。
  *
  * 按**字节**算：40 万汉字 ≈ 120 万字节。这个量级大概一万三千个顶层块，
  * 已经在卡的边缘；几百万字的那些（主人库里有 700 万字的小说）是二十多万个块，
- * ProseMirror 必死 —— 不是加个 CSS 能救的。到了这个量级就改走轻量阅读：
- * 只读、按章现解析。
+ * ProseMirror 会明显变慢。长文本模式仍使用普通 EditorPane 的编辑 UI，
+ * 但只把当前章节载入编辑器。
  */
 const HEAVY_BYTES = 1_200_000
 
@@ -41,8 +41,10 @@ export interface SessionUi {
   heavyOutline: HeavyOutline | null
   setHeavyOutline: (v: HeavyOutline | null) => void
   setReaderOpen: (v: boolean) => void
+  /** 离开章节窗口前先保存，并关闭其上方的阅读层 */
+  prepareForDocSwitch: () => Promise<boolean>
   /** 进长文本模式（按章节窗口化加载，可编辑） */
-  openLongform: (file: string, title: string) => void
+  openLongform: (file: string, title: string, allowExit?: boolean) => void
 }
 
 /**
@@ -52,7 +54,14 @@ export interface SessionUi {
  * 这里是写作数据流的唯一入口 —— 想知道「内容是怎么存下去的」，只看这一个文件。
  */
 export function useDocSession(ui: SessionUi) {
-  const { setView, heavyOutline, setHeavyOutline, setReaderOpen, openLongform } = ui
+  const {
+    setView,
+    heavyOutline,
+    setHeavyOutline,
+    setReaderOpen,
+    prepareForDocSwitch,
+    openLongform,
+  } = ui
 
   const [docs, setDocs] = useState<DocMeta[]>([])
   const [doc, setDoc] = useState<Doc | null>(null)
@@ -374,10 +383,8 @@ export function useDocSession(ui: SessionUi) {
   )
 
   /**
-   * 真的把正文搬进编辑器。
-   *
-   * 超大文档走这条路会卡（二十多万个块），但**功能是齐的** ——
-   * 标签、批注、导图、AI、导出全在。要功能就得认这份卡，所以由主人自己选。
+   * 将普通体量的文档完整载入编辑器。超大文档必须在上层改走按章加载，
+   * 不在这里创建可能卡死的整篇 ProseMirror。
    */
   const openInEditor = useCallback(async (id: string) => {
     const next = await storage.get(id)
@@ -633,6 +640,7 @@ export function useDocSession(ui: SessionUi) {
 
   const openDoc = useCallback(
     async (id: string) => {
+      if (!(await prepareForDocSwitch())) return
       // 存不下就不切：宁可这一下没反应，也不能把没落盘的内容带走
       if (docRef.current?.id !== id && !(await canLeave())) return
 
@@ -647,23 +655,24 @@ export function useDocSession(ui: SessionUi) {
         // 标题优先取清单里的（文件名去掉 .md），其次才看正文开头有没有 # 标题
         const listed = docs.find((d) => d.id === id)?.title
         const heavyTitle = listed || splitTitle(head).title || id.replace(/\.md$/, '')
-        /*
-         * 大文档**默认进小说阅读界面**（ReaderView：按章读、分栏、翻页、统计都在这）。
-         *
-         * 想改再从阅读界面右上角「去编辑」进长文本模式；那边一次只挂三章，不会卡。
-         * 判定放在这里（拿到索引之后、进编辑器之前），不存在「先全量加载再降级」。
-         */
-        setHeavyOutline({ id, title: heavyTitle, marks: o.marks })
-        setReaderOpen(true)
+        docRef.current = null
+        liveRef.current = null
+        setDoc(null)
+        setSaving('idle')
+        setHeavyOutline(null)
+        setReaderOpen(false)
+        toast.info('检测到长文本', '按章节加载，编辑体验与普通模式保持一致')
+        openLongform(id, heavyTitle)
         return
       }
       await openInEditor(id)
     },
-    [canLeave, openInEditor, docs, setHeavyOutline, setReaderOpen],
+    [canLeave, openInEditor, docs, openLongform, prepareForDocSwitch],
   )
 
   const createNew = useCallback(
     async (templateId = 'blank') => {
+      if (!(await prepareForDocSwitch())) return
       if (!(await canLeave())) return
       const tpl = TEMPLATES.find((t) => t.id === templateId) ?? TEMPLATES[0]
       const fresh = await storage.create(tpl.id === 'blank' ? '未命名' : tpl.name)
@@ -682,7 +691,7 @@ export function useDocSession(ui: SessionUi) {
       setSaving('idle')
       toast.success('已新建', tpl.name)
     },
-    [canLeave, showConflict, syncDiskMark],
+    [canLeave, showConflict, syncDiskMark, prepareForDocSwitch],
   )
 
   /**
@@ -736,6 +745,7 @@ export function useDocSession(ui: SessionUi) {
 
   /** Ctrl+D：跳到今天的日记，没有就按「日记」模板建一篇 */
   const dailyNote = useCallback(async () => {
+    if (!(await prepareForDocSwitch())) return
     const key = todayKey()
     try {
       const list = await storage.list()
@@ -765,10 +775,11 @@ export function useDocSession(ui: SessionUi) {
     } catch (err) {
       toast.error('日记打开失败', String(err).slice(0, 120))
     }
-  }, [canLeave, openDoc, showConflict, syncDiskMark])
+  }, [canLeave, openDoc, showConflict, syncDiskMark, prepareForDocSwitch])
 
   /** 当前这本书（正在读 / 正在编辑的）整理成一篇「读书笔记」新文档并打开 */
   const makeBookNote = useCallback(async () => {
+    if (!(await prepareForDocSwitch())) return
     const id = heavyOutline?.id ?? docRef.current?.id
     if (!id) {
       toast.info('先打开一本书')
@@ -799,7 +810,7 @@ export function useDocSession(ui: SessionUi) {
     } catch (err) {
       toast.error('生成失败', String(err).slice(0, 120))
     }
-  }, [heavyOutline, canLeave, openDoc, syncDiskMark])
+  }, [heavyOutline, canLeave, openDoc, syncDiskMark, prepareForDocSwitch])
 
   const removeDoc = useCallback(
     async (id: string) => {

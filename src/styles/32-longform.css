@@ -14,6 +14,49 @@
   isolation: isolate;
   animation: view-in 0.2s var(--ease-out) both;
 }
+
+/* 长文本只在普通编辑器的元信息行增加章节导航；正文仍使用 EditorPane 的原生布局。 */
+.lf-inline-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-left: auto;
+}
+.lf .doc-meta .lf-chapter-name {
+  max-width: min(26vw, 360px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-inline-nav > span {
+  min-width: 42px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.lf-inline-nav .btn {
+  min-width: 28px;
+  padding-inline: 6px;
+}
+.lf .lf-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+@media (max-width: 760px) {
+  .lf .doc-meta {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .lf .doc-meta .lf-chapter-name {
+    max-width: 42vw;
+  }
+  .lf-inline-nav {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
 /*
  * 普通编辑器的「底」不是纯色：body::before 画了淡网格 + 两团环境光，
  * 长文本模式盖上来之后这块纯色把网格挡掉了 —— 所以两个模式看着不像一套。

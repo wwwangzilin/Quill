@@ -31,10 +31,11 @@ export function useEditorBridge(opts: {
    */
   const pendingJumpRef = useRef<{ file: string; query: string; nth: number } | null>(null)
 
-  const handleEditorReady = useCallback((ed: Editor) => {
+  const handleEditorReady = useCallback((ed: Editor | null) => {
     editorRef.current = ed
     setLiveEditor(ed)
 
+    if (!ed) return
     const jump = pendingJumpRef.current
     if (!jump) return
     pendingJumpRef.current = null

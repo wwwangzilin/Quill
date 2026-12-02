@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { JSONContent, Editor } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
@@ -19,7 +20,7 @@ import { importAssetFile } from '../core/desktop'
 import { isImportable } from '../core/txtToMd'
 import { MAX_ANCHOR, posLabel, readPos, writePos, type DocPos } from '../core/lastPos'
 
-interface Props {
+export interface EditorPaneProps {
   doc: Doc
   /** `conflict` = 外部改动还没处理，这时自动保存是停着的 */
   saving: 'idle' | 'saving' | 'saved' | 'conflict'
@@ -39,7 +40,7 @@ interface Props {
   /** 停手多少毫秒之后才请求 */
   aiDelay: number
   /** 把编辑器实例交给上层（复制富文本、问文档之类要用） */
-  onReady?: (editor: Editor) => void
+  onReady?: (editor: Editor | null) => void
   /** 拖进来的文本文件（.md / .txt）—— 当成新文档导入，而不是插到光标处 */
   onDropText?: (files: File[]) => void
   /**
@@ -52,6 +53,11 @@ interface Props {
   onDropPaths?: (paths: string[]) => void
   /** 给选中的这段加批注（打开右侧批注面板） */
   onComment?: (text: string) => void
+  /** 长文本章节标题不可独立改名；正文标题仍可在内容区编辑 */
+  titleEditable?: boolean
+  /** 可选的章节提示与导航，嵌入普通文档元信息行 */
+  chapterLabel?: string
+  chapterControls?: ReactNode
 }
 
 interface Stats {
@@ -188,7 +194,10 @@ export default function EditorPane({
   onDropText,
   onDropPaths,
   onComment,
-}: Props) {
+  titleEditable = true,
+  chapterLabel,
+  chapterControls,
+}: EditorPaneProps) {
   const [stats, setStats] = useState<Stats>(() => countStats(doc.content))
   /**
    * 换文档时给正文播一次淡入。
@@ -428,7 +437,9 @@ export default function EditorPane({
 
   // 上层要拿编辑器实例（复制富文本等）
   useEffect(() => {
-    if (editor && onReady) onReady(editor)
+    if (!onReady || !editor) return
+    onReady(editor)
+    return () => onReady(null)
   }, [editor, onReady])
 
   // 专注模式：靠根节点上的 class 切换，装饰器会据此淡化非当前块
@@ -994,6 +1005,7 @@ export default function EditorPane({
           value={doc.title}
           placeholder="无标题"
           spellCheck={false}
+          readOnly={!titleEditable}
           onChange={(e) => onTitle(e.target.value)}
         />
         <div className="doc-meta">
@@ -1002,8 +1014,15 @@ export default function EditorPane({
           <span>{stats.chars} 字</span>
           <span className="dot" />
           <span>{stats.blocks} 段</span>
+          {chapterLabel && (
+            <>
+              <span className="dot" />
+              <span className="lf-chapter-name">{chapterLabel}</span>
+            </>
+          )}
           <span className="dot" />
           <span>约 {minutes} 分钟</span>
+          {chapterControls}
           <span
             className={
               'save-flag' +

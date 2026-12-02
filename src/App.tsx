@@ -117,17 +117,24 @@ export default function App() {
    */
   const [asideOpen, setAsideOpen] = useState(false)
   /**
-   * 超大文档：只揣一份章节目录，正文交给 ReaderView 按章现取。
-   *
-   * 刻意**不复用 `doc`** —— 那篇根本解析不成 JSONContent（二十多万个块）。
-   * 但渲染走的还是同一个 ReaderView，所以界面跟普通小说一模一样。
+   * 阅读长文本时只保留章节目录，正文由 ReaderView 按章读取。
+   * 编辑态另由 LongformEditor 复用普通 EditorPane，只载入当前章。
    */
   const [heavyOutline, setHeavyOutline] = useState<HeavyOutline | null>(null)
   /**
-   * 长文本模式：和普通界面**同一个壳**，只是加载策略不同 ——
-   * 一次只挂当前章和前后各一章，其余按字节数占位。
+   * 长文本模式仍用普通 EditorPane；只把当前章载入编辑器，避免全文建模。
    */
-  const [longform, setLongform] = useState<{ id: string; title: string } | null>(null)
+  const [longform, setLongform] = useState<{
+    id: string
+    title: string
+    allowExit: boolean
+  } | null>(null)
+  const [longformSaving, setLongformSaving] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [readerReturnToLongform, setReaderReturnToLongform] = useState<{
+    id: string
+    title: string
+  } | null>(null)
+  const longformFlushRef = useRef<(() => Promise<boolean>) | null>(null)
   /**
    * 标签页：只是「打开过哪几篇」的序列。
    * 每篇的内容状态仍然只在 useDocSession 里 —— 标签不复制一份数据。
@@ -167,8 +174,23 @@ export default function App() {
   const [reading, setReading] = useState(false)
 
   /** 进长文本模式：只记文件与标题，正文交给 LongformEditor 按章现取 */
-  const openLongform = useCallback((file: string, title: string) => {
-    setLongform({ id: file, title })
+  const openLongform = useCallback((file: string, title: string, allowExit = false) => {
+    setView('write')
+    setReading(false)
+    setLongform({ id: file, title, allowExit })
+    setLongformSaving('idle')
+  }, [setView])
+  const registerLongformFlush = useCallback((flushChapter: (() => Promise<boolean>) | null) => {
+    longformFlushRef.current = flushChapter
+  }, [])
+  const prepareForDocSwitch = useCallback(async () => {
+    const flushChapter = longformFlushRef.current
+    if (flushChapter && !(await flushChapter())) return false
+    setLongform(null)
+    setReaderOpen(false)
+    setHeavyOutline(null)
+    setReaderReturnToLongform(null)
+    return true
   }, [])
 
   const {
@@ -209,7 +231,14 @@ export default function App() {
     clearConflict,
     reopenConflict,
     forcePersist,
-  } = useDocSession({ setView, heavyOutline, setHeavyOutline, setReaderOpen, openLongform })
+  } = useDocSession({
+    setView,
+    heavyOutline,
+    setHeavyOutline,
+    setReaderOpen,
+    prepareForDocSwitch,
+    openLongform,
+  })
 
   /** 标签的展示顺序：固定的在前，其余按用户排的顺序 */
   const orderedTabs = useMemo(
@@ -219,14 +248,34 @@ export default function App() {
     ],
     [tabs, pinned],
   )
+  const removeDocSafely = useCallback(
+    async (id: string) => {
+      if (
+        (longform?.id === id || heavyOutline?.id === id || readerReturnToLongform?.id === id) &&
+        !(await prepareForDocSwitch())
+      ) return
+      await removeDoc(id)
+    },
+    [longform?.id, heavyOutline?.id, readerReturnToLongform?.id, prepareForDocSwitch, removeDoc],
+  )
 
   /** 打开一篇并把它挂进标签栏（已经在标签里就只是切过去） */
   const openInTab = useCallback(
     (id: string) => {
-      setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]))
-      void openDoc(id)
+      void (async () => {
+        setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]))
+        if (longform?.id === id) return
+        const flushChapter = longformFlushRef.current
+        if (flushChapter && !(await flushChapter())) return
+        setLongform(null)
+        setReaderOpen(false)
+        setHeavyOutline(null)
+        setReaderReturnToLongform(null)
+        setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]))
+        void openDoc(id)
+      })()
     },
-    [openDoc],
+    [longform?.id, openDoc],
   )
 
   /**
@@ -239,8 +288,20 @@ export default function App() {
     async (ids: string[]) => {
       const drop = ids.filter((id) => tabs.includes(id))
       if (!drop.length) return
-      const active = docRef.current?.id
-      if (active && drop.includes(active) && !(await canLeave())) return
+      const active = longform?.id ?? heavyOutline?.id ?? docRef.current?.id
+      if (active && drop.includes(active)) {
+        if (longform?.id === active) {
+          const flushChapter = longformFlushRef.current
+          if (flushChapter && !(await flushChapter())) return
+        } else if (heavyOutline?.id === active) {
+          setReaderOpen(false)
+        } else if (!(await canLeave())) {
+          return
+        }
+        setLongform(null)
+        setHeavyOutline(null)
+        setReaderReturnToLongform(null)
+      }
       const remaining = orderedTabs.filter((id) => !drop.includes(id))
       setTabs(remaining)
       setSplitId((cur) => (cur && drop.includes(cur) ? null : cur))
@@ -250,7 +311,7 @@ export default function App() {
         if (fallback) await openDoc(fallback)
       }
     },
-    [tabs, orderedTabs, canLeave, mru, openDoc],
+    [tabs, orderedTabs, canLeave, mru, openDoc, longform?.id, heavyOutline?.id],
   )
 
   const closeTab = useCallback((id: string) => void closeMany([id]), [closeMany])
@@ -289,11 +350,11 @@ export default function App() {
     (delta: number) => {
       const list = orderedTabs
       if (list.length < 2) return
-      const cur = docRef.current?.id ?? ''
+      const cur = longform?.id ?? heavyOutline?.id ?? docRef.current?.id ?? ''
       const i = Math.max(0, list.indexOf(cur))
       openInTab(list[(i + delta + list.length) % list.length])
     },
-    [orderedTabs, openInTab],
+    [orderedTabs, openInTab, longform?.id, heavyOutline?.id],
   )
 
   const selectTab = useCallback(
@@ -306,10 +367,10 @@ export default function App() {
 
   /** 回到上一个用过的文档（MRU 里第一条不是当前、且还存在的） */
   const prevDoc = useCallback(() => {
-    const cur = docRef.current?.id
+    const cur = longform?.id ?? heavyOutline?.id ?? docRef.current?.id
     const target = mru.find((id) => id !== cur && docs.some((d) => d.id === id))
     if (target) openInTab(target)
-  }, [mru, docs, openInTab])
+  }, [mru, docs, openInTab, longform?.id, heavyOutline?.id])
 
   // 底部状态栏要用：今日写了多少、离目标还差多少
   const progress = useMemo(() => goalProgress(stats, dailyGoal), [stats, dailyGoal])
@@ -319,7 +380,7 @@ export default function App() {
     view,
     reading,
     zen,
-    hasDoc: Boolean(doc),
+    hasDoc: Boolean(doc || longform),
   })
   /*
    * 全屏页（设置 / 文档库）打开时右栏必须让位。
@@ -374,7 +435,7 @@ export default function App() {
   } = useComments({
     editorRef,
     // 超大小说没有 doc，批注归它自己的 id；不然阅读页里加的批注无处可存
-    docId: heavyOutline?.id ?? doc?.id,
+    docId: heavyOutline?.id ?? longform?.id ?? doc?.id,
     readerOnly: Boolean(heavyOutline),
     sessionKey,
   })
@@ -426,10 +487,10 @@ export default function App() {
 
   // 当前这篇进 MRU 头部（关标签时的回退顺序就靠它）
   useEffect(() => {
-    const id = doc?.id
+    const id = longform?.id ?? doc?.id
     if (!id) return
     setMru((prev) => [id, ...prev.filter((x) => x !== id)].slice(0, 30))
-  }, [doc?.id])
+  }, [doc?.id, longform?.id])
 
   // 文档列表变了：把已经不存在的标签剔掉（删掉的、改名的）
   useEffect(() => {
@@ -440,10 +501,10 @@ export default function App() {
 
   // 当前打开的是哪篇，标签栏里就得有它（启动自动打开、侧栏点开都走这儿）
   useEffect(() => {
-    const id = doc?.id
+    const id = longform?.id ?? doc?.id
     if (!id) return
     setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]))
-  }, [doc?.id])
+  }, [doc?.id, longform?.id])
 
   // 主题落盘与应用都走 core/theme，和便签、磁贴用的是同一套
   useEffect(() => {
@@ -518,14 +579,18 @@ export default function App() {
 
   /** 阅读模式：只读通读，写完回头看的时候用（F9 切换） */
   const toggleReading = useCallback(() => setReading((v) => !v), [])
+  const flushActiveEditor = useCallback(async () => {
+    const flushChapter = longformFlushRef.current
+    return flushChapter ? flushChapter() : flush()
+  }, [flush])
 
   useAppShortcuts({
-    flush,
+    flush: flushActiveEditor,
     createNew,
     dailyNote,
     toggleReading,
     closeTab: () => {
-      const cur = docRef.current?.id
+      const cur = longform?.id ?? heavyOutline?.id ?? docRef.current?.id
       if (cur) closeTab(cur)
     },
     nextTab: () => cycleTab(1),
@@ -560,6 +625,10 @@ export default function App() {
   }, [conflict, onChange, forcePersist, clearConflict])
 
   const switchView = useCallback((next: ViewMode) => {
+    if (longform && next === 'mindmap') {
+      toast.info('长文本暂不支持整篇导图', '章节写作和普通编辑器保持一致')
+      return
+    }
     if (next === 'mindmap') {
       setMapSnap({
         content: liveRef.current?.content ??
@@ -568,7 +637,7 @@ export default function App() {
       })
     }
     setView(next)
-  }, [])
+  }, [longform, setView])
 
   const toggleFocus = useCallback(() => {
     const next = !focusMode
@@ -626,6 +695,7 @@ export default function App() {
 
   const menuCtx = {
     hasDoc: Boolean(doc),
+    hasLongform: Boolean(longform),
     vaultMode,
     view,
     reading,
@@ -660,8 +730,12 @@ export default function App() {
     toggleReading,
     toggleZen,
     enterLongform: () => {
-      const cur = docRef.current
-      if (cur) openLongform(cur.id, cur.title)
+      if (!docRef.current) return
+      void (async () => {
+        if (!(await flush())) return
+        const cur = docRef.current
+        if (cur) openLongform(cur.id, cur.title, true)
+      })()
     },
     toggleFocus,
     toggleTypewriter,
@@ -685,7 +759,22 @@ export default function App() {
     setAnnotOpen,
   }
   const moreItems = buildMoreItems(menuCtx)
-  const paletteCommands = buildPaletteCommands(menuCtx)
+  const wholeDocOnlyCommands = new Set([
+    'ask',
+    'map',
+    'export-md',
+    'export-html',
+    'export-pdf',
+    'export-chapters',
+    'export-json',
+    'book-note',
+    'reader',
+    'richcopy',
+    'sticky',
+  ])
+  const paletteCommands = buildPaletteCommands(menuCtx).filter(
+    (command) => !longform || !wholeDocOnlyCommands.has(command.id),
+  )
 
   /* ---------------- 渲染 ---------------- */
 
@@ -774,7 +863,7 @@ export default function App() {
       <div className="body">
         <Sidebar
           docs={docs}
-          activeId={doc?.id ?? null}
+          activeId={longform?.id ?? heavyOutline?.id ?? doc?.id ?? null}
           hidden={!sidebarShown}
           tags={allTags}
           activeTag={activeTag}
@@ -782,7 +871,7 @@ export default function App() {
           goal={dailyGoal}
           onSelect={(id) => openInTab(id)}
           onCreate={(templateId) => void createNew(templateId)}
-          onDelete={(id) => void removeDoc(id)}
+          onDelete={(id) => void removeDocSafely(id)}
           onStar={(id) => void toggleStar(id)}
           onTagFilter={setActiveTag}
           onOpenTrash={() => setTrashOpen(true)}
@@ -795,7 +884,7 @@ export default function App() {
               tabs={orderedTabs}
               docs={docs}
               pinned={pinned}
-              activeId={doc?.id ?? null}
+              activeId={longform?.id ?? heavyOutline?.id ?? doc?.id ?? null}
               splitId={splitId}
               onSelect={openInTab}
               onClose={closeTab}
@@ -804,7 +893,9 @@ export default function App() {
               onTogglePin={togglePin}
               onReorder={reorderTabs}
               onToggleSplit={() =>
-                setSplitId((cur) => (cur ? null : (docRef.current?.id ?? null)))
+                setSplitId((cur) =>
+                  cur ? null : (longform?.id ?? heavyOutline?.id ?? docRef.current?.id ?? null),
+                )
               }
             />
           )}
@@ -812,11 +903,46 @@ export default function App() {
           <div className="novel-layer" hidden={libraryOpen || settingsOpen}>
           {longform && (
             <LongformEditor
+              key={longform.id}
               file={longform.id}
               title={longform.title}
-              onExit={() => setLongform(null)}
+              docMeta={docs.find((d) => d.id === longform.id)}
+              tags={docs.find((d) => d.id === longform.id)?.tags ?? []}
+              onTags={(next) => void setTagsFor(longform.id, next)}
+              onSavingChange={setLongformSaving}
+              onRegisterFlush={registerLongformFlush}
+              editorTools={{
+                focusMode,
+                typewriter,
+                allDocs: docs.map((d) => d.title),
+                onOpenDoc: (targetTitle) => {
+                  const target = docs.find((d) => d.title === targetTitle)
+                  if (target) openInTab(target.id)
+                  else toast.info('未找到该文档', targetTitle)
+                },
+                aiEnabled,
+                aiDelay,
+                onReady: handleEditorReady,
+                onDropText: (fs) => void runImport(fs),
+                onDropPaths: (ps) => void importPaths(ps),
+                onComment: (text) => {
+                  setCommentFocus(null)
+                  setCommentDraft(text)
+                  setCommentsOpen(true)
+                },
+              }}
+              onExit={
+                longform.allowExit
+                  ? () => {
+                      const id = longform.id
+                      setLongform(null)
+                      void openDoc(id)
+                    }
+                  : undefined
+              }
               onOpenReader={(marks) => {
                 const l = longform
+                setReaderReturnToLongform({ id: l.id, title: l.title })
                 setLongform(null)
                 setHeavyOutline({ id: l.id, title: l.title, marks })
                 setReaderOpen(true)
@@ -840,13 +966,17 @@ export default function App() {
                       const h = heavyOutline
                       setReaderOpen(false)
                       setHeavyOutline(null)
-                      openLongform(h.id, h.title)
+                      setReaderReturnToLongform(null)
+                    openLongform(h.id, h.title)
                     }
                   : undefined
               }
               onClose={() => {
                 setReaderOpen(false)
                 setHeavyOutline(null)
+                const resume = readerReturnToLongform
+                setReaderReturnToLongform(null)
+                if (resume) openLongform(resume.id, resume.title)
               }}
             />
           )}
@@ -855,7 +985,7 @@ export default function App() {
           {libraryOpen ? (
             <DocLibrary
               docs={docs}
-              currentId={doc?.id ?? null}
+              currentId={longform?.id ?? heavyOutline?.id ?? doc?.id ?? null}
               onOpen={(id) => {
                 openInTab(id)
                 setLibraryOpen(false)
@@ -979,7 +1109,7 @@ export default function App() {
           />
         )}
 
-        {commentsOpen && doc && (
+        {commentsOpen && (doc || longform) && (
           <CommentsPanel
             open={commentsOpen}
             onClose={() => setCommentsOpen(false)}
@@ -990,8 +1120,8 @@ export default function App() {
             onDelete={removeComment}
             onJump={jumpToComment}
             focusId={commentFocus}
-            docId={doc.id}
-            docTitle={doc.title}
+            docId={longform?.id ?? doc!.id}
+            docTitle={longform?.title ?? doc!.title}
           />
         )}
 
@@ -1026,14 +1156,14 @@ export default function App() {
       )}
 
       <StatusBar
-        saving={saving}
+        saving={longform ? longformSaving : saving}
         hasConflict={Boolean(conflict)}
         /* 「稍后处理」收起之后，状态栏是唯一入口 */
         onOpenConflict={reopenConflict}
         progress={progress}
         doc={doc}
         docs={docs}
-        onOpenDoc={(id) => void openDoc(id)}
+        onOpenDoc={(id) => openInTab(id)}
         proseWidth={prose.width}
         onProseWidth={(width) => setProse((p) => ({ ...p, width }))}
         prose={prose}

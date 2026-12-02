@@ -11,7 +11,10 @@ import type { ViewMode } from '../core/types'
 
 /** 菜单与命令面板需要的一切：状态读数 + 动作回调，都由 App 传入 */
 export interface MenuCtx {
+  /** 当前是否有完整装载的普通文档 */
   hasDoc: boolean
+  /** 当前是否在按章编辑长文本 */
+  hasLongform?: boolean
   vaultMode: boolean
   view: ViewMode
   reading: boolean
@@ -75,6 +78,7 @@ export interface MenuCtx {
 export function buildMoreItems(c: MenuCtx): MenuItem[] {
   const {
     hasDoc,
+    hasLongform = false,
     vaultMode,
     view,
     reading,
@@ -198,7 +202,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
       label: '批注',
       hint: commentCount ? `${commentCount} 条` : '选中文字后加',
       on: commentsOpen,
-      disabled: !hasDoc,
+      disabled: !hasDoc && !hasLongform,
       onSelect: () => setCommentsOpen((v) => !v),
     },
     {
