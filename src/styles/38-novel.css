@@ -1858,3 +1858,24 @@ html.perf-no-texture .reader[data-rtheme='paper'][data-ptex] {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--text-3) 60%, transparent);
 }
+
+/* ---------- 网文发布格式 ---------- */
+.pb {
+  width: min(520px, 94vw);
+}
+.pb-preview {
+  display: block;
+  width: 100%;
+  height: 220px;
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  resize: vertical;
+}

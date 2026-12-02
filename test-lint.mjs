@@ -1,4 +1,4 @@
-import { lintParagraph, lintDoc, summarize, LONG_SENTENCE, TYPOS, parseTerms, serializeTerms, compileTerms, MAX_TERMS } from './src/core/lint.ts'
+import { lintParagraph, lintDoc, summarize, LONG_SENTENCE, TYPOS, parseBanned, compileBanned, MAX_BANNED, parseTerms, serializeTerms, compileTerms, MAX_TERMS } from './src/core/lint.ts'
 
 let ok = 0
 function eq(name, got, want) {
@@ -90,4 +90,15 @@ eq('词条数上限', Object.keys(parseTerms(Array.from({ length: MAX_TERMS + 50
 const td = lintParagraph('这里待补一段心理描写。另外TODO：核对年份，XXX。')
 eq('待补标记', td.filter((i) => i.kind === 'todo').map((i) => i.text), ['待补', 'TODO', 'XXX'])
 eq('待定/待续不报', lintParagraph('时间待定，未完待续。').filter((i) => i.kind === 'todo').length, 0)
+
+// 屏蔽词
+eq('解析：换行与逗号', parseBanned('甲词\n乙词，丙词、丁词\n# 注释\n\n甲词'), ['甲词', '乙词', '丙词', '丁词'])
+eq('空', compileBanned([]), null)
+const bi = lintDoc(['这里有甲词和乙词', '没有'], undefined, ['甲词', '乙词'])
+eq('命中', bi.map((i) => i.kind + ':' + i.text), ['banned:甲词', 'banned:乙词'])
+eq('屏蔽词不给修改建议', bi.every((i) => i.fix === undefined), true)
+eq('长词优先', lintDoc(['甲词乙'], undefined, ['甲词', '甲词乙']).map((i) => i.text), ['甲词乙'])
+eq('特殊字符转义', lintDoc(['a+b'], undefined, ['a+b']).length, 1)
+eq('不传就不查', lintDoc(['甲词']).length, 0)
+eq('上限', parseBanned(Array.from({ length: MAX_BANNED + 20 }, (_, i) => '词' + i).join('\n')).length, MAX_BANNED)
 console.log(`test-lint: ${ok} 项断言通过`)

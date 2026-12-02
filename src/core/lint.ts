@@ -4,7 +4,7 @@
 // 比如不查「的地得」（要懂语法才分得清）、不查「ABAB」式重复（「考虑考虑」是对的）。
 // 纯逻辑：输入是一段段文字，输出是问题列表；和编辑器的对接在界面层。
 
-export type LintKind = 'dup' | 'punct' | 'halfwidth' | 'quote' | 'long' | 'typo' | 'space' | 'todo' | 'term'
+export type LintKind = 'dup' | 'punct' | 'halfwidth' | 'quote' | 'long' | 'typo' | 'space' | 'todo' | 'term' | 'banned'
 
 export interface LintIssue {
   kind: LintKind
@@ -30,6 +30,7 @@ export const LINT_LABEL: Record<LintKind, string> = {
   space: '多余空格',
   term: '我的词表',
   todo: '待补标记',
+  banned: '屏蔽词',
 }
 
 /**
@@ -177,14 +178,21 @@ export function lintParagraph(text: string, para = 0): LintIssue[] {
  * 整篇体检。引号 / 括号要跨段跟踪：
  * 中文对话常常「一段开引号、下一段才闭引号」，每段开头再重复一个开引号，这是规范写法，不报。
  */
-export function lintDoc(paras: string[], terms?: Record<string, string>): LintIssue[] {
+export function lintDoc(paras: string[], terms?: Record<string, string>, banned?: string[]): LintIssue[] {
   const out: LintIssue[] = []
   const termRe = compileTerms(terms)
+  const bannedRe = compileBanned(banned)
   const stacks = new Map<string, Pending[]>()
   PAIRS.forEach((p) => stacks.set(p.open, []))
 
   paras.forEach((text, para) => {
     out.push(...lintParagraph(text, para))
+    if (bannedRe) {
+      pushRe(out, para, text, bannedRe, (m) => ({
+        kind: 'banned',
+        message: `含有你设的屏蔽词「${m[0]}」，发布前看看要不要换个说法`,
+      }))
+    }
     if (termRe && terms) {
       pushRe(out, para, text, termRe, (m) => ({
         kind: 'term',
@@ -305,6 +313,48 @@ export function loadTermsText(): string {
 export function saveTermsText(t: string): void {
   try {
     localStorage.setItem(TERMS_KEY, t)
+  } catch {
+    /* 存不下就下次 */
+  }
+}
+
+/* ---------------- 屏蔽词：只提醒、不替换 ---------------- */
+// 各平台都有会被审核卡住的词，每家不一样、也常变，所以词表由你自己维护（一行一个，也可以用逗号 / 顿号分隔）。
+// 发布前扫一遍，命中的列出来，要不要换由你定，不会自动改。
+
+export const MAX_BANNED = 500
+
+export function parseBanned(text: string): string[] {
+  const out: string[] = []
+  for (const line of text.split(/\r?\n/)) {
+    if (line.trim().startsWith('#')) continue
+    for (const w of line.split(/[,，、;；]+/)) {
+      const t = w.trim()
+      if (t && !out.includes(t)) out.push(t)
+      if (out.length >= MAX_BANNED) return out
+    }
+  }
+  return out
+}
+
+export function compileBanned(words?: string[]): RegExp | null {
+  const ws = [...(words ?? [])].sort((a, b) => b.length - a.length)
+  return ws.length ? new RegExp(ws.map(esc).join('|'), 'g') : null
+}
+
+const BANNED_KEY = 'quill:lint-banned'
+
+export function loadBannedText(): string {
+  try {
+    return localStorage.getItem(BANNED_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveBannedText(t: string): void {
+  try {
+    localStorage.setItem(BANNED_KEY, t)
   } catch {
     /* 存不下就下次 */
   }
