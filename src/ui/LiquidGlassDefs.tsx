@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+
 /**
  * 液态玻璃用的 SVG 滤镜库（整个应用只挂一份，肉眼不可见）。
  *
@@ -46,6 +48,58 @@ const SHAPES: Shape[] = [
   { id: 'ql-card', bx: 0.07, by: 0.07, scale: 26 },
 ]
 
+/**
+ * 色散（chromatic aberration）：红、绿、蓝三个通道各自用略不同的位移强度，
+ * 玻璃边缘就会出现细细的彩边，像真玻璃折射白光那样。做法是把背后画面分别
+ * 位移三次、每次只留一个通道，再加回一张图。代价是位移计算变成三倍，
+ * 所以单独做成可选的一档（-ca 后缀的滤镜，设置里手动开）。
+ */
+const CA_SPREAD = [1, 0.92, 0.84] as const
+const KEEP = [
+  '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', // 只留红
+  '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', // 只留绿
+  '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', // 只留蓝
+] as const
+
+function Filter({ shape, ca }: { shape: Shape; ca: boolean }) {
+  const id = ca ? `${shape.id}-ca` : shape.id
+  return (
+    <filter id={id} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+      <feImage href={channelMap('x', shape.bx)} preserveAspectRatio="none" result="mx" />
+      <feImage href={channelMap('y', shape.by)} preserveAspectRatio="none" result="my" />
+      <feComposite in="mx" in2="my" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map" />
+      {ca ? (
+        <>
+          {CA_SPREAD.map((k, i) => (
+            // Fragment 不产生 DOM：滤镜原语必须是 <filter> 的直接子元素，包一层 <g> 会被整个忽略
+            <Fragment key={i}>
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="map"
+                scale={shape.scale * k}
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result={`d${i}`}
+              />
+              <feColorMatrix in={`d${i}`} type="matrix" values={KEEP[i]} result={`c${i}`} />
+            </Fragment>
+          ))}
+          <feComposite in="c0" in2="c1" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="c01" />
+          <feComposite in="c01" in2="c2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" />
+        </>
+      ) : (
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="map"
+          scale={shape.scale}
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      )}
+    </filter>
+  )
+}
+
 export default function LiquidGlassDefs() {
   return (
     <svg
@@ -57,26 +111,10 @@ export default function LiquidGlassDefs() {
     >
       <defs>
         {SHAPES.map((s) => (
-          <filter
-            key={s.id}
-            id={s.id}
-            x="0"
-            y="0"
-            width="1"
-            height="1"
-            colorInterpolationFilters="sRGB"
-          >
-            <feImage href={channelMap('x', s.bx)} preserveAspectRatio="none" result="mx" />
-            <feImage href={channelMap('y', s.by)} preserveAspectRatio="none" result="my" />
-            <feComposite in="mx" in2="my" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="map"
-              scale={s.scale}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
+          <Filter key={s.id} shape={s} ca={false} />
+        ))}
+        {SHAPES.map((s) => (
+          <Filter key={`${s.id}-ca`} shape={s} ca />
         ))}
       </defs>
     </svg>

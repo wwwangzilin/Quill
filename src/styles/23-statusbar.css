@@ -85,3 +85,95 @@
   display: none;
 }
 
+
+/* ---- 写作冲刺 ---- */
+.sprint {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.sb-sprint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim, var(--text));
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sb-sprint:hover {
+  background: var(--surface-hover, rgba(128, 128, 128, 0.12));
+}
+.sb-sprint.on {
+  color: var(--accent-1);
+  border-color: color-mix(in srgb, var(--accent-1) 45%, transparent);
+}
+.sb-sprint .sprint-clock {
+  font-variant-numeric: tabular-nums;
+}
+.sb-sprint b {
+  font-weight: 600;
+}
+.sprint-pop {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  width: 232px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sprint-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.sprint-sub {
+  font-size: 12px;
+  color: var(--text-dim, var(--text));
+  line-height: 1.5;
+}
+.sprint-big {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.sprint-big small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-dim, var(--text));
+}
+.sprint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sprint-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sprint-chip.on {
+  border-color: var(--accent-1);
+  color: var(--accent-1);
+  background: color-mix(in srgb, var(--accent-1) 12%, transparent);
+}
+.sprint-go {
+  align-self: stretch;
+  justify-content: center;
+}

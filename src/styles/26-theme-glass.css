@@ -29,8 +29,8 @@
 :is([data-theme="glass"], [data-theme="glass-night"]) .titlebar {
   border-bottom: none;
   background: transparent;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   /* 内容要落在胶囊里面：胶囊左右各缩 10px，再留 12px 的内边距 */
   padding: 0 22px;
 }
@@ -43,8 +43,8 @@
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   /* 只是衬底，不吃鼠标 —— 否则拖动窗口的区域会被它挡掉 */
   pointer-events: none;
 }
@@ -113,8 +113,8 @@
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   pointer-events: none;
 }
 :is([data-theme="glass"], [data-theme="glass-night"]) .sb-goal {
@@ -203,7 +203,7 @@
   }
   :is([data-theme="glass"], [data-theme="glass-night"]) .titlebar::before,
   :is([data-theme="glass"], [data-theme="glass-night"]) .statusbar::before {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

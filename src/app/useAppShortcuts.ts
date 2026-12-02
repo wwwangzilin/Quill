@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react'
-import { SHORTCUTS, isTypingTarget, matches, type ShortcutId } from '../core/shortcuts'
+import { SHORTCUTS, binding, isTypingTarget, matches, type ShortcutId } from '../core/shortcuts'
 
 /**
  * 全局快捷键：**一套清单，一处分发**。
@@ -77,7 +77,7 @@ export function useAppShortcuts(opts: {
         const run = actions[id]
         if (!run) continue
         // 无修饰键的（F9/F11）在输入框里别抢
-        if (!SHORTCUTS[id].ctrl && isTypingTarget(e.target)) continue
+        if (!binding(id).ctrl && isTypingTarget(e.target)) continue
         e.preventDefault()
         run()
         return

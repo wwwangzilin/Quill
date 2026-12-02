@@ -1,5 +1,5 @@
 // 思维导图：大纲提取（段落不进导图、小说按章名）、三种排版的连线几何、OPML / Markdown 导出
-import { extractOutline, computeMap } from './src/core/mindmap.ts'
+import { extractOutline, computeMap, pruneFolded, defaultFolded, foldableIds, countNodes, fmtWords, boxWidth } from './src/core/mindmap.ts'
 import { toOpml, toMarkdownOutline, xmlEscape } from './src/core/mindmapExport.ts'
 
 let ok = 0
@@ -89,6 +89,77 @@ for (const layout of ['logic', 'logicLeft', 'mind']) {
       if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlap++
     }
   eq(`${layout}：节点互不重叠`, overlap, 0)
+}
+
+
+/* ---------------- 字数：标题含子节，章节只算正文 ---------------- */
+
+eq('fmtWords', [0, 999, 1234, 12000, 20000, 15500].map(fmtWords), ['0', '999', '1,234', '1.2万', '2万', '1.6万'])
+{
+  const o = extractOutline(doc(h(1, 'A'), p('一二三'), h(2, 'B'), p('四五'), h(2, 'C'), p('六'), ul(li('xx'))), '文')
+  const [A] = o.children
+  const [B, C] = A.children
+  eq('字数：标题含子节', [A.words, B.words, C.words, o.words], [8, 2, 3, 11])
+}
+{
+  const o = extractOutline(doc(p('第一章 开端'), p('一二三四五'), p('六 七'), p('第二章 回乡'), p('八')), '书')
+  eq('章节字数只算正文（去空白、不含章名）', o.children.map((c) => c.words), [7, 1])
+}
+eq('没有正文的标题不带字数', extractOutline(doc(h(1, 'A'), h(1, 'B')), '文').children.map((c) => c.words), [undefined, undefined])
+
+/* ---------------- 折叠 ---------------- */
+
+const big = mk('root', '根', Array.from({ length: 5 }, (_, i) =>
+  mk(`b${i}`, `分支${i}`, Array.from({ length: 5 }, (_, j) =>
+    mk(`b${i}-${j}`, `子${i}.${j}`, Array.from({ length: 3 }, (_, k) => mk(`b${i}-${j}-${k}`, `叶${i}.${j}.${k}`)))))))
+eq('节点总数', countNodes(big), 1 + 5 + 25 + 75)
+eq('小文档不默认折叠', defaultFolded(tree).size, 0)
+const df = defaultFolded(big)
+eq('大文档默认只展开前两层：第三层起折叠', [df.size, df.has('b0-0'), df.has('b0'), df.has('b0-0-0')], [25, true, false, false])
+const pr = pruneFolded(big, df)
+eq('剪完剩 根 + 5 + 25 个节点', countNodes(pr), 31)
+eq('折叠节点记着藏了几个后代', [pr.children[0].children[0].hidden, pr.children[0].children[0].children.length, pr.children[0].children[0].foldable], [3, 0, true])
+eq('展开着的有子节点的标 foldable，根和叶子不标', [pr.foldable, pr.children[0].foldable, pr.children[0].hidden], [undefined, true, undefined])
+eq('原树不被改动', countNodes(big), 106)
+eq('对叶子折叠无效', countNodes(pruneFolded(big, new Set(['b0-0-0']))), 106)
+eq('foldableIds：有子节点的非根节点', foldableIds(big).length, 5 + 25)
+
+/* ---------------- 字数标签 / 折叠标记 不能把布局撑坏 ---------------- */
+
+const withTail = (() => {
+  const o = extractOutline(
+    doc(h(1, '第一部分'), p('一二三四五六七八九十'.repeat(300)), h(2, '小节一'), p('正文'.repeat(40)), h(2, '小节二'), ul(li('甲', [ul(li('乙'))])), h(1, '第二部分'), p('x'.repeat(12000))),
+    '一本书',
+  )
+  return pruneFolded(o, new Set(['h0']))
+})()
+for (const layout of ['logic', 'logicLeft', 'mind', 'org', 'outline', 'fishbone']) {
+  const r = computeMap(withTail, layout)
+  eq(`${layout}（带字数 / 折叠标记）：坐标都是有限数`, r.nodes.every((n) => [n.x, n.y, n.w, n.h].every(Number.isFinite)), true)
+  if (layout === 'fishbone') continue
+  let overlap = 0
+  for (let i = 0; i < r.nodes.length; i++)
+    for (let j = i + 1; j < r.nodes.length; j++) {
+      const a = r.nodes[i], b = r.nodes[j]
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlap++
+    }
+  eq(`${layout}（带字数 / 折叠标记）：节点互不重叠`, overlap, 0)
+  if (['logic', 'logicLeft', 'mind'].includes(layout)) {
+    let bad = 0
+    for (const l of r.links) {
+      const e = ends(l.d)
+      const right = e.tx > e.sx
+      const hit = (x, y, edge) => r.nodes.some((n) => Math.abs(y - (n.y + n.h / 2)) < 1.5 && Math.abs(x - edge(n)) < 1.5)
+      if (!hit(e.sx, e.sy, (n) => (right ? n.x + n.w : n.x)) || !hit(e.tx, e.ty, (n) => (right ? n.x : n.x + n.w))) bad++
+    }
+    eq(`${layout}（带字数 / 折叠标记）：连线端点仍贴在节点边缘`, bad, 0)
+  }
+}
+{
+  const r = computeMap(withTail, 'logic')
+  eq('框宽 = 文字宽 + 右侧标签宽', r.nodes.every((n) => Math.abs(n.w - (boxWidth(n.text) + n.tw)) < 0.01), true)
+  const first = r.nodes.find((n) => n.text === '第一部分')
+  eq('折叠节点的标签含字数和折叠个数', [first.folded, first.hidden, first.badge.endsWith('▸4') || first.badge.includes('▸')], [true, 4, true])
 }
 
 /* ---------------- 导出 ---------------- */

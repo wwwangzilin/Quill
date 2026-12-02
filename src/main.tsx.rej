@@ -1,0 +1,34 @@
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -46,12 +50,28 @@ const role = windowRole()
+ boot.push('role ' + JSON.stringify(role))
+ 
+ try {
++  // 滤镜库每种窗口都挂一份：class 是全局的，少了它 backdrop-filter 会整条失效
+   if (role.kind === 'quicknote') {
+-    root.render(<QuickNote />)
++    root.render(
++      <>
++        <LiquidGlassDefs />
++        <QuickNote />
++      </>,
++    )
+   } else if (role.kind === 'sticky') {
+-    root.render(<Sticky doc={role.doc} />)
++    root.render(
++      <>
++        <LiquidGlassDefs />
++        <Sticky doc={role.doc} />
++      </>,
++    )
+   } else {
+-    root.render(<App />)
++    root.render(
++      <>
++        <LiquidGlassDefs />
++        <App />
++      </>,
++    )
+   }
+   boot.push('rendered')
+ } catch (err) {

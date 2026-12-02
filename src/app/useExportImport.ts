@@ -5,7 +5,8 @@ import { importMarkdown, isDesktop, readMarkdownFolder, readPathsAsDocs } from '
 import { docToMarkdown, safeFileName } from '../core/markdown'
 import { checkImports } from '../core/fingerprint'
 import type { Doc } from '../core/types'
-import { download, buildStandaloneHtml } from './exportUtils'
+import { docToDocx } from '../core/docx'
+import { download, downloadBytes, buildStandaloneHtml } from './exportUtils'
 
 /**
  * 导出（Markdown / HTML / PDF / JSON / 富文本）与导入（文件夹 / 文本文件 / 拖入路径）。
@@ -66,6 +67,23 @@ export function useExportImport(opts: {
     const name = `${safeFileName(live.title)}.html`
     download(name, buildStandaloneHtml(live.title, ed.getHTML()), 'text/html')
     toast.success('已导出 HTML', name)
+  }, [])
+
+  /** 导出 Word：自己拼的 .docx（zip + XML），不引依赖。图片以占位符代替，见 core/docx.ts */
+  const exportDocx = useCallback(() => {
+    const live = liveRef.current
+    if (!live) return
+    try {
+      const name = `${safeFileName(live.title)}.docx`
+      downloadBytes(
+        name,
+        docToDocx(live.content, live.title),
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      )
+      toast.success('已导出 Word', `${name} · 图片以占位符代替`)
+    } catch (err) {
+      toast.error('导出 Word 失败', String(err).slice(0, 120))
+    }
   }, [])
 
   /**
@@ -174,6 +192,7 @@ export function useExportImport(opts: {
     exportMd,
     exportJson,
     exportHtml,
+    exportDocx,
     exportPdf,
     runImport,
     importFolder,

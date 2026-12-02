@@ -374,6 +374,7 @@ export default function App() {
   const {
     copyRichText,
     exportMd,
+    exportDocx,
     exportJson,
     exportHtml,
     exportPdf,
@@ -580,6 +581,7 @@ export default function App() {
     pinToDesktop,
     exportMd,
     exportHtml,
+    exportDocx,
     exportPdf,
     exportJson,
     importFolder,

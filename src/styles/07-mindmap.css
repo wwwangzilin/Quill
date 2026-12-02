@@ -156,8 +156,8 @@
   border: 1px solid var(--border);
   padding: 6px 14px;
   border-radius: 999px;
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   pointer-events: none;
 }
 
@@ -173,7 +173,22 @@
 }
 .mm-tools .btn {
   background: var(--surface);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
+
+/* 节点右侧的小标签：字数 / 折叠标记 */
+.mm-node text.tail {
+  font-size: 10.5px;
+  fill: var(--text-muted, var(--text));
+  fill-opacity: 0.7;
+  pointer-events: none;
+}
+.mm-node .fold-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.mm-node .fold-hit:hover {
+  fill: color-mix(in srgb, var(--accent-1) 14%, transparent);
+}

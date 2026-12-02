@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: 类型检查 / 构建 / 核心断言
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 类型检查
+        run: pnpm typecheck
+
+      - name: 构建前端
+        run: pnpm build
+
+      # test-core（序列化 / 文件名）、test-math（公式脚注往返）、test-conflict（外部改动比对）
+      - name: 核心逻辑断言
+        run: pnpm test
+
+  rust:
+    name: Rust 单元测试（vault / 备份）
+    # 和发布用同一个系统：Windows 自带 WebView2，不必另装一堆 Linux 图形库
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # vault 的章节识别、按章写回，以及备份/恢复（含路径穿越、坏压缩包）都是会动用户数据的操作
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test --lib
+
+  # 实验：Windows 之外能不能编过。只做 cargo check，不出包、不拦合并（continue-on-error）。
+  # 目的是让真实的编译错误浮出来 —— Rust 侧已经用 cfg(windows) 隔开了 explorer / 隐藏控制台窗口等，
+  # 多半只差少数几处；先看日志，再决定要不要把 macOS / Linux 加进 release.yml。
+  cross-platform:
+    name: 跨平台编译体检（实验）· ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Linux 图形库（Tauri 2 的系统依赖）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # tauri 的 build.rs 要求前端产物目录存在
+      - name: 构建前端
+        run: pnpm build
+
+      - name: cargo check
+        working-directory: src-tauri
+        run: cargo check

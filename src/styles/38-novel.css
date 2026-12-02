@@ -756,8 +756,8 @@ html.perf-no-texture .reader[data-rtheme='paper'][data-ptex] {
   border: 1px solid var(--glass-border, var(--border));
   background: var(--glass-bg, var(--surface-solid));
   box-shadow: var(--glass-shadow, var(--shadow));
-  backdrop-filter: var(--glass-blur, none);
   -webkit-backdrop-filter: var(--glass-blur, none);
+  backdrop-filter: var(--glass-blur, none);
   overflow: hidden;
 }
 .book-search-head {

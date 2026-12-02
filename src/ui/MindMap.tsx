@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Editor, JSONContent } from '@tiptap/core'
 import {
   computeMap,
+  countNodes,
+  defaultFolded,
   extractOutline,
   fitText,
+  foldableIds,
   LAYOUTS,
+  pruneFolded,
   type MapLayout,
 } from '../core/mindmap'
 import { addChild, deleteNode, moveNode, renameNode } from '../core/mindmapEdit'
@@ -53,6 +57,9 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
   const [dragPath, setDragPath] = useState<number[] | null>(null)
   const [hoverId, setHoverId] = useState<string | null>(null)
   const fittedRef = useRef('')
+  /** 折叠状态只存在于界面：不写进文档，换个文档就按大小重新决定 */
+  const [folded, setFolded] = useState<Set<string>>(() => new Set())
+  const [foldFor, setFoldFor] = useState('')
   const panRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null)
   const movedRef = useRef(false)
 
@@ -77,8 +84,26 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
     }
   }, [editor, content])
 
-  const outline = useMemo(() => extractOutline(live, title), [live, title])
+  /** 完整大纲：导出、统计都用它；画出来的是下面剪过折叠的那份 */
+  const fullOutline = useMemo(() => extractOutline(live, title), [live, title])
+  // 换了文档：节点太多铺不开就只展开前两层；之后全交给用户点
+  useEffect(() => {
+    if (foldFor === title) return
+    setFolded(defaultFolded(fullOutline))
+    setFoldFor(title)
+  }, [title, foldFor, fullOutline])
+  const outline = useMemo(() => pruneFolded(fullOutline, folded), [fullOutline, folded])
   const map = useMemo(() => computeMap(outline, layout), [outline, layout])
+  const foldable = useMemo(() => foldableIds(fullOutline), [fullOutline])
+
+  const toggleFold = useCallback((id: string) => {
+    setFolded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
 
   /* ---------- 尺寸与自动适配 ---------- */
 
@@ -93,7 +118,8 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
   }, [])
 
   // 换了布局、换了文档就重新适配一次；之后交给用户自己缩放
-  const fitKey = `${layout}|${title}|${map.nodes.length}`
+  // 用完整节点数而不是画出来的数：用户点折叠不该让视图缩放跳一下
+  const fitKey = `${layout}|${title}|${countNodes(fullOutline)}|${foldFor === title}`
   useEffect(() => {
     if (!size.w || !size.h || !map.nodes.length) return
     if (fittedRef.current === fitKey) return
@@ -173,6 +199,13 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
       toast.error('无法添加子节点', '仅标题、段落与条目支持添加')
       return
     }
+    // 往折叠着的节点里加子节点：先展开，不然新节点和它的输入框都看不见
+    setFolded((prev) => {
+      if (!prev.has(node.id)) return prev
+      const nextSet = new Set(prev)
+      nextSet.delete(node.id)
+      return nextSet
+    })
     setEditing({ id: '', path: next, value: '' })
     setSelected(null)
   }, [editor, selected, map.nodes])
@@ -270,7 +303,7 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
   /** 文本类导出：OPML 给别的导图 / 大纲软件，Markdown 大纲贴回任何编辑器 */
   const exportText = (format: 'opml' | 'md') => {
     const safe = title.trim().replace(/[\\/:*?"<>|]/g, '_') || '导图'
-    const body = format === 'opml' ? toOpml(outline) : toMarkdownOutline(outline)
+    const body = format === 'opml' ? toOpml(fullOutline) : toMarkdownOutline(fullOutline)
     const mime = format === 'opml' ? 'text/x-opml;charset=utf-8' : 'text/markdown;charset=utf-8'
     const href = URL.createObjectURL(new Blob([body], { type: mime }))
     const a = document.createElement('a')
@@ -301,6 +334,8 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
       .mm-node.root .box { stroke: #cba56b; stroke-width: 1.6; }
       .mm-node.sel .box { stroke: #cba56b; stroke-width: 1.8; }
       .mm-link { fill: none; stroke: ${dark ? 'rgba(180,170,155,0.4)' : 'rgba(120,112,100,0.5)'}; stroke-width: 1.4; }
+      .mm-node text.tail { font-size: 10.5px; fill-opacity: 0.55; }
+      .mm-node .fold-hit { display: none; }
       .mm-node rect, .mm-node text { opacity: 1 !important; animation: none !important; }
     `
     const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
@@ -406,8 +441,31 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
               >
                 <rect className="box" x={0} y={0} width={n.w} height={n.h} rx={8} />
                 <text x={12} y={n.h / 2}>
-                  {fitText(n.text, n.w)}
+                  {fitText(n.text, n.w - n.tw)}
                 </text>
+                {n.badge && (
+                  <text className="tail" x={n.w - 9} y={n.h / 2} textAnchor="end">
+                    {n.badge}
+                  </text>
+                )}
+                {n.foldable && (
+                  // 右侧一小块是折叠热区；挡掉 pointerdown，免得被当成拖动节点
+                  <rect
+                    className="fold-hit"
+                    x={Math.max(n.w - 30, n.w / 2)}
+                    y={0}
+                    width={Math.min(30, n.w / 2)}
+                    height={n.h}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      toggleFold(n.id)
+                    }}
+                  >
+                    <title>{n.folded ? `展开（藏了 ${n.hidden} 个）` : '折叠'}</title>
+                  </rect>
+                )}
               </g>
             )
           })}
@@ -467,6 +525,16 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
         {!empty && (
           <>
             <span className="grow" />
+            {foldable.length > 0 && (
+              <>
+                <button className="btn" onClick={() => setFolded(new Set())} title="展开所有分支">
+                  展开全部
+                </button>
+                <button className="btn" onClick={() => setFolded(new Set(foldable))} title="只留第一层">
+                  折叠全部
+                </button>
+              </>
+            )}
             <button className="btn" onClick={() => void exportImage('png')} title="导出为 PNG · 2 倍图">
               导出 PNG
             </button>

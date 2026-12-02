@@ -407,6 +407,43 @@ export default function ReaderView({
     })
   }, [])
 
+  /**
+   * 触屏 / 手写笔 / 键盘（Shift+方向键）选字：这些方式根本不会触发 mouseup，
+   * 光听 onMouseUp 的话批注条永远弹不出来。所以再听一份 selectionchange：
+   *   · 鼠标按着时不管（拖选过程中会连发，等 mouseup 那条路径统一收尾）
+   *   · 防抖 300ms：触屏拖选择柄时事件连发，等手停下再弹
+   *   · 只负责「出现」不负责「收起」：打开批注面板、点工具条这类操作会让选区
+   *     短暂失焦，要是这里也清，工具条会在点下去的瞬间消失
+   */
+  useEffect(() => {
+    let timer: number | undefined
+    let mouseDown = false
+    const down = (e: MouseEvent) => {
+      if (e.button === 0) mouseDown = true
+    }
+    const up = () => {
+      mouseDown = false
+    }
+    const onChange = () => {
+      if (mouseDown) return
+      const box = viewRef.current
+      const s = window.getSelection()
+      if (!box || !s || !s.rangeCount || s.isCollapsed) return
+      if (!box.contains(s.getRangeAt(0).commonAncestorContainer)) return
+      window.clearTimeout(timer)
+      timer = window.setTimeout(pickSelection, 300)
+    }
+    document.addEventListener('selectionchange', onChange)
+    window.addEventListener('mousedown', down, true)
+    window.addEventListener('mouseup', up, true)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('selectionchange', onChange)
+      window.removeEventListener('mousedown', down, true)
+      window.removeEventListener('mouseup', up, true)
+    }
+  }, [pickSelection])
+
   /** 荧光笔颜色：选中后点色点直接高亮；「加批注」也用这个颜色，并记住下次接着用 */
   const [pen, setPen] = useSetting<HiColor>('readerPen', 'yellow')
   const quickHighlight = useCallback(

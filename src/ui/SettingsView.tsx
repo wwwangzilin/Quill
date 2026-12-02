@@ -27,7 +27,7 @@ import { applyRespectMotion, readRespectMotion } from '../core/motion'
 import { THEMES, type Theme } from '../core/theme'
 import AccentPicker from './AccentPicker'
 import { PERF_FULL, PERF_LITE, applyPerf, isLite, usePerf } from '../core/perf'
-import { applyLiquid, liquidSupported, useLiquid } from '../core/liquidGlass'
+import { applyLiquid, applyLiquidCa, liquidSupported, useLiquid, useLiquidCa } from '../core/liquidGlass'
 import { isDesktop, type DesktopPrefs } from '../core/desktop'
 import { checkUpdate, currentVersion, installUpdate, type UpdateInfo } from '../core/update'
 import { toast } from './toast'
@@ -125,6 +125,7 @@ export default function SettingsView({
   /** 性能设置：模糊 / 质感 / 动效 / 3D 书架各自可关 */
   const perf = usePerf()
   const liquid = useLiquid()
+  const liquidCa = useLiquidCa()
 
   /** 生成参数：拖一下即时生效，不必等「保存设置」 */
   const [tuning, setTuning] = useAiTuning()
@@ -363,6 +364,15 @@ export default function SettingsView({
             </div>
           </span>
           <input type="checkbox" checked={liquid} onChange={(e) => applyLiquid(e.target.checked)} />
+        </label>
+      )}
+      {liquidSupported() && liquid && (
+        <label className="sc-row" style={{ cursor: 'pointer', marginTop: 6, paddingLeft: 14 }}>
+          <span>
+            边缘色散
+            <div className="hint">玻璃边缘出现细细的彩边，更像真玻璃；计算量约为折射的三倍，旧显卡可以关掉</div>
+          </span>
+          <input type="checkbox" checked={liquidCa} onChange={(e) => applyLiquidCa(e.target.checked)} />
         </label>
       )}
 

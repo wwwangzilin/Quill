@@ -33,6 +33,7 @@ export interface MenuCtx {
   pinToDesktop: () => Promise<void>
   exportMd: () => void
   exportHtml: () => void
+  exportDocx: () => void
   exportPdf: () => void
   exportJson: () => void
   importFolder: () => void
@@ -84,6 +85,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     theme,
     exportMd,
     exportHtml,
+    exportDocx,
     exportPdf,
     exportJson,
     importFolder,
@@ -112,6 +114,7 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
   return [
     { key: 'md', icon: '⇩', label: '导出 Markdown', hint: '.md', disabled: !hasDoc, onSelect: exportMd },
     { key: 'html', icon: '⇩', label: '导出 HTML', hint: '单文件', disabled: !hasDoc, onSelect: exportHtml },
+    { key: 'docx', icon: '⇩', label: '导出 Word', hint: '.docx', disabled: !hasDoc, onSelect: exportDocx },
     {
       key: 'pdf',
       icon: '⎙',

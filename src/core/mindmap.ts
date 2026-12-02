@@ -33,6 +33,12 @@ export interface OutlineNode {
   kind?: 'heading' | 'item' | 'para'
   /** 标题级别 1~6 */
   level?: number
+  /** 这一节的字数（去空白；标题含子节，章节是正文）。0 不显示 */
+  words?: number
+  /** 有子节点、可以折叠（折叠状态不写进文档，只在导图界面里） */
+  foldable?: boolean
+  /** 折叠后藏起来的后代数；没折叠就没有这个字段 */
+  hidden?: number
 }
 
 const LIST_TYPES = ['bulletList', 'orderedList', 'taskList']
@@ -72,13 +78,18 @@ function liToNode(li: JSONContent, id: string, path: number[]): OutlineNode {
  * 只收「独占一个段落」的章名：从网页粘来的小说常把章名和上一章结尾挤在
  * 同一块里，点这种节点会连带整块，改名更会把整段正文覆盖掉，宁可不要。
  */
-function chapterNodes(doc: JSONContent): OutlineNode[] {
+function chapterNodes(doc: JSONContent, counts: number[]): OutlineNode[] {
   const top = doc.content ?? []
+  const all = extractChapters(doc)
   const out: OutlineNode[] = []
-  for (const c of extractChapters(doc)) {
+  all.forEach((c, k) => {
     const block = top[c.start]
-    if (!block || block.type !== 'paragraph') continue
-    if (textOf(block).includes('\n')) continue
+    if (!block || block.type !== 'paragraph') return
+    if (textOf(block).includes('\n')) return
+    // 本章正文 = 章名那块之后、下一章章名之前（下一章认不认得进导图都算边界）
+    const end = all[k + 1]?.start ?? top.length
+    let words = 0
+    for (let i = c.start + 1; i < end; i += 1) words += counts[i] ?? 0
     out.push({
       id: `c${c.start}`,
       text: c.title,
@@ -86,8 +97,9 @@ function chapterNodes(doc: JSONContent): OutlineNode[] {
       path: [c.start],
       kind: 'heading',
       level: 2,
+      words: words || undefined,
     })
-  }
+  })
   return out
 }
 
@@ -105,11 +117,14 @@ function chapterNodes(doc: JSONContent): OutlineNode[] {
 export function extractOutline(content: JSONContent | undefined, title: string): OutlineNode {
   const root: OutlineNode = { id: 'root', text: title || '未命名', children: [], path: [] }
   const nodes = content?.content ?? []
+  // 每个顶层块的字数（去空白，口径和统计 / 热力图一致），各节的字数靠它累加
+  const counts = nodes.map((n) => textOf(n).replace(/\s/g, '').length)
+  root.words = counts.reduce((a, b) => a + b, 0) || undefined
   const hasHeading = nodes.some((n) => n.type === 'heading')
   const hasList = nodes.some((n) => LIST_TYPES.includes(n.type ?? ''))
 
   if (!hasHeading && !hasList) {
-    if (content) root.children = chapterNodes(content)
+    if (content) root.children = chapterNodes(content, counts)
     return root
   }
 
@@ -118,6 +133,10 @@ export function extractOutline(content: JSONContent | undefined, title: string):
   const mount = () => (stack.length ? stack[stack.length - 1].node : root)
 
   nodes.forEach((n, i) => {
+    // 非标题块的字数记到所有「还开着」的标题头上（含上层标题：一节的字数包含它的子节）
+    if (n.type !== 'heading' && counts[i]) {
+      for (const open of stack) open.node.words = (open.node.words ?? 0) + counts[i]
+    }
     if (n.type === 'heading') {
       const level = Math.min(6, Math.max(1, Number(n.attrs?.level ?? 1)))
       const node: OutlineNode = {
@@ -143,6 +162,56 @@ export function extractOutline(content: JSONContent | undefined, title: string):
   return root
 }
 
+/* ---------------- 折叠（只存在于界面，不写进文档） ---------------- */
+
+/** 整棵树的节点数（含根） */
+export function countNodes(n: OutlineNode): number {
+  let c = 1
+  for (const k of n.children) c += countNodes(k)
+  return c
+}
+
+/**
+ * 按折叠集合剪一棵新树：折叠的节点 children 清空、记下藏了多少个后代；
+ * 有子节点的非根节点都标 foldable，界面据此画折叠标记。原树不动。
+ */
+export function pruneFolded(outline: OutlineNode, folded: ReadonlySet<string>): OutlineNode {
+  const walk = (n: OutlineNode, depth: number): OutlineNode => {
+    const foldable = depth >= 1 && n.children.length > 0
+    if (foldable && folded.has(n.id)) {
+      return { ...n, foldable: true, hidden: countNodes(n) - 1, children: [] }
+    }
+    return { ...n, foldable: foldable || undefined, children: n.children.map((c) => walk(c, depth + 1)) }
+  }
+  return walk(outline, 0)
+}
+
+/** 所有能折叠的节点 id（「全部折叠」用） */
+export function foldableIds(outline: OutlineNode): string[] {
+  const out: string[] = []
+  const walk = (n: OutlineNode, depth: number) => {
+    if (depth >= 1 && n.children.length) out.push(n.id)
+    n.children.forEach((c) => walk(c, depth + 1))
+  }
+  walk(outline, 0)
+  return out
+}
+
+/**
+ * 大文档的初始折叠：节点多到铺不开（> limit）时只展开前两层，
+ * 第三层起折起来，用户想看哪支再点开。不大的文档一律全展开。
+ */
+export function defaultFolded(outline: OutlineNode, limit = 80): Set<string> {
+  const out = new Set<string>()
+  if (countNodes(outline) <= limit) return out
+  const walk = (n: OutlineNode, depth: number) => {
+    if (depth >= 2 && n.children.length) out.add(n.id)
+    n.children.forEach((c) => walk(c, depth + 1))
+  }
+  walk(outline, 0)
+  return out
+}
+
 /* ---------------- 文本测量 ---------------- */
 
 /** 节点框高度 */
@@ -160,6 +229,50 @@ export function boxWidth(text: string): number {
   let w = 0
   for (const ch of text) w += charW(ch)
   return Math.min(232, Math.max(68, w + 26))
+}
+
+/** 字数的紧凑写法：1 万以内写整数（带千分位），以上写「1.2万」 */
+export function fmtWords(n: number): string {
+  if (n >= 10000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}万`
+  return n >= 1000 ? n.toLocaleString('en-US') : String(n)
+}
+
+/** 折叠标记：展开时一个小三角，折叠时带上藏起来的个数 */
+function foldMark(d: OutlineNode): string {
+  if (!d.foldable) return ''
+  return d.hidden ? `▸${d.hidden}` : '▾'
+}
+
+/** 右侧小标签的文字（字数在前，折叠标记贴最右） */
+export function badgeOf(d: OutlineNode): string {
+  const w = d.words ? fmtWords(d.words) : ''
+  const f = foldMark(d)
+  return [w, f].filter(Boolean).join(' ')
+}
+
+/** 小标签占的宽度；没有就是 0 */
+export function tailWidth(d: OutlineNode): number {
+  const b = badgeOf(d)
+  if (!b) return 0
+  let w = 10
+  for (const ch of b) w += ch.charCodeAt(0) > 0x2e80 ? 11 : 6.4
+  return Math.ceil(w)
+}
+
+/** 节点整框宽度 = 文字宽 + 右侧小标签宽。所有布局都问这一个，连线端点才对得上 */
+export function nodeW(d: OutlineNode): number {
+  return boxWidth(d.text) + tailWidth(d)
+}
+
+/** 节点右侧小标签的那几个字段：各布局造 MapNode 时都展开它，别漏 */
+function tailFields(d: OutlineNode): Pick<MapNode, 'badge' | 'foldable' | 'folded' | 'hidden' | 'tw'> {
+  return {
+    badge: badgeOf(d) || undefined,
+    foldable: d.foldable,
+    folded: d.foldable ? Boolean(d.hidden) : undefined,
+    hidden: d.hidden,
+    tw: tailWidth(d),
+  }
 }
 
 export function fitText(text: string, width: number): string {
@@ -190,6 +303,12 @@ export interface MapNode {
   h: number
   /** 鱼骨图里这一支朝上还是朝下，渲染层用来决定标签贴哪边 */
   side?: -1 | 1
+  /** 右侧小标签：字数 / 折叠标记。tw 是它们占的宽度，文字截断时要让出来 */
+  badge?: string
+  foldable?: boolean
+  folded?: boolean
+  hidden?: number
+  tw: number
 }
 
 export interface MapLink {
@@ -222,7 +341,7 @@ function finish(nodes: MapNode[], links: MapLink[]): MapResult {
 }
 
 function nodeOf(n: HierarchyPointNode<OutlineNode>, x: number, y: number): MapNode {
-  const w = boxWidth(n.data.text)
+  const w = nodeW(n.data)
   const kind = (n.depth === 0 ? 'root' : (n.data.kind ?? 'item')) as MapNode['kind']
   return {
     id: n.data.id,
@@ -235,6 +354,7 @@ function nodeOf(n: HierarchyPointNode<OutlineNode>, x: number, y: number): MapNo
     y,
     w,
     h: NODE_H,
+    ...tailFields(n.data),
   }
 }
 
@@ -255,12 +375,12 @@ function layoutLogic(outline: OutlineNode, dir: 1 | -1): MapResult {
   const links: MapLink[] = []
 
   root.each((n) => {
-    const w = boxWidth(n.data.text)
+    const w = nodeW(n.data)
     nodes.push(nodeOf(n, dir > 0 ? n.y : -n.y - w, n.x - NODE_H / 2))
   })
 
   root.links().forEach((l, i) => {
-    const pw = boxWidth(l.source.data.text)
+    const pw = nodeW(l.source.data)
     // 向右：父框右缘 → 子框左缘；向左：父框左缘 → 子框右缘
     const sx = dir > 0 ? l.source.y + pw : -l.source.y - pw
     const tx = dir > 0 ? l.target.y : -l.target.y
@@ -279,7 +399,7 @@ function layoutOrg(outline: OutlineNode): MapResult {
   const links: MapLink[] = []
 
   root.each((n) => {
-    const w = boxWidth(n.data.text)
+    const w = nodeW(n.data)
     nodes.push(nodeOf(n, n.x - w / 2, n.y))
   })
 
@@ -302,7 +422,7 @@ function layoutMind(outline: OutlineNode): MapResult {
   // 只有一个也照样放右侧 —— 根仍然居中，视觉上依旧是导图
   if (!kids.length) return layoutLogic(outline, 1)
 
-  const rootW = boxWidth(outline.text)
+  const rootW = nodeW(outline)
   const nodes: MapNode[] = []
   const links: MapLink[] = []
 
@@ -317,6 +437,7 @@ function layoutMind(outline: OutlineNode): MapResult {
     y: -NODE_H / 2,
     w: rootW,
     h: NODE_H,
+    ...tailFields(outline),
   })
 
   // 一半往右、一半往左；两边各算一棵树，虚拟根就是真的根
@@ -336,7 +457,7 @@ function layoutMind(outline: OutlineNode): MapResult {
 
     sub.each((n) => {
       if (n.depth === 0) return // 虚拟根不画，真根已经放过了
-      const w = boxWidth(n.data.text)
+      const w = nodeW(n.data)
       const away = n.y - GAP_DEPTH
       const x = dir > 0 ? offset + away : offset - away - w
       nodes.push(nodeOf(n, x, n.x - NODE_H / 2))
@@ -344,7 +465,7 @@ function layoutMind(outline: OutlineNode): MapResult {
 
     sub.links().forEach((l, i) => {
       const goingRight = dir > 0
-      const pw = boxWidth(l.source.data.text)
+      const pw = nodeW(l.source.data)
       // 第一层从真实根的边缘出发（虚拟根不画，但连线得接上）
       // 节点的实际位置是 offset ± (y - GAP_DEPTH)，连线必须用同一套坐标
       const srcAway = l.source.y - GAP_DEPTH
@@ -381,7 +502,7 @@ function layoutOutline(outline: OutlineNode): MapResult {
   let row = 0
 
   const walk = (n: OutlineNode, depth: number) => {
-    const w = boxWidth(n.text)
+    const w = nodeW(n)
     nodes.push({
       id: n.id,
       text: n.text,
@@ -393,6 +514,7 @@ function layoutOutline(outline: OutlineNode): MapResult {
       y: row * LINE_H,
       w,
       h: NODE_H,
+      ...tailFields(n),
     })
     row += 1
     n.children.forEach((c) => walk(c, depth + 1))
@@ -407,7 +529,7 @@ function layoutOutline(outline: OutlineNode): MapResult {
 function layoutFishbone(outline: OutlineNode): MapResult {
   const nodes: MapNode[] = []
   const links: MapLink[] = []
-  const rootW = boxWidth(outline.text)
+  const rootW = nodeW(outline)
 
   // 鱼头在右，主干向左延伸
   nodes.push({
@@ -420,6 +542,7 @@ function layoutFishbone(outline: OutlineNode): MapResult {
     y: -NODE_H / 2,
     w: rootW,
     h: NODE_H,
+    ...tailFields(outline),
   })
 
   const kids = outline.children
@@ -437,7 +560,7 @@ function layoutFishbone(outline: OutlineNode): MapResult {
 
     links.push({ id: `sp${i}`, d: `M ${bx} 0 L ${tipX} ${tipY}`, depth: 1 })
 
-    const w = boxWidth(kid.text)
+    const w = nodeW(kid)
     nodes.push({
       id: kid.id,
       text: kid.text,
@@ -450,6 +573,7 @@ function layoutFishbone(outline: OutlineNode): MapResult {
       w,
       h: NODE_H,
       side,
+      ...tailFields(kid),
     })
 
     // 二级及更深：沿刺的延长线一路排下去，不能只画两层 —— 那样深层节点全丢
@@ -462,7 +586,7 @@ function layoutFishbone(outline: OutlineNode): MapResult {
       scale: number,
     ) => {
       list.forEach((sub, j) => {
-        const sw = boxWidth(sub.text)
+        const sw = nodeW(sub)
         const step = 0.6 * scale
         const px = fromX - SPUR_X * step * (1 + j * 0.9)
         const py = fromY + side * SPUR_Y * step * (1 + j * 0.9)
@@ -479,6 +603,7 @@ function layoutFishbone(outline: OutlineNode): MapResult {
           w: sw,
           h: NODE_H,
           side,
+          ...tailFields(sub),
         })
         if (sub.children.length) place(sub.children, px, py, depth + 1, `${branch}-${j}`, scale * 0.72)
       })

@@ -14,6 +14,19 @@ export function download(name: string, text: string, mime: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
+/** 二进制文件下载（.docx 这类 zip 包），和 download 一样走临时链接 */
+export function downloadBytes(name: string, bytes: Uint8Array, mime: string) {
+  const blob = new Blob([bytes as BlobPart], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
 /** 把正文 HTML 包成一个自带排版样式的独立文件，发出去就能直接看 */
 export function buildStandaloneHtml(title: string, body: string): string {
   const safe = title.replace(

@@ -1,0 +1,48 @@
+/**
+ * 样式入口：只负责按顺序引入 styles/ 下的各段。
+ *
+ * ⚠️ 顺序就是层叠顺序，别随手调换 —— 后面的会覆盖前面同权重的规则。
+ * 这些文件是把原来 5374 行的单文件按段落标题机械切开的，内容与顺序未改。
+ * 新增样式请放进对应的文件；主题相关的放 tokens / theme-glass。
+ */
+@import './styles/01-tokens.css';
+@import './styles/02-base.css';
+@import './styles/03-layout.css';
+@import './styles/04-sidebar.css';
+@import './styles/05-main.css';
+@import './styles/06-editor.css';
+@import './styles/07-mindmap.css';
+@import './styles/08-history.css';
+@import './styles/09-empty.css';
+@import './styles/10-motion.css';
+@import './styles/11-slash.css';
+@import './styles/12-modal.css';
+@import './styles/13-drag.css';
+@import './styles/14-tags-trash.css';
+@import './styles/15-find-settings.css';
+@import './styles/16-mini-windows.css';
+@import './styles/17-palette-ai.css';
+@import './styles/18-table-code.css';
+@import './styles/19-reader-panels.css';
+@import './styles/20-comments.css';
+@import './styles/21-zen-chrome.css';
+@import './styles/22-aside-settings.css';
+@import './styles/23-statusbar.css';
+@import './styles/24-docpick-library.css';
+@import './styles/25-accent.css';
+@import './styles/26-theme-glass.css';
+@import './styles/27-motion-flow.css';
+@import './styles/28-glass-surfaces.css';
+@import './styles/29-icon-motion.css';
+@import './styles/30-bookshelf.css';
+@import './styles/31-conflict.css';
+@import './styles/32-longform.css';
+@import './styles/33-math-footnote.css';
+@import './styles/34-tabs.css';
+@import './styles/35-motion-polish.css';
+@import './styles/36-texture.css';
+@import './styles/37-perf.css';
+@import './styles/38-novel.css';
+@import './styles/39-stats.css';
+@import './styles/40-unify.css';
+@import './styles/41-liquid.css';

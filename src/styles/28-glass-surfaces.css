@@ -9,8 +9,8 @@
   padding: 4px 8px 8px 10px;
   border-right: none;
   background: transparent;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :is([data-theme="glass"], [data-theme="glass-night"]) .sidebar::before {
   content: "";
@@ -21,8 +21,8 @@
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   pointer-events: none;
 }
 :is([data-theme="glass"], [data-theme="glass-night"]) .sidebar-head {
@@ -85,8 +85,8 @@
   background: color-mix(in srgb, var(--surface-solid) 78%, transparent);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 :is([data-theme="glass"], [data-theme="glass-night"]) .menu button:hover,
 :is([data-theme="glass"], [data-theme="glass-night"]) .palette-row.on {
@@ -95,14 +95,14 @@
 [data-theme="glass"] .modal-mask,
 [data-theme="glass"] .palette-mask {
   background: rgba(30, 46, 70, 0.26);
-  backdrop-filter: blur(8px) saturate(1.2);
   -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
 }
 [data-theme="glass-night"] .modal-mask,
 [data-theme="glass-night"] .palette-mask {
   background: rgba(2, 6, 12, 0.55);
-  backdrop-filter: blur(8px) saturate(1.1);
   -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
 }
 
 /* ---- 设置页：导航与内容都成卡片 ---- */
@@ -121,8 +121,8 @@
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   align-self: flex-start;
   max-height: 100%;
 }
@@ -170,8 +170,8 @@
   padding: 4px 10px 8px 8px;
   border-left: none;
   background: transparent;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :is([data-theme="glass"], [data-theme="glass-night"]) .aside::before {
   content: "";
@@ -182,8 +182,8 @@
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 /* ---- 文档库 / 双链面板：行与卡片圆润一点 ---- */
@@ -195,8 +195,8 @@
   background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 :is([data-theme="glass"], [data-theme="glass-night"]) .list-row {
   border-bottom-color: var(--border);

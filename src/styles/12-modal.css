@@ -9,8 +9,8 @@
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.46);
-  backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
   animation: fade-in 0.18s var(--ease) both;
 }
 @keyframes fade-in {
@@ -120,3 +120,49 @@
   color: var(--text-3);
 }
 
+
+/* ---- 快捷键面板：改键 ---- */
+.sc-rebind {
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity 0.15s var(--ease);
+}
+.sc-row:hover .sc-rebind,
+.sc-row:focus-within .sc-rebind {
+  opacity: 1;
+}
+.kbd.sc-capture {
+  color: var(--accent-1);
+  border-color: var(--accent-1);
+  animation: pulse-soft 1.1s ease-in-out infinite alternate;
+}
+.kbd.rebound {
+  border-color: color-mix(in srgb, var(--accent-1) 55%, transparent);
+}
+.sc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--border);
+}
+.sc-warn {
+  font-size: 12px;
+  color: var(--danger, #d4574a);
+}
+@media (hover: none) {
+  .sc-rebind {
+    opacity: 1;
+  }
+}
+@keyframes pulse-soft {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}

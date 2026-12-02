@@ -14,8 +14,11 @@
 import { useEffect, useState } from 'react'
 
 const KEY = 'quill-liquid'
+const CA_KEY = 'quill-liquid-ca'
 const EVENT = 'quill-liquid-change'
 const CLASS = 'liquid-glass'
+/** 色散（边缘彩边）：只在液态玻璃本身生效时才有意义 */
+const CA_CLASS = 'liquid-ca'
 
 /** 这个环境画不画得出 SVG 背景滤镜：Chromium 内核（含 WebView2 的 Edg/）才行 */
 export function liquidSupported(): boolean {
@@ -41,13 +44,24 @@ export function readLiquid(): boolean {
   }
 }
 
-function paint(on: boolean): void {
+/** 用户选没选开色散 */
+export function readLiquidCa(): boolean {
+  try {
+    return localStorage.getItem(CA_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function paint(on: boolean, ca: boolean): void {
   const effective = on && liquidSupported() && !reducedTransparency()
   document.documentElement.classList.toggle(CLASS, effective)
+  // 色散是液态玻璃的附加项：主开关没生效，它就不该有任何效果
+  document.documentElement.classList.toggle(CA_CLASS, effective && ca)
 }
 
 export function applyLiquid(on: boolean): void {
-  paint(on)
+  paint(on, readLiquidCa())
   try {
     localStorage.setItem(KEY, on ? '1' : '0')
   } catch {
@@ -56,8 +70,18 @@ export function applyLiquid(on: boolean): void {
   window.dispatchEvent(new Event(EVENT))
 }
 
+export function applyLiquidCa(ca: boolean): void {
+  paint(readLiquid(), ca)
+  try {
+    localStorage.setItem(CA_KEY, ca ? '1' : '0')
+  } catch {
+    /* 写不进去只是记不住 */
+  }
+  window.dispatchEvent(new Event(EVENT))
+}
+
 export function initLiquid(): void {
-  paint(readLiquid())
+  paint(readLiquid(), readLiquidCa())
 }
 
 /** 订阅开关状态（设置页改了，其他窗口里的 hook 也跟着变） */
@@ -65,6 +89,16 @@ export function useLiquid(): boolean {
   const [on, setOn] = useState(readLiquid)
   useEffect(() => {
     const sync = () => setOn(readLiquid())
+    window.addEventListener(EVENT, sync)
+    return () => window.removeEventListener(EVENT, sync)
+  }, [])
+  return on
+}
+
+export function useLiquidCa(): boolean {
+  const [on, setOn] = useState(readLiquidCa)
+  useEffect(() => {
+    const sync = () => setOn(readLiquidCa())
     window.addEventListener(EVENT, sync)
     return () => window.removeEventListener(EVENT, sync)
   }, [])

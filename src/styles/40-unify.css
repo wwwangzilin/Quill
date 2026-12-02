@@ -205,8 +205,8 @@ select:focus-visible,
   background-image: linear-gradient(180deg, var(--glass-hi), transparent 46%), var(--grain);
   background-size: 100% 100%, 160px 160px;
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   overflow: hidden;
 }
 /* 普通主题：抽屉阴影收轻一点，别比右栏重一截 */
@@ -229,23 +229,23 @@ select:focus-visible,
 .wiki-mask,
 .conflict-mask {
   background: var(--mask-bg);
-  backdrop-filter: var(--mask-blur);
   -webkit-backdrop-filter: var(--mask-blur);
+  backdrop-filter: var(--mask-blur);
 }
 /* 玻璃主题的遮罩保持它自己更通透的配方（28-glass-surfaces 里），这里不盖掉 */
 [data-theme="glass"] .palette-mask,
 [data-theme="glass"] .modal-mask,
 [data-theme="glass"] .wiki-mask {
   background: rgba(30, 46, 70, 0.26);
-  backdrop-filter: blur(8px) saturate(1.2);
   -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
 }
 [data-theme="glass-night"] .palette-mask,
 [data-theme="glass-night"] .modal-mask,
 [data-theme="glass-night"] .wiki-mask {
   background: rgba(2, 6, 12, 0.55);
-  backdrop-filter: blur(8px) saturate(1.1);
   -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
 }
 .wiki-panel {
   border-radius: var(--radius-lg);
