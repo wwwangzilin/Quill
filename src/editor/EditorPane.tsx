@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { JSONContent, Editor } from '@tiptap/core'
@@ -204,15 +204,27 @@ export default function EditorPane({
 }: EditorPaneProps) {
   const [stats, setStats] = useState<Stats>(() => countStats(doc.content))
   /**
-   * 换文档时给正文播一次淡入。
-   * 不用 key 强制重挂载 —— 那会把 Tiptap 实例连同撤销栈一起重建，代价太大；
-   * 这里只挂一个一次性 class，动画一结束就由 onAnimationEnd 摘掉
-   * （不用定时器：文档切换会触发多轮渲染，定时器容易被反复重置）。
+   * 换文档（不重挂载）时给正文重播一次淡入。
+   *
+   * 不用 key 强制重挂载 —— 那会把 Tiptap 实例连同撤销栈一起重建，代价太大。
+   * 重播靠在 doc-sw-0 / doc-sw-1 两个 class 之间来回切（关键帧内容一样、名字不同，
+   * 名字一变浏览器就重新播），**播完不摘 class**。
+   *
+   * ⚠️ 以前是「挂一个一次性 class + onAnimationEnd 摘掉」，有三个毛病：
+   *   1. 摘掉 class 后回到 .editor-inner 自己的挂载动画（doc-in），名字变了 → 又淡入一遍；
+   *   2. onAnimationEnd 会冒泡，标题那条 0.4s 动画先结束就把 class 摘了；
+   *   3. 在 useEffect 里才挂，新内容已经画出来一帧，再变透明重新淡入 —— 开文档「多跳一下」。
+   * 首次挂载不用管：.editor-inner 自带 doc-in。
    */
-  const [switching, setSwitching] = useState(false)
-  useEffect(() => {
+  const [swapTick, setSwapTick] = useState(0)
+  const firstIdRef = useRef(true)
+  useLayoutEffect(() => {
+    if (firstIdRef.current) {
+      firstIdRef.current = false
+      return
+    }
     // 长文本里按章翻页要「像在同一篇里往下写」，不淡入
-    if (!chapterLabel) setSwitching(true)
+    if (!chapterLabel) setSwapTick((n) => n + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc.id])
   const [slash, setSlash] = useState<SlashState | null>(null)
@@ -431,7 +443,7 @@ export default function EditorPane({
   // 挂载即聚焦（切文档时组件按 key 重建，所以每次都会重新聚焦）
   useEffect(() => {
     if (!editor) return
-    editor.commands.focus('start')
+    editor.commands.focus('start', { scrollIntoView: false })
   }, [editor])
 
   // 调试/验收用：dev 下把编辑器实例挂到 window，
@@ -651,7 +663,8 @@ export default function EditorPane({
 
   // 切换文档：换内容但不触发保存（否则会把新内容写进旧文档）
   const idRef = useRef<string | null>(null)
-  useEffect(() => {
+  // 用 useLayoutEffect：内容、滚动位置、淡入 class 都要在新一帧画出来之前就位
+  useLayoutEffect(() => {
     if (!editor) return
     const prev = idRef.current
     const first = prev === null
@@ -1013,11 +1026,10 @@ export default function EditorPane({
       <div
         className={
           'editor-inner' +
-          (switching ? ' doc-switching' : '') +
+          (swapTick > 0 ? ` doc-sw-${swapTick % 2}` : '') +
           // 一千多个块的大文档才开「跳过视口外排版」，小文档不必担这个风险
           (stats.blocks > 800 ? ' big-doc' : '')
         }
-        onAnimationEnd={() => setSwitching(false)}
         ref={hostRef}
       >
         <input
