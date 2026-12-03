@@ -41,6 +41,8 @@ import { useSetting } from '../core/settings'
 import { recordFinished, useReadingTracker } from '../core/readTracker'
 import { assetUrl } from '../core/asset'
 import ReaderStylePanel from './ReaderStylePanel'
+import { BackdropLayers, useReaderBg } from './EditorBackdrop'
+import { bgTone } from '../core/editorBg'
 import { ReadAloudButton, useReadAloud } from './ReadAloud'
 import { layoutSig, pitchOf, readerVars, tapAction, useReaderStyle, type ReaderTheme } from '../core/readerStyle'
 import { toast } from './toast'
@@ -1167,13 +1169,24 @@ export default function ReaderView({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [go, close, ci, chapters.length, slicing, notesOpen, bmOpen, immersive, vert, searchOpen, clearHitMark, readKeys, keysOpen])
 
+  const rbg = useReaderBg()
+  // 背景偏亮 → 深色字，偏暗 → 浅色字（「文字颜色」手动选了就按手动的）
+  const rbgText = rbg.active ? (bgTone(rbg.cfg) === 'dark' ? 'light' : 'dark') : undefined
+
   return (
     <div
       className={'reader' + (leaving ? ' leaving' : '') + (immersive ? ' immersive' : '')}
       data-rtheme={shownTheme}
+      data-rbg={rbg.active ? '' : undefined}
+      data-rbg-text={rbgText}
       data-ptex={rstyle.paperTex ? '1' : undefined}
       style={readerVars(rstyle) as React.CSSProperties}
     >
+      {rbg.active && (
+        <div className="ebg" aria-hidden="true">
+          <BackdropLayers cfg={rbg.cfg} imageUrl={rbg.url} />
+        </div>
+      )}
       {slicing && tocOpen && (
         <Toc
           chapters={chapters}

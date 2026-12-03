@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAllFonts, addCustomFont, removeCustomFont } from '../core/customFonts'
 import { toast } from './toast'
+import BackgroundPicker from './BackgroundPicker'
 import type { NightCfg } from '../core/autoNight'
 import { QUOTE_FMTS, isQuoteFmt, loadQuoteFmt, saveQuoteFmt, type QuoteFmt } from '../core/quoteFmt'
 import {
@@ -295,6 +296,9 @@ export default function ReaderStylePanel({ style, onChange, book, onOpenChange, 
                 </button>
               ))}
             </div>
+          </div>
+          <div className="rstyle-row rstyle-bg">
+            <BackgroundPicker slot="reader" />
           </div>
           <div className="type-pop-foot">
             <label className="type-pop-check">

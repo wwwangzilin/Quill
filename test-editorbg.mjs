@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cleanBg, bgTone, DEFAULT_BG, gradientCss, luminance, PAPERS, FLOWS, GRADS } from './src/core/editorBg.ts'
+import { cleanBg, resolveBg, bgTone, DEFAULT_BG, gradientCss, luminance, PAPERS, FLOWS, GRADS } from './src/core/editorBg.ts'
 
 const cases = []
 const t = (name, ok) => cases.push([name, ok])
@@ -21,4 +21,12 @@ t('预设：每个渐变都能得到明暗', GRADS.every((g) => ['light', 'dark'
 let bad = 0
 for (const [n, ok] of cases) if (!ok) { console.error('FAIL', n); bad++ }
 assert.equal(bad, 0)
+
+t('阅读器配置：允许「同编辑器」，编辑器那份不许', cleanBg({ kind: 'follow' }, 'reader').kind === 'follow' && cleanBg({ kind: 'follow' }).kind === 'none')
+{
+  const ed = cleanBg({ kind: 'solid' }), rd = cleanBg({ kind: 'follow' }, 'reader'), own = cleanBg({ kind: 'image' }, 'reader')
+  t('阅读器取用：同编辑器用编辑器的配置和图片槽', resolveBg(rd, ed).cfg === ed && resolveBg(rd, ed).slot === 'editor')
+  t('阅读器取用：自己的背景用自己的槽', resolveBg(own, ed).cfg === own && resolveBg(own, ed).slot === 'reader')
+  t('同编辑器的明暗交给解析后的配置', bgTone(rd) === null)
+}
 console.log(`test-editorbg: ${cases.length} 项断言通过`)

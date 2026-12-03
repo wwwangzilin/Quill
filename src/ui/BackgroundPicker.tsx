@@ -10,6 +10,7 @@ import {
   putBgImage,
   saveBg,
   type BgKind,
+  type BgSlot,
   type EditorBg,
 } from '../core/editorBg'
 import { BackdropLayers, useBgImageUrl, useEditorBg } from './EditorBackdrop'
@@ -17,6 +18,7 @@ import { toast } from './toast'
 
 const KINDS: { id: BgKind; label: string }[] = [
   { id: 'none', label: '跟随主题' },
+  { id: 'follow', label: '同编辑器' },
   { id: 'solid', label: '纯色' },
   { id: 'paper', label: '纸张' },
   { id: 'gradient', label: '渐变' },
@@ -53,13 +55,14 @@ function Thumb({ cfg, url, on, title, onClick, label }: { cfg: EditorBg; url?: s
  * 编辑器背景选择器。选了立刻生效、立刻存（和强调色一个手感）；
  * 状态在 core/editorBg.ts，这里只管摆。
  */
-export default function BackgroundPicker() {
-  const cfg = useEditorBg()
-  const url = useBgImageUrl(cfg.kind === 'image', cfg.image.ver)
+export default function BackgroundPicker({ slot = 'editor' }: { slot?: BgSlot }) {
+  const reader = slot === 'reader'
+  const cfg = useEditorBg(slot)
+  const url = useBgImageUrl(cfg.kind === 'image', cfg.image.ver, slot)
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
 
-  const set = (patch: Partial<EditorBg>) => saveBg({ ...cfg, ...patch })
+  const set = (patch: Partial<EditorBg>) => saveBg({ ...cfg, ...patch }, slot)
   const kindOf = (kind: BgKind): EditorBg => ({ ...cfg, kind })
 
   const upload = async (file: File | undefined) => {
@@ -67,8 +70,8 @@ export default function BackgroundPicker() {
     setBusy(true)
     try {
       const { blob, lum } = await prepareImage(file)
-      await putBgImage(blob)
-      saveBg({ ...cfg, kind: 'image', image: { ...cfg.image, lum, ver: cfg.image.ver + 1 } })
+      await putBgImage(blob, slot)
+      saveBg({ ...cfg, kind: 'image', image: { ...cfg.image, lum, ver: cfg.image.ver + 1 } }, slot)
     } catch (err) {
       toast.error('背景图设置失败', String(err instanceof Error ? err.message : err).slice(0, 120))
     } finally {
@@ -79,11 +82,11 @@ export default function BackgroundPicker() {
 
   const removeImage = async () => {
     try {
-      await delBgImage()
+      await delBgImage(slot)
     } catch {
       /* 删不掉也不影响切回去 */
     }
-    saveBg({ ...cfg, kind: 'none', image: { ...DEFAULT_BG.image } })
+    saveBg({ ...cfg, kind: 'none', image: { ...DEFAULT_BG.image } }, slot)
   }
 
   const grad = cfg.grad
@@ -92,12 +95,12 @@ export default function BackgroundPicker() {
   return (
     <div className="bgp">
       <div className="bgp-head">
-        <span>编辑器背景</span>
+        <span>{reader ? '阅读器背景' : '编辑器背景'}</span>
         <span className="bgp-cur">{KINDS.find((k) => k.id === cfg.kind)?.label}</span>
       </div>
 
       <div className="bgp-kinds" role="radiogroup" aria-label="背景类型">
-        {KINDS.map((k) => (
+        {KINDS.filter((k) => reader || k.id !== 'follow').map((k) => (
           <button
             key={k.id}
             type="button"
@@ -284,13 +287,17 @@ export default function BackgroundPicker() {
 
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void upload(e.target.files?.[0])} />
 
-      {cfg.kind !== 'none' && (
+      {cfg.kind === 'follow' && <p className="bgp-hint">阅读时用和编辑器一样的背景，在「设置 → 外观」里改。</p>}
+
+      {cfg.kind !== 'none' && cfg.kind !== 'follow' && (
         <div className="bgp-body common">
-          <label className="bgp-row">
-            <span>正文衬底</span>
-            <input type="range" min={0} max={90} value={cfg.panel} onChange={(e) => set({ panel: Number(e.target.value) })} />
-            <em>{cfg.panel ? `${cfg.panel}%` : '关'}</em>
-          </label>
+          {!reader && (
+            <label className="bgp-row">
+              <span>正文衬底</span>
+              <input type="range" min={0} max={90} value={cfg.panel} onChange={(e) => set({ panel: Number(e.target.value) })} />
+              <em>{cfg.panel ? `${cfg.panel}%` : '关'}</em>
+            </label>
+          )}
           <label className="bgp-row">
             <span>文字颜色</span>
             <select value={cfg.text} onChange={(e) => set({ text: e.target.value as EditorBg['text'] })}>

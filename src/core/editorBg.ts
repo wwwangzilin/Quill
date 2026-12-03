@@ -6,7 +6,9 @@
  * 渲染在 ui/EditorBackdrop.tsx，设置界面在 ui/BackgroundPicker.tsx。
  */
 
-export type BgKind = 'none' | 'solid' | 'paper' | 'gradient' | 'flow' | 'image'
+export type BgKind = 'none' | 'solid' | 'paper' | 'gradient' | 'flow' | 'image' | /** 仅阅读器：直接用编辑器的背景 */ 'follow'
+/** 背景用在哪：编辑器，还是阅读器（两份配置、两张图，互不影响） */
+export type BgSlot = 'editor' | 'reader'
 export type Tone = 'light' | 'dark'
 export type ImageFit = 'cover' | 'tile' | 'contain'
 export type FlowStyle = 'drift' | 'aurora'
@@ -35,8 +37,8 @@ export const DEFAULT_BG: EditorBg = {
   text: 'auto',
 }
 
-const KEY = 'quill-editor-bg'
-const EVENT = 'quill-editor-bg-change'
+const KEY: Record<BgSlot, string> = { editor: 'quill-editor-bg', reader: 'quill-reader-bg' }
+const EVENT: Record<BgSlot, string> = { editor: 'quill-editor-bg-change', reader: 'quill-reader-bg-change' }
 
 /* ----------------------------- 颜色小工具 ----------------------------- */
 
@@ -164,6 +166,8 @@ export function bgTone(cfg: EditorBg): Tone | null {
     case 'flow':
       t = toneOfLum(mean(flowPalette(cfg.flow.palette).colors.map(luminance)))
       break
+    case 'follow':
+      return null // 调用方先用 resolveBg 换成编辑器的配置再算
     case 'image':
       // 压暗之后的亮度才是实际看到的
       t = toneOfLum(cfg.image.lum * (1 - cfg.image.dim))
@@ -183,10 +187,10 @@ const clamp = (v: unknown, lo: number, hi: number, fb: number) => {
 }
 
 /** 把任何东西洗成合法配置：存档被改坏、版本旧了都不该让界面崩 */
-export function cleanBg(raw: unknown): EditorBg {
+export function cleanBg(raw: unknown, slot: BgSlot = 'editor'): EditorBg {
   const d = DEFAULT_BG
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>
-  const kinds: BgKind[] = ['none', 'solid', 'paper', 'gradient', 'flow', 'image']
+  const kinds: BgKind[] = ['none', 'solid', 'paper', 'gradient', 'flow', 'image', ...(slot === 'reader' ? (['follow'] as BgKind[]) : [])]
   const g = (o.grad && typeof o.grad === 'object' ? o.grad : {}) as Record<string, any>
   const f = (o.flow && typeof o.flow === 'object' ? o.flow : {}) as Record<string, any>
   const im = (o.image && typeof o.image === 'object' ? o.image : {}) as Record<string, any>
@@ -218,36 +222,44 @@ export function cleanBg(raw: unknown): EditorBg {
   }
 }
 
-export function loadBg(): EditorBg {
+export function loadBg(slot: BgSlot = 'editor'): EditorBg {
   try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? cleanBg(JSON.parse(raw)) : { ...DEFAULT_BG }
+    const raw = localStorage.getItem(KEY[slot])
+    return raw ? cleanBg(JSON.parse(raw), slot) : { ...DEFAULT_BG }
   } catch {
     return { ...DEFAULT_BG }
   }
 }
 
-export function saveBg(cfg: EditorBg): void {
+export function saveBg(cfg: EditorBg, slot: BgSlot = 'editor'): void {
   try {
-    if (cfg.kind === 'none' && cfg.panel === 0) localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, JSON.stringify(cfg))
+    if (cfg.kind === 'none' && cfg.panel === 0) localStorage.removeItem(KEY[slot])
+    else localStorage.setItem(KEY[slot], JSON.stringify(cfg))
   } catch {
     /* 存不了就只在本次生效 */
   }
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: cfg }))
+  window.dispatchEvent(new CustomEvent(EVENT[slot], { detail: cfg }))
 }
 
-export function subscribeBg(cb: (cfg: EditorBg) => void): () => void {
+export function subscribeBg(cb: (cfg: EditorBg) => void, slot: BgSlot = 'editor'): () => void {
   const on = (e: Event) => cb((e as CustomEvent<EditorBg>).detail)
-  window.addEventListener(EVENT, on)
-  return () => window.removeEventListener(EVENT, on)
+  window.addEventListener(EVENT[slot], on)
+  return () => window.removeEventListener(EVENT[slot], on)
+}
+
+/**
+ * 阅读器实际该画哪份：选「同编辑器」就用编辑器那份（连图片也是编辑器的），
+ * 返回的 slot 告诉调用方图片去哪个槽里读。
+ */
+export function resolveBg(reader: EditorBg, editor: EditorBg): { cfg: EditorBg; slot: BgSlot } {
+  return reader.kind === 'follow' ? { cfg: editor, slot: 'editor' } : { cfg: reader, slot: 'reader' }
 }
 
 /* ------------------------------ 图片存取 ------------------------------ */
 
 const DB = 'quill-editor-bg'
 const STORE = 'kv'
-const IMG = 'image'
+const IMG: Record<BgSlot, string> = { editor: 'image', reader: 'reader-image' }
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -271,9 +283,9 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
   }
 }
 
-export const putBgImage = (b: Blob) => tx('readwrite', (s) => s.put(b, IMG)).then(() => undefined)
-export const getBgImage = () => tx<Blob | undefined>('readonly', (s) => s.get(IMG))
-export const delBgImage = () => tx('readwrite', (s) => s.delete(IMG)).then(() => undefined)
+export const putBgImage = (b: Blob, slot: BgSlot = 'editor') => tx('readwrite', (s) => s.put(b, IMG[slot])).then(() => undefined)
+export const getBgImage = (slot: BgSlot = 'editor') => tx<Blob | undefined>('readonly', (s) => s.get(IMG[slot]))
+export const delBgImage = (slot: BgSlot = 'editor') => tx('readwrite', (s) => s.delete(IMG[slot])).then(() => undefined)
 
 /** 最长边压到这么多像素：2K 屏够用，也不会把 IndexedDB 塞满 */
 const MAX_SIDE = 2560

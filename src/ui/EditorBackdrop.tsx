@@ -4,22 +4,33 @@ import {
   bgTone,
   flowPalette,
   getBgImage,
+  resolveBg,
   gradientCss,
   loadBg,
   subscribeBg,
+  type BgSlot,
   type EditorBg,
 } from '../core/editorBg'
 import { isDarkTheme, type Theme } from '../core/theme'
 
 /** 配置：谁改了（设置面板 / 别的窗口里的同一份）都能即时跟上 */
-export function useEditorBg(): EditorBg {
-  const [cfg, setCfg] = useState<EditorBg>(() => loadBg())
-  useEffect(() => subscribeBg(setCfg), [])
+export function useEditorBg(slot: BgSlot = 'editor'): EditorBg {
+  const [cfg, setCfg] = useState<EditorBg>(() => loadBg(slot))
+  useEffect(() => subscribeBg(setCfg, slot), [slot])
   return cfg
 }
 
+/** 阅读器真正要画的背景（已经把「同编辑器」换成编辑器那份）+ 它的图片 URL */
+export function useReaderBg(): { cfg: EditorBg; url: string | null; active: boolean } {
+  const reader = useEditorBg('reader')
+  const editor = useEditorBg('editor')
+  const { cfg, slot } = resolveBg(reader, editor)
+  const url = useBgImageUrl(cfg.kind === 'image', cfg.image.ver, slot)
+  return { cfg, url, active: cfg.kind !== 'none' }
+}
+
 /** 把存在 IndexedDB 里的图片读出来变成可用的 URL；换图（ver 变）才重读 */
-export function useBgImageUrl(enabled: boolean, ver: number): string | null {
+export function useBgImageUrl(enabled: boolean, ver: number, slot: BgSlot = 'editor'): string | null {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     if (!enabled) {
@@ -28,7 +39,7 @@ export function useBgImageUrl(enabled: boolean, ver: number): string | null {
     }
     let alive = true
     let made: string | null = null
-    void getBgImage()
+    void getBgImage(slot)
       .then((blob) => {
         if (!alive || !blob) return
         made = URL.createObjectURL(blob)
@@ -39,7 +50,7 @@ export function useBgImageUrl(enabled: boolean, ver: number): string | null {
       alive = false
       if (made) URL.revokeObjectURL(made)
     }
-  }, [enabled, ver])
+  }, [enabled, ver, slot])
   return url
 }
 

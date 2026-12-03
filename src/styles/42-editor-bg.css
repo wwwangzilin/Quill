@@ -294,3 +294,39 @@ html[data-ebg-panel] .editor-inner {
   color: var(--text-3);
   line-height: 1.5;
 }
+
+/* ==========================================================================
+   阅读器背景（slot=reader）。.reader 自己是层叠上下文（z-index:30），
+   .ebg 的 z-index:-1 落在它里面、它自己的底色之上；有背景时把它的底去掉，
+   目录栏换成半透明，字色按背景明暗盖过各配色主题的变量。
+   ========================================================================== */
+html .reader[data-rbg][data-rbg-text][data-rtheme],
+html.perf-no-texture .reader[data-rbg][data-rbg-text][data-rtheme] {
+  background: transparent;
+}
+.reader[data-rbg][data-rbg-text='dark'] {
+  --text: #1a2230;
+  --text-2: #425061;
+  --text-3: #66758a;
+  --border: rgba(40, 60, 90, 0.16);
+  --surface-solid: rgba(255, 255, 255, 0.55);
+  color-scheme: light;
+}
+.reader[data-rbg][data-rbg-text='light'] {
+  --text: #e8edf3;
+  --text-2: #b0bcc9;
+  --text-3: #8696a8;
+  --border: rgba(170, 200, 235, 0.18);
+  --surface-solid: rgba(16, 21, 28, 0.55);
+  color-scheme: dark;
+}
+.reader[data-rbg] .reader-toc {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.rstyle-bg {
+  display: block;
+}
+.rstyle-bg .bgp {
+  width: 100%;
+}
