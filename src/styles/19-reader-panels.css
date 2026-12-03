@@ -9,14 +9,14 @@
   z-index: 30;
   display: flex;
   background: var(--bg);
-  animation: reader-in 0.36s var(--ease-out) both;
+  animation: reader-in 0.52s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 /* 用独立的 scale / translate 属性做动效，不碰 transform ——
    正文那条 track 的位移是 inline transform，两者叠加互不打架。 */
 @keyframes reader-in {
   from {
     opacity: 0;
-    scale: 1.012;
+    scale: 1.025;
   }
   to {
     opacity: 1;
@@ -1028,4 +1028,49 @@
   padding: 0 9px;
   align-items: center;
   box-sizing: border-box;
+}
+
+/* ---------- 进入阅读的入场编排 ----------
+   整层先淡入并从略大处落定（上面的 reader-in），然后各部分错开一点点依次浮上来：
+   顶栏从上、页脚从下、正文自下往上最后到，目录栏的滑入原本就有。
+   只用 opacity + translate（合成层属性，不触发排版）；translate 是独立属性，
+   和正文 track 翻页用的 inline transform 互不打架。fill 用 backwards：
+   动画一结束就还给各自原本的样式（沉浸模式要自己控 opacity）。
+   .entered 之后不再生效，翻页 / 换章时重挂的元素不会重播。 */
+.reader:not(.entered):not(.leaving) .reader-bar {
+  animation: reader-drop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s backwards;
+}
+.reader:not(.entered):not(.leaving) .reader-foot {
+  animation: reader-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.16s backwards;
+}
+.reader:not(.entered):not(.leaving) .reader-track {
+  animation: reader-text 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s backwards;
+}
+@keyframes reader-drop {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+@keyframes reader-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes reader-text {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader {
+    animation-duration: 0.2s;
+  }
+  .reader:not(.entered) .reader-bar,
+  .reader:not(.entered) .reader-foot,
+  .reader:not(.entered) .reader-track {
+    animation: none;
+  }
 }

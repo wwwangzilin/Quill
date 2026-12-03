@@ -275,6 +275,12 @@ export default function ReaderView({
   const [step, setStep] = useState(0)
   const [tocOpen, setTocOpen] = useState(true)
   const [leaving, setLeaving] = useState(false)
+  /** 入场动画只在刚打开的头 0.8 秒生效：之后翻页 / 换章重挂的元素不该再播一遍 */
+  const [entered, setEntered] = useState(false)
+  useEffect(() => {
+    const t = window.setTimeout(() => setEntered(true), 800)
+    return () => window.clearTimeout(t)
+  }, [])
   const viewRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const leaveRef = useRef(false)
@@ -1175,7 +1181,7 @@ export default function ReaderView({
 
   return (
     <div
-      className={'reader' + (leaving ? ' leaving' : '') + (immersive ? ' immersive' : '')}
+      className={'reader' + (leaving ? ' leaving' : '') + (entered ? ' entered' : '') + (immersive ? ' immersive' : '')}
       data-rtheme={shownTheme}
       data-rbg={rbg.active ? '' : undefined}
       data-rbg-text={rbgText}
