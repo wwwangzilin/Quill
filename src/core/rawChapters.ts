@@ -9,9 +9,11 @@
 
 export interface RawChapter {
   title: string
-  /** 在原文里的字符区间，[from, to) */
+  /** 在原文里的字符区间，[from, to)。Markdown 标题章的 from 在**标题行之后** */
   from: number
   to: number
+  /** 标题行自己的起点；「第X章」这类标题就在正文里，等于 from。旧数据没有这个字段 */
+  headFrom?: number
 }
 
 /** 「第一章」「第 12 节」—— 只认开头 */
@@ -94,9 +96,9 @@ function headOf(line: string): string | null {
  */
 export function splitRawChapters(md: string, fallbackTitle: string): RawChapter[] {
   /** 标题章：at 是**标题之后**那一行的起点（标题本身当章名，不进正文） */
-  const heads: { level: number; title: string; at: number }[] = []
+  const heads: { level: number; title: string; at: number; head: number }[] = []
   /** 老规则认出来的章（「第X章」「1.标题」…），只在没有 Markdown 标题时用 */
-  const marks: { title: string; at: number }[] = []
+  const marks: { title: string; at: number; head: number }[] = []
   const len = md.length
   let start = 0
 
@@ -107,10 +109,10 @@ export function splitRawChapters(md: string, fallbackTitle: string): RawChapter[
       const line = md.slice(start, end)
       const level = headingLevel(line)
       if (level) {
-        heads.push({ level, title: headingTitle(line), at: end < len ? end + 1 : end })
+        heads.push({ level, title: headingTitle(line), at: end < len ? end + 1 : end, head: start })
       } else {
         const title = headOf(line)
-        if (title) marks.push({ title, at: start })
+        if (title) marks.push({ title, at: start, head: start })
       }
     }
     if (end >= len) break
@@ -134,7 +136,7 @@ export function splitRawChapters(md: string, fallbackTitle: string): RawChapter[
 
   const picked =
     useLevel > 0
-      ? heads.filter((h) => h.level === useLevel).map((h) => ({ title: h.title, at: h.at }))
+      ? heads.filter((h) => h.level === useLevel).map((h) => ({ title: h.title, at: h.at, head: h.head }))
       : marks
 
   if (!picked.length) {
@@ -144,6 +146,8 @@ export function splitRawChapters(md: string, fallbackTitle: string): RawChapter[
   return picked.map((mk, i) => ({
     title: mk.title || `片段 ${i + 1}`,
     from: mk.at,
-    to: i + 1 < picked.length ? picked[i + 1].at : md.length,
+    // 到下一章标题行的起点为止，下一章的标题不进上一章
+    to: i + 1 < picked.length ? picked[i + 1].head : md.length,
+    headFrom: mk.head,
   }))
 }

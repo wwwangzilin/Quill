@@ -248,8 +248,13 @@ cases.push(
     ],
     ['标题分章：编号列表不算章节', !chs.some((c) => c.title.startsWith('1.'))],
     [
-      '标题分章：章节区间首尾相接',
-      chs[0]?.to === chs[1]?.from && chs[1]?.to === md.length,
+      '标题分章：上一章到下一章标题行起点为止，末章到文末',
+      chs[0]?.to === chs[1]?.headFrom && chs[1]?.headFrom < chs[1]?.from && chs[1]?.to === md.length,
+    ],
+    [
+      '标题分章：下一章的标题不落进上一章',
+      !md.slice(chs[0].from, chs[0].to).includes('## 二、列表') &&
+        md.slice(chs[1].headFrom, chs[1].from).startsWith('## 二、列表'),
     ],
   )
 }

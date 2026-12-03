@@ -15,8 +15,14 @@ use super::util::{commit, fnv1a32, safe_name, SAVE_LOCK};
 #[serde(rename_all = "camelCase")]
 pub struct ChapterMark {
     pub title: String,
+    /// 正文起点。Markdown 标题章里，这是**标题行之后**（标题已在章头显示）
     pub from: u64,
+    /// 本章结束位置 = 下一章**标题行的起点**（不含下一章的标题）
     pub to: u64,
+    /// 标题行本身的起点。非 Markdown 标题章（「第X章」等）标题就在正文里，等于 `from`。
+    /// 长文本编辑要把标题和正文当成一整章来改，用它当切片起点。
+    #[serde(default)]
+    pub head_from: u64,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -216,6 +222,7 @@ pub fn outline(dir: &Path, file: &str) -> Result<DocOutline, String> {
                                 title,
                                 from: at + n as u64,
                                 to: 0,
+                                head_from: at,
                             },
                         ));
                     }
@@ -224,6 +231,7 @@ pub fn outline(dir: &Path, file: &str) -> Result<DocOutline, String> {
                         title,
                         from: at,
                         to: 0,
+                        head_from: at,
                     });
                 }
             }
@@ -252,7 +260,7 @@ pub fn outline(dir: &Path, file: &str) -> Result<DocOutline, String> {
 
     for i in 0..marks.len() {
         marks[i].to = if i + 1 < marks.len() {
-            marks[i + 1].from
+            marks[i + 1].head_from
         } else {
             at
         };
@@ -295,6 +303,7 @@ fn chunk_marks(dir: &Path, name: &str) -> Result<Vec<ChapterMark>, String> {
                 title: String::new(),
                 from: block_at,
                 to: at,
+                head_from: block_at,
             });
             block_at = at;
         }
@@ -304,6 +313,7 @@ fn chunk_marks(dir: &Path, name: &str) -> Result<Vec<ChapterMark>, String> {
             title: String::new(),
             from: block_at,
             to: at,
+            head_from: block_at,
         });
     }
     Ok(marks)
@@ -592,9 +602,13 @@ mod heading_tests {
         assert!(!first.contains("## 一、"), "标题行不该跟着正文进来：{first:?}");
         assert!(first.contains("风从屏幕边缘吹来"));
 
-        // 区间首尾相接、末章到文末
-        assert_eq!(o.marks[0].to, o.marks[1].from);
+        // 本章到下一章「标题行的起点」为止：下一章的标题不能跑进上一章的末尾
+        assert_eq!(o.marks[0].to, o.marks[1].head_from);
+        assert!(o.marks[1].head_from < o.marks[1].from, "标题行在正文之前");
+        assert!(!first.contains("## 二、"), "下一章的标题不该落进上一章：{first:?}");
         assert_eq!(o.marks[1].to, o.bytes);
+        // 标题 + 正文合起来是完整一章，首尾相接
+        assert_eq!(o.marks[0].to, o.marks[1].head_from);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

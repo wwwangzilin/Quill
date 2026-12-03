@@ -59,6 +59,8 @@ export interface EditorPaneProps {
   /** 可选的章节提示与导航，嵌入普通文档元信息行 */
   chapterLabel?: string
   chapterControls?: ReactNode
+  /** 记不记「上次读到哪儿」。长文本自己按章记，关掉这里的 */
+  rememberPos?: boolean
 }
 
 interface Stats {
@@ -198,6 +200,7 @@ export default function EditorPane({
   titleEditable = true,
   chapterLabel,
   chapterControls,
+  rememberPos = true,
 }: EditorPaneProps) {
   const [stats, setStats] = useState<Stats>(() => countStats(doc.content))
   /**
@@ -555,7 +558,7 @@ export default function EditorPane({
   const savePosNow = useCallback(() => {
     const el = scrollRef.current
     const id = docIdRef.current
-    if (!el || !id) return
+    if (!rememberPos || !el || !id) return
     const max = el.scrollHeight - el.clientHeight
     writePos(id, {
       scroll: Math.max(0, Math.round(el.scrollTop)),
@@ -608,6 +611,7 @@ export default function EditorPane({
    * 与其教人按键，不如直接给两个按钮。
    */
   const offerRestore = useCallback(() => {
+    if (!rememberPos) return
     const p = readPos(docIdRef.current)
     if (!p) return
     // 本来就停在开头附近就别问了

@@ -1007,6 +1007,8 @@ export default function App() {
               onClose={() => setSettingsOpen(false)}
             />
           ) : !ready ? null : !doc ? (
+            // 长文本 / 超大文档在上面那层里：这里不能再露出欢迎页，不然透明背景会透出来
+            longform || heavyOutline ? null : (
             <div className="welcome">
               <div className="welcome-mark">
                 <BrandMark size={76} />
@@ -1019,6 +1021,7 @@ export default function App() {
                 ＋ 新建文档
               </button>
             </div>
+            )
           ) : (
             <>
               {/* 编辑器一直挂着，切到导图只是把它藏起来。

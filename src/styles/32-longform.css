@@ -9,8 +9,8 @@
   z-index: 30;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  /* 建层叠上下文：下面 ::before 的负 z-index 才停在这一层里 */
+  /* 透明：底就是主界面自己的底（环境光 / 玻璃主题的网格），两个模式天然一样 */
+  background: transparent;
   isolation: isolate;
   /* 不做入场动画：进长文本要和普通文档一样「直接就在那」 */
 }
@@ -57,38 +57,6 @@
     justify-content: flex-end;
   }
 }
-/*
- * 普通编辑器的「底」不是纯色：body::before 画了淡网格 + 两团环境光，
- * 长文本模式盖上来之后这块纯色把网格挡掉了 —— 所以两个模式看着不像一套。
- * 这里照抄同一套背景，圆角和网格都跟主界面一致。
- */
-.lf::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 52%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0, #000 52%, transparent 100%);
-}
-:is([data-theme="glass"], [data-theme="glass-night"]) .lf::before {
-  background:
-    radial-gradient(780px 520px at 12% -10%, rgba(31, 111, 120, 0.1), transparent 66%),
-    radial-gradient(700px 480px at 92% 4%, rgba(74, 111, 165, 0.09), transparent 62%),
-    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px;
-}
-[data-theme="glass-night"] .lf::before {
-  background:
-    radial-gradient(780px 520px at 12% -10%, rgba(60, 150, 165, 0.14), transparent 66%),
-    radial-gradient(700px 480px at 92% 4%, rgba(90, 120, 190, 0.12), transparent 62%),
-    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px;
-}
-
 .lf-bar {
   display: flex;
   align-items: center;
