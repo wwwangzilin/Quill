@@ -13,6 +13,13 @@
 }
 .ebg > * {
   position: absolute;
+  /* 换背景时新图层淡入，不是「啪」一下换掉 */
+  animation: ebg-in 0.45s ease-out both;
+}
+@keyframes ebg-in {
+  from {
+    opacity: 0;
+  }
 }
 .ebg-base {
   inset: 0;

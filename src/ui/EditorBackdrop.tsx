@@ -74,7 +74,7 @@ export function BackdropLayers({ cfg, imageUrl }: { cfg: EditorBg; imageUrl: str
         <div
           className="ebg-flow"
           style={{
-            background: `linear-gradient(100deg, ${c0}, ${c1}, ${c2}, ${c3}, ${c0}) 0 0 / 50% 100% repeat-x`,
+            background: `linear-gradient(90deg, ${c0}, ${c1}, ${c2}, ${c3}, ${c0}) 0 0 / 50% 100% repeat-x`,
             ['--ebg-dur' as string]: dur,
           }}
         />
@@ -89,6 +89,13 @@ export function BackdropLayers({ cfg, imageUrl }: { cfg: EditorBg; imageUrl: str
           : { backgroundRepeat: 'no-repeat', backgroundSize: im.fit }
       return (
         <>
+          {/* 「完整」模式图片按比例缩放，会留空边；先垫一张放大虚化的同图，空边就是同色调的柔光，不是一条生硬的底 */}
+          {im.fit === 'contain' && (
+            <div
+              className="ebg-img"
+              style={{ backgroundImage: `url(${imageUrl})`, backgroundSize: 'cover', backgroundRepeat: 'no-repeat', filter: 'blur(40px)' }}
+            />
+          )}
           <div
             className="ebg-img"
             style={{
