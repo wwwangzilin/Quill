@@ -26,6 +26,7 @@ import { AI_TUNING_RANGE, resetAiTuning, useAiTuning } from '../core/aiPrefs'
 import { applyRespectMotion, readRespectMotion } from '../core/motion'
 import { THEMES, type Theme } from '../core/theme'
 import AccentPicker from './AccentPicker'
+import BackgroundPicker from './BackgroundPicker'
 import { PERF_FULL, PERF_LITE, applyPerf, isLite, usePerf } from '../core/perf'
 import { applyLiquid, applyLiquidCa, liquidSupported, useLiquid, useLiquidCa } from '../core/liquidGlass'
 import { isDesktop, type DesktopPrefs } from '../core/desktop'
@@ -380,6 +381,8 @@ export default function SettingsView({
       )}
 
       <AccentPicker theme={theme} />
+
+      <BackgroundPicker />
 
       <label className="field" style={{ marginTop: 14 }}>
         <span>正文字体</span>

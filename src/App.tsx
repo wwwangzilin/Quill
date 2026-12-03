@@ -8,6 +8,7 @@ import HistoryDrawer from './ui/HistoryDrawer'
 import DraftsDrawer from './ui/DraftsDrawer'
 import LintPanel from './ui/LintPanel'
 import AnalyzePanel from './ui/AnalyzePanel'
+import EditorBackdrop from './ui/EditorBackdrop'
 import TypesetDialog from './ui/TypesetDialog'
 import SprintDock from './ui/SprintDock'
 import { loadActive as sprintActive } from './core/sprint'
@@ -879,6 +880,7 @@ export default function App() {
         />
 
         <div className="main">
+          <EditorBackdrop theme={theme} />
           {!libraryOpen && !settingsOpen && (
             <TabBar
               tabs={orderedTabs}
