@@ -17,7 +17,7 @@ pub fn record_writing(dir: &Path, date: &str, chars: u64) -> Result<(), String> 
         .unwrap_or_default();
     *map.entry(date.to_string()).or_insert(0) += chars;
     let text = serde_json::to_string_pretty(&map).map_err(|e| e.to_string())?;
-    std::fs::write(&path, text).map_err(|e| format!("写统计失败: {e}"))
+    super::util::atomic_write(&path, text.as_bytes()).map_err(|e| format!("写统计失败: {e}"))
 }
 
 pub fn get_stats(dir: &Path) -> HashMap<String, u64> {

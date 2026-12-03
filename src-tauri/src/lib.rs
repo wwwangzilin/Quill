@@ -163,19 +163,19 @@ fn backup_reveal(app: tauri::AppHandle) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn vault_info(app: tauri::AppHandle) -> Result<VaultInfo, String> {
     let dir = prepare(&app)?;
     Ok(vault::info(&dir))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_docs(app: tauri::AppHandle) -> Result<Vec<DocEntry>, String> {
     let dir = prepare(&app)?;
     vault::list(&dir)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn read_doc(app: tauri::AppHandle, file: String) -> Result<String, String> {
     let dir = prepare(&app)?;
     vault::read(&dir, &file)
@@ -225,7 +225,7 @@ async fn write_doc_slice(
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn create_doc(app: tauri::AppHandle, title: String) -> Result<DocEntry, String> {
     let dir = prepare(&app)?;
     vault::create(&dir, &title)
@@ -275,38 +275,38 @@ async fn find_doc_by_digest(
         .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn delete_doc(app: tauri::AppHandle, file: String) -> Result<Option<String>, String> {
     let dir = prepare(&app)?;
     vault::delete(&dir, &file)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn star_doc(app: tauri::AppHandle, file: String, starred: bool) -> Result<(), String> {
     let dir = prepare(&app)?;
     vault::star(&dir, &file, starred)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_tags(app: tauri::AppHandle, file: String, tags: Vec<String>) -> Result<(), String> {
     let dir = prepare(&app)?;
     vault::set_tags(&dir, &file, tags)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn all_tags(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     let dir = prepare(&app)?;
     Ok(vault::all_tags(&dir))
 }
 
 /// 批注存在 .quill-meta.json 里（不进 .md 正文），但一样跟着 git 走
-#[tauri::command]
+#[tauri::command(async)]
 fn doc_comments(app: tauri::AppHandle, file: String) -> Result<Vec<vault::Comment>, String> {
     let dir = prepare(&app)?;
     Ok(vault::comments_of(&dir, &file))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_doc_comments(
     app: tauri::AppHandle,
     file: String,
@@ -317,13 +317,13 @@ fn set_doc_comments(
 }
 
 /// 平行稿：同一篇文档的另一个写法，存在 .quill-meta.json 里，跟着 git 走
-#[tauri::command]
+#[tauri::command(async)]
 fn doc_drafts(app: tauri::AppHandle, file: String) -> Result<Vec<vault::Draft>, String> {
     let dir = prepare(&app)?;
     Ok(vault::drafts_of(&dir, &file))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_doc_drafts(
     app: tauri::AppHandle,
     file: String,
@@ -334,55 +334,55 @@ fn set_doc_drafts(
 }
 
 /// 设定卡：人物 / 地点 / 物品，整个文档库共用，存在 .quill-meta.json 里
-#[tauri::command]
+#[tauri::command(async)]
 fn vault_cards(app: tauri::AppHandle) -> Result<Vec<vault::Card>, String> {
     let dir = prepare(&app)?;
     Ok(vault::cards_of(&dir))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_vault_cards(app: tauri::AppHandle, cards: Vec<vault::Card>) -> Result<(), String> {
     let dir = prepare(&app)?;
     vault::set_cards(&dir, cards)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_trash(app: tauri::AppHandle) -> Result<Vec<TrashEntry>, String> {
     let dir = prepare(&app)?;
     vault::list_trash(&dir)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn restore_trash(app: tauri::AppHandle, name: String) -> Result<String, String> {
     let dir = prepare(&app)?;
     vault::restore_trash(&dir, &name)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn purge_trash(app: tauri::AppHandle, name: String) -> Result<Option<String>, String> {
     let dir = prepare(&app)?;
     vault::purge_trash(&dir, &name)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn empty_trash(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let dir = prepare(&app)?;
     vault::empty_trash(&dir)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn record_writing(app: tauri::AppHandle, date: String, chars: u64) -> Result<(), String> {
     let dir = prepare(&app)?;
     vault::record_writing(&dir, &date, chars)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn writing_stats(app: tauri::AppHandle) -> Result<HashMap<String, u64>, String> {
     let dir = prepare(&app)?;
     Ok(vault::get_stats(&dir))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn git_history(app: tauri::AppHandle, limit: Option<usize>) -> Result<Vec<git::CommitInfo>, String> {
     let dir = prepare(&app)?;
     git::log(&dir, limit.unwrap_or(80))
@@ -418,13 +418,13 @@ async fn git_files_at(
     .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn git_file_at(app: tauri::AppHandle, hash: String, file: String) -> Result<String, String> {
     let dir = prepare(&app)?;
     git::show_at(&dir, &hash, &file)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn git_restore(app: tauri::AppHandle, hash: String, file: String) -> Result<Option<String>, String> {
     let dir = prepare(&app)?;
     git::restore(&dir, &hash, &file)
@@ -438,7 +438,7 @@ struct RemoteInfo {
     ssl_ca: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn git_remote_info(app: tauri::AppHandle) -> Result<RemoteInfo, String> {
     let dir = prepare(&app)?;
     Ok(RemoteInfo {
@@ -450,7 +450,7 @@ fn git_remote_info(app: tauri::AppHandle) -> Result<RemoteInfo, String> {
 }
 
 /// 保存远程备份设置：地址、可选的自签 CA（代理环境）、可选的 token
-#[tauri::command]
+#[tauri::command(async)]
 fn save_git_settings(
     app: tauri::AppHandle,
     url: String,
@@ -478,7 +478,7 @@ fn save_git_settings(
 }
 
 /// 手动备份：先提交当前改动，再推上去
-#[tauri::command]
+#[tauri::command(async)]
 fn git_push_now(app: tauri::AppHandle) -> Result<String, String> {
     let dir = prepare(&app)?;
     let _ = git::commit_all(&dir, "备份快照");
@@ -486,14 +486,14 @@ fn git_push_now(app: tauri::AppHandle) -> Result<String, String> {
 }
 
 /// 把选中的图片/视频写进仓库的 assets/ 目录，返回可写进 Markdown 的相对路径
-#[tauri::command]
+#[tauri::command(async)]
 fn save_asset(app: tauri::AppHandle, name: String, data: String) -> Result<String, String> {
     let dir = prepare(&app)?;
     vault::save_asset(&dir, &name, &data)
 }
 
 /// 同一个目标，但走文件路径：拖拽进来的图片/视频用这条，省掉 base64 那一趟
-#[tauri::command]
+#[tauri::command(async)]
 fn import_asset_file(app: tauri::AppHandle, path: String) -> Result<String, String> {
     let dir = prepare(&app)?;
     vault::import_asset(&dir, std::path::Path::new(&path))
@@ -509,7 +509,7 @@ struct ImportItem {
 
 /// 批量导入一批 Markdown。前端用 input[webkitdirectory] 把整个文件夹读出来，
 /// 这里一次性落盘 + 只提交一次，避免几十篇文档触发几十次 commit。
-#[tauri::command]
+#[tauri::command(async)]
 fn import_docs(app: tauri::AppHandle, items: Vec<ImportItem>) -> Result<usize, String> {
     let dir = prepare(&app)?;
     let pairs = items
@@ -698,7 +698,7 @@ async fn ai_context(
 ///
 /// 给「拖 .txt 进来」用：文件里可能是 GBK，得先认编码才知道怎么解 ——
 /// 那是前端 TextDecoder 的强项（原生带 gbk / big5），这里只负责把字节端过去。
-#[tauri::command]
+#[tauri::command(async)]
 fn read_file_b64(path: String) -> Result<String, String> {
     let bytes = std::fs::read(&path).map_err(|e| format!("读取失败: {e}"))?;
     Ok(vault::encode_base64(&bytes))

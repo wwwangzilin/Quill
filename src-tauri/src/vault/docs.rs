@@ -5,6 +5,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use super::util::{
+    atomic_write,
     commit, count_chars, fnv1a32, ms, now_secs, safe_name, title_to_file, unique_file, SAVE_LOCK,
 };
 use super::meta::{read_meta, write_meta};
@@ -186,7 +187,7 @@ pub fn save(
         }
     }
 
-    std::fs::write(&old_path, content).map_err(|e| SaveError::io(format!("写入失败: {e}")))?;
+    atomic_write(&old_path, content.as_bytes()).map_err(|e| SaveError::io(format!("写入失败: {e}")))?;
 
     let mut current = name.clone();
     let wanted = title_to_file(title);

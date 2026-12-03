@@ -100,11 +100,8 @@ pub fn read_meta(dir: &Path) -> VaultMeta {
 pub(super) fn write_meta(dir: &Path, meta: &VaultMeta) -> Result<(), String> {
     let text = serde_json::to_string_pretty(meta).map_err(|e| e.to_string())?;
     let path = dir.join(META_FILE);
-    // 先写临时文件再改名：`fs::write` 是「截断 + 写」，写到一半被打断就只剩半个 JSON。
-    // 临时文件留在同一目录（同盘才能 rename），写完之后立刻改走，窗口极短。
-    let tmp = dir.join(".quill-meta.json.tmp");
-    std::fs::write(&tmp, text).map_err(|e| format!("写元数据失败: {e}"))?;
-    std::fs::rename(&tmp, &path).map_err(|e| format!("落盘元数据失败: {e}"))
+    // 原子写（临时文件 + fsync + rename），细节见 util::atomic_write。
+    super::util::atomic_write(&path, text.as_bytes()).map_err(|e| format!("写元数据失败: {e}"))
 }
 
 /*

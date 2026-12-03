@@ -77,9 +77,19 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
       return
     }
     setLive(editor.getJSON())
-    const onUpdate = () => setLive(editor.getJSON())
+    // 每次按键都 getJSON + 重算大纲 + 重排布局，长文会明显拖慢打字：
+    // 防抖合并连续输入；输入法组词中先不算，组词结束 ProseMirror 会再触发一次 update。
+    let timer: number | undefined
+    const onUpdate = () => {
+      if (editor.view.composing) return
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (!editor.isDestroyed) setLive(editor.getJSON())
+      }, 200)
+    }
     editor.on('update', onUpdate)
     return () => {
+      window.clearTimeout(timer)
       editor.off('update', onUpdate)
     }
   }, [editor, content])

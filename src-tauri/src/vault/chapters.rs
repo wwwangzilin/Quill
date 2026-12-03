@@ -381,7 +381,7 @@ pub fn write_slice(
     out.extend_from_slice(&raw[..from as usize]);
     out.extend_from_slice(text.as_bytes());
     out.extend_from_slice(&raw[to as usize..]);
-    std::fs::write(&path, &out).map_err(|e| format!("写入失败: {e}"))?;
+    super::util::atomic_write(&path, &out).map_err(|e| format!("写入失败: {e}"))?;
     let _ = commit(
         dir,
         &format!("合并《{}》的一章", name.trim_end_matches(".md")),

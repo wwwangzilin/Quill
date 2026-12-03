@@ -249,6 +249,9 @@ export default function EditorPane({
   const slashRef = useRef<SlashState | null>(null)
   /** onUpdate 是在 useEditor 里一次性闭包捕获的，用 ref 拿到最新的触发器 */
   const aiScheduleRef = useRef<() => void>(() => {})
+  /** 字数统计的防抖计时器 */
+  const statsTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(statsTimerRef.current), [])
 
   useEffect(() => {
     slashRef.current = slash
@@ -300,7 +303,9 @@ export default function EditorPane({
       // 再触发一次 update，那时再报上去，内容一个字都不会丢。
       if (editor.view.composing) return
 
-      setStats(countStats(json))
+      // 字数统计要遍历整篇，连续输入时合并成一次（停手 300ms 后再算）
+      window.clearTimeout(statsTimerRef.current)
+      statsTimerRef.current = window.setTimeout(() => setStats(countStats(json)), 300)
       onChange(json)
 
       // `[[` 唤起文档补全
@@ -696,6 +701,7 @@ export default function EditorPane({
           plugins: editor.state.plugins,
         }),
       )
+      window.clearTimeout(statsTimerRef.current)
       setStats(countStats(doc.content))
       if (scrollRef.current) scrollRef.current.scrollTop = 0
       editor.commands.focus('start')
