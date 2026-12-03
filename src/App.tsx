@@ -813,6 +813,8 @@ export default function App() {
         (barsPinned ? ' bars-pinned' : '')
       }
     >
+      {/* 整个窗口的背景：侧栏 / 顶栏 / 底栏本来就是半透明 + 模糊，垫在它们下面才没有色差 */}
+      <EditorBackdrop theme={theme} />
       <ToastHost />
       {zen && <div className="zen-hint">F11 退出禅模式</div>}
       {reading && (
@@ -902,7 +904,6 @@ export default function App() {
         />
 
         <div className="main">
-          <EditorBackdrop theme={theme} />
           {!libraryOpen && !settingsOpen && (
             <TabBar
               tabs={orderedTabs}

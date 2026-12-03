@@ -58,11 +58,11 @@
  * opacity 是**整棵子树**的效果，子元素没法「取消」祖先的透明度，
  * 所以这里只压暗阅读层之外、又确实在背景里的东西。
  */
-.app > *:not(.reader):not(.titlebar):not(.statusbar):not(.sidebar):not(.titlebar-hot):not(.toasts) {
+.app > *:not(.reader):not(.titlebar):not(.statusbar):not(.sidebar):not(.titlebar-hot):not(.toasts):not(.ebg) {
   transition: opacity 0.34s var(--ease-out), scale 0.34s var(--ease-out);
 }
 .app.reader-on
-  > *:not(.reader):not(.titlebar):not(.statusbar):not(.sidebar):not(.titlebar-hot):not(.toasts):not(.body) {
+  > *:not(.reader):not(.titlebar):not(.statusbar):not(.sidebar):not(.titlebar-hot):not(.toasts):not(.body):not(.ebg) {
   opacity: 0.26;
   scale: 0.986;
 }
@@ -72,7 +72,7 @@
   transition: opacity 0.34s var(--ease-out);
 }
 /* 退出时底下要先回来 —— 不然两层同时在淡，会糊成一团 */
-.app:has(.reader.leaving) > *:not(.reader) {
+.app:has(.reader.leaving) > *:not(.reader):not(.ebg) {
   opacity: 1;
   scale: 1;
 }

@@ -1,7 +1,8 @@
 /* ==========================================================================
    编辑器背景（core/editorBg.ts + ui/EditorBackdrop.tsx）
-   .ebg 垫在 .main 最底下（z-index:-1，落在 .app 的层叠上下文里），
-   正文 / 标签栏 / 长文本层的底都是透明的，所以换背景时它们一起变。
+   .ebg 是 .app 的第一个子元素，铺满整个窗口（z-index:-1，落在 .app 的层叠上下文里）；
+   侧栏 / 顶栏 / 底栏 / 正文 / 标签栏 / 长文本层的底都是半透明或透明的，所以换背景时一起变，
+   中间没有色差。
    ========================================================================== */
 .ebg {
   position: absolute;
@@ -95,18 +96,45 @@ html.perf-no-motion .ebg * {
   animation: none !important;
 }
 
-/* ---- 背景和主题明暗不一致时，.main 里的字色按背景来 ---- */
-html[data-ebg-text="dark"] .main {
+/* ---- 背景和主题明暗不一致时，整个窗口（侧栏 / 顶栏 / 底栏 / 正文）的字色和底色一起按背景来 ----
+   背景现在铺满整个窗口，侧栏那些半透明面板是垫在它上面的；只换字色不换面板色，
+   深色主题 + 浅背景会得到一块灰蒙蒙的深色面板配深色字。所以面板色也一起翻。 */
+html[data-ebg-text="dark"] .app {
   --text: #1a2230;
   --text-2: #425061;
   --text-3: #66758a;
   --border: rgba(40, 60, 90, 0.16);
+  --bg: #f3f6fa;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-solid: #fbfcfe;
+  --surface-hover: rgba(30, 50, 80, 0.045);
+  --surface-active: rgba(30, 50, 80, 0.08);
+  --border-strong: rgba(40, 60, 90, 0.18);
+  /* 玻璃主题的胶囊（顶栏 / 底栏）用这几个变量，不是 --surface */
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 8px 26px rgba(30, 50, 80, 0.12), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  --grid-line: rgba(60, 90, 130, 0.06);
+  color: var(--text); /* body 的 color 是在 html 上算的，不重设的话继承来的文字不会翻 */
+  color-scheme: light;
 }
-html[data-ebg-text="light"] .main {
+html[data-ebg-text="light"] .app {
   --text: #e8edf3;
   --text-2: #b0bcc9;
   --text-3: #8696a8;
   --border: rgba(170, 200, 235, 0.18);
+  --bg: #0d1218;
+  --surface: rgba(24, 33, 44, 0.55);
+  --surface-solid: #141c26;
+  --surface-hover: rgba(190, 215, 240, 0.06);
+  --surface-active: rgba(190, 215, 240, 0.1);
+  --border-strong: rgba(170, 200, 235, 0.19);
+  --glass-bg: rgba(26, 36, 48, 0.55);
+  --glass-border: rgba(170, 200, 235, 0.16);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  --grid-line: rgba(170, 200, 235, 0.05);
+  color: var(--text);
+  color-scheme: dark;
 }
 
 /* ---- 正文衬底：在花背景上给正文垫一层半透明的底 ---- */
