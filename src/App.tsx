@@ -119,10 +119,10 @@ export default function App() {
   /**
    * 右侧栏：外观这类「边看边调」的设置放这儿，调的时候不用离开正文。
    *
-   * **鼠标靠近右边缘才打开**（asidePeek），默认不占地方 ——
-   * 它常驻的话会把正文挤窄 320px，写作时很亏。
-   * 🎛 按钮和栏里自带的 ✕ 是手动开关，管的是 asideOpen；
-   * 临时摸一下右边缘不开这个开关，走开就还回去（和左栏当年的 peek 一个路子）。
+   * **只在点 🎛 时打开**，默认不占地方 ——
+   * 它常驻的话会把正文挤窄 320px，写作时很亏；
+   * 早前那套「鼠标贴右边缘自动展开」因为误触和抢滚动条，已经去掉了。
+   * 🎛 按钮和栏里自带的 ✕ 是开关，管的就是 asideOpen；没有别的触发方式。
    */
   const [asideOpen, setAsideOpen] = useState(false)
   /**
@@ -385,7 +385,7 @@ export default function App() {
   const progress = useMemo(() => goalProgress(stats, dailyGoal), [stats, dailyGoal])
 
   const { zen, toggleZen } = useZenMode()
-  const { autoHide, setAutoHide, barsHidden, barsPinned, asidePeek, canAutoHide } = useChromeBars({
+  const { autoHide, setAutoHide, barsHidden, barsPinned, canAutoHide } = useChromeBars({
     view,
     reading,
     zen,
@@ -396,7 +396,7 @@ export default function App() {
    * 不然同一份设置会在「主区」和「右栏」各画一遍 —— 右边那份还是嵌在窄栏里的形态，
    * 看起来就像重复了一块。
    */
-  const asideShown = (asideOpen || asidePeek) && !settingsOpen && !libraryOpen
+  const asideShown = asideOpen && !settingsOpen && !libraryOpen
   const sidebarShown = sidebarOpen && !barsHidden
 
   const { editorRef, liveEditor, handleEditorReady, jumpToHit } = useEditorBridge({

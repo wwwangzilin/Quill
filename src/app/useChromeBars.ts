@@ -2,34 +2,9 @@ import { useEffect, useState } from 'react'
 import { readAutoHide } from '../core/chrome'
 import type { ViewMode } from '../core/types'
 
-/** 离右边缘多少像素算「靠近」—— 比滚动条宽一点，留出可用的触发带 */
-const PEEK_EDGE = 24
-/** 在边缘停多久才算「想打开」。抓滚动条通常是到边就按，比这个短 */
-const PEEK_DWELL = 320
-
 /**
- * 指针是不是压在某个滚动条的轨道上。
- *
- * 浏览器不直接给这个信息，只能自己推：找到指针底下最近的可滚动元素，
- * 它的 `offsetWidth - clientWidth` 就是竖直滚动条的宽度，
- * 指针落在右边缘这么宽的一条里，就是在滚动条上。
- */
-function overScrollbar(x: number, y: number): boolean {
-  let node = document.elementFromPoint(x, y) as HTMLElement | null
-  while (node && node !== document.body) {
-    if (node.scrollHeight > node.clientHeight + 1) {
-      const rect = node.getBoundingClientRect()
-      const bar = node.offsetWidth - node.clientWidth
-      if (bar > 0 && x >= rect.right - bar) return true
-      return false
-    }
-    node = node.parentElement
-  }
-  return false
-}
-
-/**
- * 上 / 下 / 左三个栏「写作时自动收起、鼠标一动就回来」，以及右栏「鼠标靠近才打开」。
+ * 上 / 下 / 左三个栏「写作时自动收起、鼠标一动就回来」。右栏不在这里管 ——
+ * 它只在点 🎛 时开关，状态由 App 自己持有。
  *
  * 只管这几个栏的显隐状态与监听；谁来渲染它们仍在 App。
  */
@@ -43,12 +18,10 @@ export function useChromeBars(opts: {
 
   /**
    * 打字时把**上、下、左**三个栏一起收起来，鼠标一动就都回来（让位给正文）。
-   * 右栏不在这组里 —— 它走「鼠标靠近才打开」，见下面的 asidePeek。
+   * 右栏不在这组里 —— 它只在点 🎛 时打开。
    */
   const [autoHide, setAutoHide] = useState(readAutoHide)
   const [barsHidden, setBarsHidden] = useState(false)
-  /** 右栏：鼠标靠近右边缘临时唤出 —— 看一眼就够，不改 🎛 的开关状态 */
-  const [asidePeek, setAsidePeek] = useState(false)
 
   /** 只在写作视图、且不在阅读/禅模式下才自动收 —— 那几个模式自己管界面 */
   const canAutoHide = autoHide && view === 'write' && !reading && !zen && hasDoc
@@ -60,7 +33,7 @@ export function useChromeBars(opts: {
    *     `barsHidden` 一个状态：一敲字全收（让位给正文），鼠标一动全回来。
    *     `canAutoHide` 限定「只在写作视图、且不在阅读/禅模式」—— 别的视图
    *     本来就不写作，没必要收。
-   *   · 右栏 —— **鼠标靠近才打开**（贴右边缘，见下面的 asidePeek）。
+   *   · 右栏 —— **只用按钮开关**，不跟着鼠标动。
    *     它是「边看边调」的外观设置，常驻会把正文挤窄。
    *
    * 早先顶栏走的是另一套（够到上沿才滑出来），结果鼠标往上挪它才下来、
@@ -115,76 +88,14 @@ export function useChromeBars(opts: {
     }
   }, [canAutoHide, barsPinned])
 
-  /**
-   * 右栏：**鼠标在右边缘停一下才打开**。
+  /*
+   * 右栏**只在点 🎛 时打开**（asideOpen，由 App 管）。
    *
-   * 这里以前是「一进右边 16px 就展开」，和编辑区那条滚动条打架：
-   * 想去拖滚动条 = 把鼠标推到最右边 = 右栏展开 → 正文变窄、滚动条被挤到左边，
-   * 手还停在原处，结果拖了个空。展开的是同一块区域，谁先谁后都别扭。
-   *
-   * 现在的规则（三条一起用）：
-   *   1. **悬停意图**：在边缘停够 `PEEK_DWELL` 才展开。抓滚动条是「到边就按」，
-   *      按下去之后就不再触发（见第 2 条），不会误开。
-   *   2. **不抢滚动条**：指针落在任何滚动条的轨道上时，一律不改状态；
-   *      按住鼠标拖动期间也一律不改状态 —— 拖滚动条时布局不能跳。
-   *   3. **已经在栏里/正在滚**：保持展开，不启动收起计时；只有真的移开才收。
+   * 以前它还有一个「鼠标贴到右边缘就自己展开」的捷径，试了两版都不顺：
+   * 一开始是碰边就开，和编辑区滚动条抢手势；后来改成「停够 320ms + 不抢滚动条」，
+   * 虽然能用，但写作时鼠标往右边一放的误触还是防不住。
+   * 主人最终定的是：**默认关着，只留按钮这一个入口**。
    */
-  useEffect(() => {
-    let leave = 0
-    let dwell = 0
-    const cancelLeave = () => {
-      if (leave) {
-        window.clearTimeout(leave)
-        leave = 0
-      }
-    }
-    const cancelDwell = () => {
-      if (dwell) {
-        window.clearTimeout(dwell)
-        dwell = 0
-      }
-    }
-    const onMove = (e: MouseEvent) => {
-      // 按住鼠标 = 正在拖滚动条/选文字：这时候改布局，等于把人手里的东西抽走
-      if (e.buttons !== 0) return
-      const hit = document.elementFromPoint(e.clientX, e.clientY)
-      if (hit?.closest('.aside')) {
-        cancelDwell()
-        cancelLeave()
-        setAsidePeek(true)
-        return
-      }
-      if (overScrollbar(e.clientX, e.clientY)) {
-        // 指针在滚动条上：不展开、也不收起 —— 就是「别动」
-        cancelDwell()
-        cancelLeave()
-        return
-      }
-      const near = e.clientX >= window.innerWidth - PEEK_EDGE
-      if (near) {
-        cancelLeave()
-        if (!dwell) {
-          dwell = window.setTimeout(() => {
-            dwell = 0
-            setAsidePeek(true)
-          }, PEEK_DWELL)
-        }
-        return
-      }
-      cancelDwell()
-      if (leave) return
-      leave = window.setTimeout(() => {
-        leave = 0
-        setAsidePeek(false)
-      }, 500)
-    }
-    window.addEventListener('mousemove', onMove)
-    return () => {
-      window.removeEventListener('mousemove', onMove)
-      cancelLeave()
-      cancelDwell()
-    }
-  }, [])
 
   // 鼠标一动就放回来。收起之后留 400ms 冷静期 ——
   // 否则手搭在鼠标上轻微一抖，界面就自己弹回去了。
@@ -208,5 +119,5 @@ export function useChromeBars(opts: {
     }
   }, [canAutoHide, barsHidden])
 
-  return { autoHide, setAutoHide, barsHidden, barsPinned, asidePeek, canAutoHide }
+  return { autoHide, setAutoHide, barsHidden, barsPinned, canAutoHide }
 }
