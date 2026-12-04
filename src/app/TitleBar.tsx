@@ -4,6 +4,8 @@ import WindowControls from '../ui/WindowControls'
 import BrandMark from '../ui/BrandMark'
 import { openQuickNote } from '../core/windows'
 import { storage } from '../core/storage'
+import { invoke } from '@tauri-apps/api/core'
+import { toast } from '../ui/toast'
 import type { ViewMode } from '../core/types'
 
 interface Props {
@@ -81,7 +83,14 @@ export default function TitleBar({
         <button
           className="btn ghost icon"
           title={`文档仓库：${vaultLabel} · 点击打开文件夹`}
-          onClick={() => void storage.reveal()}
+          onClick={() => {
+            /*
+             * 直接喊命令，并在失败时说出来。
+             * 之前走 `storage.reveal()`：点下去一点动静都没有、也没有报错 ——
+             * 那种「点了没反应」最难受，至少要知道是没权限还是路径不对。
+             */
+            void invoke('reveal_vault').catch((e) => toast.error('打不开文件夹', String(e).slice(0, 120)))
+          }}
         >
           <Glyph g="🗀" />
         </button>

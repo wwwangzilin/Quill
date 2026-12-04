@@ -62,7 +62,8 @@
   padding-left: 2px;
   line-height: 1.05;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .brand .mark {
+:is([data-theme="glass"], [data-theme="glass-night"]) .brand .mark,
+:is([data-theme="glass"], [data-theme="glass-night"]) .brand .brand-mark {
   grid-row: 1 / span 2;
   width: 22px;
   height: 22px;
@@ -187,7 +188,8 @@
 [data-theme="glass-night"] .preview {
   background: rgba(0, 0, 0, 0.22);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .brand .mark {
+:is([data-theme="glass"], [data-theme="glass-night"]) .brand .mark,
+:is([data-theme="glass"], [data-theme="glass-night"]) .brand .brand-mark {
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
