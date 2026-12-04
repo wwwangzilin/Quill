@@ -3,18 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import EditorPane from './editor/EditorPane'
 import Sidebar from './ui/Sidebar'
-import MindMap from './ui/MindMap'
 import HistoryDrawer from './ui/HistoryDrawer'
 import DraftsDrawer from './ui/DraftsDrawer'
 import LintPanel from './ui/LintPanel'
-import AnalyzePanel from './ui/AnalyzePanel'
 import EditorBackdrop from './ui/EditorBackdrop'
 import { storage } from './core/storage'
 import CardsPanel from './ui/CardsPanel'
 import CardHover from './ui/CardHover'
 import type { Card } from './core/cards'
-import PublishDialog from './ui/PublishDialog'
-import TypesetDialog from './ui/TypesetDialog'
 import SprintDock from './ui/SprintDock'
 import { loadActive as sprintActive } from './core/sprint'
 import ToastHost from './ui/ToastHost'
@@ -29,8 +25,6 @@ import SettingsView from './ui/SettingsView'
 import DocLibrary from './ui/DocLibrary'
 import CommandPalette from './ui/CommandPalette'
 import SearchPanel from './ui/SearchPanel'
-import ReaderView from './ui/ReaderView'
-import LongformEditor from './ui/LongformEditor'
 import TabBar from './ui/TabBar'
 import SplitPane from './ui/SplitPane'
 import AiChatPanel from './ui/AiChatPanel'
@@ -60,8 +54,17 @@ import { lastReadingId } from './core/continueBook'
 import { renumber } from './core/renumber'
 import { loadStats } from './core/readStats'
 import { loadStatuses } from './core/shelfStatus'
+import { lazyView } from './ui/lazyView'
 import TitleBar from './app/TitleBar'
 import StatusBar from './app/StatusBar'
+
+// 重视图按需加载：第一次打开才下载，启动更快
+const MindMap = lazyView(() => import('./ui/MindMap'))
+const AnalyzePanel = lazyView(() => import('./ui/AnalyzePanel'))
+const PublishDialog = lazyView(() => import('./ui/PublishDialog'))
+const TypesetDialog = lazyView(() => import('./ui/TypesetDialog'))
+const ReaderView = lazyView(() => import('./ui/ReaderView'))
+const LongformEditor = lazyView(() => import('./ui/LongformEditor'))
 
 /**
  * 本地记住的字符串数组（标签、固定、最近使用）。

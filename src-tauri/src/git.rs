@@ -46,8 +46,32 @@ pub fn has_repo(dir: &Path) -> bool {
     dir.join(".git").exists()
 }
 
+/// 已经确认过「是仓库、身份配好了」的目录。
+///
+/// `ensure` 每个 Tauri 命令都会调一次（经 `prepare`），而它里面要起 3 个 git 进程
+/// （读 user.name、读 user.email、写 core.quotepath）。这些配置写进仓库后就不会变，
+/// 所以每个目录只在第一次真正检查，之后只看一眼 `.git` 还在不在。
+static ENSURED: std::sync::Mutex<Vec<std::path::PathBuf>> = std::sync::Mutex::new(Vec::new());
+
 /// 确保目录是个可提交的 git 仓库（含最低限度的本地身份配置）。
 pub fn ensure(dir: &Path) -> Result<(), String> {
+    let already = ENSURED
+        .lock()
+        .map(|g| g.iter().any(|p| p == dir))
+        .unwrap_or(false);
+    if already && has_repo(dir) {
+        return Ok(());
+    }
+    ensure_slow(dir)?;
+    if let Ok(mut g) = ENSURED.lock() {
+        if !g.iter().any(|p| p == dir) {
+            g.push(dir.to_path_buf());
+        }
+    }
+    Ok(())
+}
+
+fn ensure_slow(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("创建仓库目录失败: {e}"))?;
 
     if !has_repo(dir) {
