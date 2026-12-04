@@ -79,7 +79,7 @@
 
 /* 「⋯ 更多」：图标 + 文字 + 快捷键小注 */
 .menu.more {
-  min-width: 226px;
+  min-width: 248px;
 }
 .menu .mi {
   display: flex;
@@ -98,11 +98,18 @@
 .menu .mi .mi-label {
   flex: 1;
   text-align: left;
+  /* 标签一律单行：折行会让「长文本模式」这种词竖着劈开，看着像排版坏了 */
+  white-space: nowrap;
 }
 .menu .mi .mi-hint {
   font-size: 11px;
   color: var(--text-3);
   letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 168px;
+  flex: 0 1 auto;
 }
 .menu .mi.on .mi-icon,
 .menu .mi.on .mi-label {
@@ -118,3 +125,28 @@
   background: var(--border);
 }
 
+
+/* ---------- 更多菜单：折叠分组 + 竖向兜底 ---------- */
+/* 功能越加越多，矮屏幕上平铺会顶到屏幕外：限高 + 自己滚，永远能划到 */
+.menu.more {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu .mi.group {
+  font-weight: 500;
+}
+.menu .mi .mi-caret {
+  margin-left: auto;
+  flex: none;
+  font-size: 10px;
+  color: var(--text-3);
+}
+/* 子项缩进一级，和父项拉开层次 */
+.menu .mi-sub .mi {
+  padding-left: 26px;
+  color: var(--text-2);
+}
+.menu .mi-sub .mi:hover {
+  color: var(--text);
+}

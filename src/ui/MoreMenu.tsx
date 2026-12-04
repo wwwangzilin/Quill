@@ -13,7 +13,9 @@ export interface MenuItem {
   disabled?: boolean
   /** 插一条分隔线 */
   divider?: boolean
-  onSelect: () => void
+  /** 折叠分组：点标题展开/收起，子项缩进显示 */
+  children?: MenuItem[]
+  onSelect?: () => void
 }
 
 interface Props {
@@ -28,6 +30,8 @@ interface Props {
  */
 export default function MoreMenu({ items, title = '更多' }: Props) {
   const [open, setOpen] = useState(false)
+  /** 展开着哪几个折叠分组（默认都收起，菜单才不会长到屏幕外） */
+  const [expanded, setExpanded] = useState<string[]>([])
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -60,25 +64,59 @@ export default function MoreMenu({ items, title = '更多' }: Props) {
 
       {open && (
         <div className="menu more" role="menu">
-          {items.map((item) => (
-            <div key={item.key}>
-              {item.divider && <div className="mi-sep" />}
-              <button
-                className={'mi' + (item.on ? ' on' : '')}
-                role="menuitem"
-                disabled={item.disabled}
-                title={item.hint}
-                onClick={() => {
-                  setOpen(false)
-                  item.onSelect()
-                }}
-              >
-                <span className="mi-icon"><Glyph g={item.icon} /></span>
-                <span className="mi-label">{item.label}</span>
-                {item.hint && <span className="mi-hint">{item.hint}</span>}
-              </button>
-            </div>
-          ))}
+          {items.map((item) => {
+            const isGroup = Boolean(item.children?.length)
+            const isOpen = expanded.includes(item.key)
+            return (
+              <div key={item.key}>
+                {item.divider && <div className="mi-sep" />}
+                <button
+                  className={'mi' + (item.on ? ' on' : '') + (isGroup ? ' group' : '')}
+                  role="menuitem"
+                  aria-expanded={isGroup ? isOpen : undefined}
+                  disabled={item.disabled}
+                  title={item.hint}
+                  onClick={() => {
+                    if (isGroup) {
+                      setExpanded((list) =>
+                        list.includes(item.key) ? list.filter((k) => k !== item.key) : [...list, item.key],
+                      )
+                      return
+                    }
+                    setOpen(false)
+                    item.onSelect?.()
+                  }}
+                >
+                  <span className="mi-icon"><Glyph g={item.icon} /></span>
+                  <span className="mi-label">{item.label}</span>
+                  {item.hint && <span className="mi-hint">{item.hint}</span>}
+                  {isGroup && <span className="mi-caret">{isOpen ? '▾' : '▸'}</span>}
+                </button>
+
+                {isGroup &&
+                  isOpen &&
+                  item.children!.map((child) => (
+                    <div key={child.key} className="mi-sub">
+                      {child.divider && <div className="mi-sep" />}
+                      <button
+                        className={'mi' + (child.on ? ' on' : '')}
+                        role="menuitem"
+                        disabled={child.disabled}
+                        title={child.hint}
+                        onClick={() => {
+                          setOpen(false)
+                          child.onSelect?.()
+                        }}
+                      >
+                        <span className="mi-icon"><Glyph g={child.icon} /></span>
+                        <span className="mi-label">{child.label}</span>
+                        {child.hint && <span className="mi-hint">{child.hint}</span>}
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            )
+          })}
         </div>
       )}
     </div>
