@@ -55,6 +55,15 @@ import { renumber } from './core/renumber'
 import { loadStats } from './core/readStats'
 import { loadStatuses } from './core/shelfStatus'
 import { lazyView } from './ui/lazyView'
+import {
+  cycleTarget,
+  fallbackAfterClose,
+  orderTabs,
+  previousDoc,
+  readList,
+  reorderTabs as reorderedTabs,
+  writeList,
+} from './core/tabs'
 import TitleBar from './app/TitleBar'
 import StatusBar from './app/StatusBar'
 
@@ -65,28 +74,6 @@ const PublishDialog = lazyView(() => import('./ui/PublishDialog'))
 const TypesetDialog = lazyView(() => import('./ui/TypesetDialog'))
 const ReaderView = lazyView(() => import('./ui/ReaderView'))
 const LongformEditor = lazyView(() => import('./ui/LongformEditor'))
-
-/**
- * 本地记住的字符串数组（标签、固定、最近使用）。
- * 存不下就当没有 —— 这些是「体验」，不该影响能不能用。
- */
-function readList(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key)
-    const arr = raw ? (JSON.parse(raw) as unknown) : []
-    return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-function writeList(key: string, list: string[]) {
-  try {
-    localStorage.setItem(key, JSON.stringify(list))
-  } catch {
-    /* 存不下就算了 */
-  }
-}
 
 export default function App() {
   const [view, setView] = useState<ViewMode>('write')
@@ -253,13 +240,7 @@ export default function App() {
   })
 
   /** 标签的展示顺序：固定的在前，其余按用户排的顺序 */
-  const orderedTabs = useMemo(
-    () => [
-      ...pinned.filter((id) => tabs.includes(id)),
-      ...tabs.filter((id) => !pinned.includes(id)),
-    ],
-    [tabs, pinned],
-  )
+  const orderedTabs = useMemo(() => orderTabs(tabs, pinned), [tabs, pinned])
   const removeDocSafely = useCallback(
     async (id: string) => {
       if (
@@ -318,8 +299,7 @@ export default function App() {
       setTabs(remaining)
       setSplitId((cur) => (cur && drop.includes(cur) ? null : cur))
       if (active && drop.includes(active)) {
-        const fallback =
-          mru.find((id) => remaining.includes(id)) ?? remaining[remaining.length - 1]
+        const fallback = fallbackAfterClose(mru, remaining)
         if (fallback) await openDoc(fallback)
       }
     },
@@ -347,24 +327,17 @@ export default function App() {
   /** 拖动排序：固定组仍排在最前，两组内部保持拖后的相对顺序 */
   const reorderTabs = useCallback(
     (from: number, to: number) => {
-      const list = [...orderedTabs]
-      if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to) return
-      const [moved] = list.splice(from, 1)
-      list.splice(to, 0, moved)
-      const head = list.filter((id) => pinned.includes(id))
-      const tail = list.filter((id) => !pinned.includes(id))
-      setTabs([...head, ...tail])
+      const next = reorderedTabs(orderedTabs, pinned, from, to)
+      if (next) setTabs(next)
     },
     [orderedTabs, pinned],
   )
 
   const cycleTab = useCallback(
     (delta: number) => {
-      const list = orderedTabs
-      if (list.length < 2) return
       const cur = longform?.id ?? heavyOutline?.id ?? docRef.current?.id ?? ''
-      const i = Math.max(0, list.indexOf(cur))
-      openInTab(list[(i + delta + list.length) % list.length])
+      const target = cycleTarget(orderedTabs, cur, delta)
+      if (target) openInTab(target)
     },
     [orderedTabs, openInTab, longform?.id, heavyOutline?.id],
   )
@@ -380,7 +353,7 @@ export default function App() {
   /** 回到上一个用过的文档（MRU 里第一条不是当前、且还存在的） */
   const prevDoc = useCallback(() => {
     const cur = longform?.id ?? heavyOutline?.id ?? docRef.current?.id
-    const target = mru.find((id) => id !== cur && docs.some((d) => d.id === id))
+    const target = previousDoc(mru, docs.map((d) => d.id), cur)
     if (target) openInTab(target)
   }, [mru, docs, openInTab, longform?.id, heavyOutline?.id])
 

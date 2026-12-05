@@ -1,0 +1,177 @@
+/* ==========================================================================
+   批注：荧光笔配色（阅读视图和编辑器共用 .has-comment）
+   没有 c-xxx 的是老批注，保持原来的主题色样式。
+   ========================================================================== */
+.has-comment.c-yellow { --hi: #f2c94c; }
+.has-comment.c-green  { --hi: #6fcf97; }
+.has-comment.c-blue   { --hi: #56b4f0; }
+.has-comment.c-pink   { --hi: #f08fb4; }
+.has-comment.c-purple { --hi: #b394f0; }
+.has-comment[class*='c-'] {
+  background: color-mix(in srgb, var(--hi) 30%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--hi) 75%, transparent);
+}
+.has-comment[class*='c-']:hover {
+  background: color-mix(in srgb, var(--hi) 46%, transparent);
+}
+/* 纯高亮（没写批注）：只留底色，不要下划线，读起来更像荧光笔 */
+.has-comment.no-note {
+  border-bottom-color: transparent;
+  border-radius: 3px;
+}
+
+/* 选中浮条和批注面板里的色点 */
+.hi-dots,
+.comment-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hi-dot {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: transform 0.22s var(--spring, ease-out), border-color 0.18s;
+}
+.hi-dot:hover {
+  transform: scale(1.25);
+}
+.hi-dot.on {
+  border-color: var(--text);
+}
+.comment-dots .hi-dot {
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+}
+.comment-note-empty {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.rstyle-row {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.rstyle-row .rstyle-cols {
+  justify-self: start;
+}
+
+/* ---- 手势与速度 ---- */
+/* 横向手势归我们处理（拖动翻页），纵向留给浏览器 */
+.reader-pages {
+  touch-action: pan-y;
+}
+/* 速度：慢 ×1.6 / 标准 ×1 / 快 ×0.6，作用在滑动过渡和各种翻页动画上 */
+.reader-track {
+  transition: transform calc(0.38s * var(--r-speed, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.reader-track[data-turn='fade'].turning {
+  animation-duration: calc(0.42s * var(--r-speed, 1));
+}
+.reader-track[data-turn='flip'].turning {
+  animation-duration: calc(0.52s * var(--r-speed, 1));
+}
+
+/* 阅读 / 长文本层：只占正文区；hidden 时（设置、文库打开）整层隐藏但不卸载 */
+.novel-layer[hidden] {
+  display: none;
+}
+.novel-layer {
+  position: absolute;
+  inset: 39px 0 0 0; /* 让出标签栏（38px + 1px 边） */
+  /*
+   * 层级要**低于**标题栏（30）、侧栏（20）和右侧抽屉（30）：
+   * 这些东西的下拉菜单 / 浮层会伸进正文区，原来这里是 30，
+   * 长文本一打开就把它们压在下面，看得见、点不到。
+   * 正文区里的东西都在这一层自己的层叠上下文里，不需要更高。
+   */
+  z-index: 10;
+  pointer-events: none;
+}
+.novel-layer > * {
+  pointer-events: auto;
+}
+
+/* ---- 沉浸：整个窗口只剩正文 ---- */
+html.novel-immersive .titlebar,
+html.novel-immersive .sidebar,
+html.novel-immersive .statusbar,
+html.novel-immersive .tabbar,
+html.novel-immersive .aside {
+  display: none !important;
+}
+html.novel-immersive .novel-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.rstyle-font-tools .rstyle-cols {
+  flex-wrap: wrap;
+}
+
+/* ---- 书签分类 ---- */
+.reader-bm-list {
+  width: 280px;
+}
+.reader-bm-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 2px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.reader-bm-filter button {
+  font: inherit;
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.reader-bm-filter button.on {
+  color: var(--accent-1);
+  border-color: var(--accent-1);
+  background: var(--accent-soft);
+}
+.reader-bm-filter i,
+.reader-bm-cat i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.reader-bm-filter em {
+  font-style: normal;
+  font-size: 10.5px;
+  opacity: 0.7;
+}
+.reader-bm-cat {
+  flex: none;
+  padding: 6px 4px 6px 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.reader-bm-empty {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+

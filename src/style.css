@@ -42,7 +42,12 @@
 @import './styles/35-motion-polish.css';
 @import './styles/36-texture.css';
 @import './styles/37-perf.css';
-@import './styles/38-novel.css';
+@import './styles/38-novel-reader.css';
+@import './styles/38-novel-vertical-bookmarks.css';
+@import './styles/38-novel-shelf-tts.css';
+@import './styles/38-novel-search-notes.css';
+@import './styles/38-novel-progress-stats.css';
+@import './styles/38-novel-tools.css';
 @import './styles/39-stats.css';
 @import './styles/40-unify.css';
 @import './styles/41-liquid.css';
