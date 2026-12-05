@@ -47,6 +47,7 @@
   },
   "bundle": {
     "active": true,
+    "category": "Productivity",
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
     "fileAssociations": [

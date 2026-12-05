@@ -13,6 +13,7 @@
 - **写作冲刺**：状态栏的「⏱ 冲刺」，选 15 / 25 / 45 / 60 分钟倒计时，结束时告诉你写了多少字、平均每分钟多快；字数口径与每日目标一致，刷新页面接着倒
 - **自定义快捷键**：快捷键面板里每条应用级快捷键可「改键」，带冲突检测，可单条或全部恢复默认
 - **液态玻璃（实验）**：设置里手动开，选字浮条 / 命令面板 / 菜单 / 提示的边缘折射背后的内容，可选边缘色散。仅 Chromium 内核（含 Windows 的 WebView2）生效，系统要求减少透明度时自动关闭
+- **macOS / Linux 打包（实验）**：Release 工作流增加 macOS（Apple 芯片 + Intel，`.dmg`）与 Linux（`.AppImage` / `.deb`）构建，`latest.json` 合并多平台。这两个平台的 job 设为失败不拦发布
 - **跨平台编译体检**：CI 增加 macOS / Ubuntu 的 `cargo check`（实验，不出包、不拦合并）
 - 回归测试：`test-mindmap` / `test-shortcuts` / `test-docx` / `test-sprint` / `test-liquid`
 

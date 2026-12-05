@@ -4,6 +4,11 @@ name: Release
 #   git tag v0.2.0 && git push origin v0.2.0
 # 版本号以 tag 为唯一真相源，构建前会同步进 package.json / tauri.conf.json / Cargo.toml。
 # 也可以在 Actions 页面手动触发（填个 tag 名，用于补发或重发）。
+#
+# 结构：meta（解析版本）→ windows / macos / linux 并行构建 → release（汇总发布）
+#   · Windows 是主平台：它失败就不发布。
+#   · macOS / Linux 是新增平台：continue-on-error，它们失败只会让 Release 里少那个平台的包，
+#     不会拦住 Windows。latest.json 只收录实际产出了安装包和签名的平台。
 on:
   push:
     tags: ['v*']
@@ -22,32 +27,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  meta:
+    name: 解析版本号
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      version: ${{ steps.ver.outputs.version }}
+      prerelease: ${{ steps.ver.outputs.prerelease }}
+    steps:
+      - name: 解析版本号
+        id: ver
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          raw="${INPUT_TAG:-$REF_NAME}"
+          ver="${raw#[vV]}"
+          if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            echo "从 '$raw' 里解析不出合法版本号" >&2
+            exit 1
+          fi
+          # 带 -beta.1 / -rc.2 这种后缀的算预发布
+          if [[ "$ver" == *-* ]]; then pre=true; else pre=false; fi
+          {
+            echo "tag=$raw"
+            echo "version=$ver"
+            echo "prerelease=$pre"
+          } >> "$GITHUB_OUTPUT"
+          echo "版本 $ver ｜ 预发布 $pre"
+
   windows:
-    name: 构建并发布 Windows 安装包
+    name: 构建 Windows 安装包
+    needs: meta
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          # 生成「本次更新」要用 git log 比较上一个 tag，浅克隆拿不到历史
-          fetch-depth: 0
-
-      - name: 解析版本号
-        id: ver
-        shell: pwsh
-        run: |
-          $raw = "${{ inputs.tag }}"
-          if (-not $raw) { $raw = "${{ github.ref_name }}" }
-          $ver = $raw.TrimStart('v', 'V')
-          if ($ver -notmatch '^\d+\.\d+\.\d+') {
-            Write-Error "从 '$raw' 里解析不出合法版本号"
-            exit 1
-          }
-          # 带 -beta.1 / -rc.2 这种后缀的算预发布
-          $pre = if ($ver.Contains('-')) { 'true' } else { 'false' }
-          "tag=$raw"      >> $env:GITHUB_OUTPUT
-          "version=$ver"  >> $env:GITHUB_OUTPUT
-          "prerelease=$pre" >> $env:GITHUB_OUTPUT
-          Write-Host "版本 $ver ｜ 预发布 $pre"
 
       - uses: pnpm/action-setup@v4
 
@@ -66,7 +81,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: 同步版本号（tag -> 三个清单文件）
-        run: node scripts/set-version.mjs ${{ steps.ver.outputs.version }}
+        run: node scripts/set-version.mjs ${{ needs.meta.outputs.version }}
 
       # 发布前的门禁：类型不过、核心断言不过，就不许出包
       - name: 类型检查
@@ -80,12 +95,12 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm tauri build
+        run: pnpm tauri build --bundles nsis
 
       - name: 收集产物
         shell: pwsh
         run: |
-          $ver = "${{ steps.ver.outputs.version }}"
+          $ver = "${{ needs.meta.outputs.version }}"
           New-Item -ItemType Directory -Force -Path out | Out-Null
           # 产物统一改成英文名：GitHub 会静默吞掉附件名里的非 ASCII 字符
           Copy-Item src-tauri/target/release/quill.exe "out/Quill_${ver}_portable.exe"
@@ -115,83 +130,227 @@ jobs:
           Copy-Item $sig "out/Quill_${ver}_x64-setup.exe.sig"
           Get-ChildItem out | Select-Object Name, Length
 
-      - name: 生成更新说明
-        shell: pwsh
-        run: |
-          $tag = "${{ steps.ver.outputs.tag }}"
-          $ver = "${{ steps.ver.outputs.version }}"
-          $prev = ''
-          # 上一个 tag（没有就是首次发布）
-          git fetch --tags --force 2>$null
-          try { $prev = (git describe --tags --abbrev=0 "$tag^" 2>$null) } catch { $prev = '' }
-          if ($prev) {
-            Write-Host "比较区间：$prev..$tag"
-            $log = git log --no-merges --pretty=format:"- %s" "$prev..HEAD"
-          } else {
-            Write-Host '没有上一个 tag，取最近 20 条提交'
-            $log = git log --no-merges --pretty=format:"- %s" -20
-          }
-          if (-not $log) { $log = '- 细节见提交记录' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quill-windows
+          path: out/*
+          if-no-files-found: error
 
-          $notes = @(
-            "Quill $tag —— 本地优先的写作工具：沉浸写作 + 大纲 + 思维导图，文档就是纯 Markdown。",
-            "",
-            "### 下载哪个",
-            "- ``Quill_${ver}_x64-setup.exe``：安装包（推荐），装完有开始菜单项",
-            "- ``Quill_${ver}_portable.exe``：免安装，双击直接跑",
-            "",
-            "### 文档存在哪",
-            "默认在 ``%USERPROFILE%\Documents\Quill``，每篇是一个 `.md` 文件，每次保存自动产生一次 git 提交 —— 换机器、硬盘坏了都能拿回来，任何 git 客户端都能读。",
-            "",
-            "### 本次更新",
-            $log
-          )
-          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
-          Get-Content release-notes.md | Select-Object -First 6
+  macos:
+    name: 构建 macOS 安装包 · ${{ matrix.arch }}
+    needs: meta
+    runs-on: macos-latest
+    # 新增平台：失败不拦 Windows 发布
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            target: aarch64-apple-darwin
+          # Intel 版在 Apple Silicon 的 runner 上交叉编译，不依赖已退役的 Intel runner
+          - arch: x64
+            target: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 同步版本号（tag -> 三个清单文件）
+        run: node scripts/set-version.mjs ${{ needs.meta.outputs.version }}
+
+      - name: 构建桌面应用（.app + .dmg + 签名更新包）
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # 没有 Apple 开发者证书：用 ad-hoc 签名（"-"），Apple Silicon 上才跑得起来。
+          # 这不等于公证，用户首次打开仍需右键 -> 打开（见发布说明）。
+          APPLE_SIGNING_IDENTITY: '-'
+        run: pnpm tauri build --target ${{ matrix.target }} --bundles app,dmg
+
+      - name: 收集产物
+        shell: bash
+        run: |
+          ver="${{ needs.meta.outputs.version }}"
+          arch="${{ matrix.arch }}"
+          base="src-tauri/target/${{ matrix.target }}/release/bundle"
+          mkdir -p out
+          dmg=$(ls "$base"/dmg/*.dmg | head -n1)
+          tgz="$base/macos/Quill.app.tar.gz"
+          if [ ! -f "$dmg" ] || [ ! -f "$tgz" ] || [ ! -f "$tgz.sig" ]; then
+            echo '--- 诊断：bundle 目录 ---'
+            find "$base" -type f | head -50
+            echo 'macOS 产物不全（dmg / app.tar.gz / .sig）—— 检查 TAURI_SIGNING_PRIVATE_KEY 配了没' >&2
+            exit 1
+          fi
+          cp "$dmg"       "out/Quill_${ver}_${arch}.dmg"
+          cp "$tgz"       "out/Quill_${ver}_${arch}.app.tar.gz"
+          cp "$tgz.sig"   "out/Quill_${ver}_${arch}.app.tar.gz.sig"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quill-macos-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  linux:
+    name: 构建 Linux 安装包
+    needs: meta
+    runs-on: ubuntu-22.04
+    # 新增平台：失败不拦 Windows 发布
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Linux 图形库（Tauri 2 的系统依赖）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 同步版本号（tag -> 三个清单文件）
+        run: node scripts/set-version.mjs ${{ needs.meta.outputs.version }}
+
+      - name: 构建桌面应用（.deb + AppImage + 签名更新包）
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # linuxdeploy 在 CI 里没有 FUSE，AppImage 工具得走解包模式
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: pnpm tauri build --bundles appimage,deb
+
+      - name: 收集产物
+        shell: bash
+        run: |
+          ver="${{ needs.meta.outputs.version }}"
+          base="src-tauri/target/release/bundle"
+          mkdir -p out
+          deb=$(ls "$base"/deb/*.deb | head -n1)
+          img=$(ls "$base"/appimage/*.AppImage | head -n1)
+          if [ ! -f "$deb" ] || [ ! -f "$img" ] || [ ! -f "$img.sig" ]; then
+            echo '--- 诊断：bundle 目录 ---'
+            find "$base" -type f | head -50
+            echo 'Linux 产物不全（deb / AppImage / .sig）—— 检查 TAURI_SIGNING_PRIVATE_KEY 配了没' >&2
+            exit 1
+          fi
+          cp "$deb"     "out/Quill_${ver}_amd64.deb"
+          cp "$img"     "out/Quill_${ver}_amd64.AppImage"
+          cp "$img.sig" "out/Quill_${ver}_amd64.AppImage.sig"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quill-linux
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: 汇总并发布 Release
+    needs: [meta, windows, macos, linux]
+    # 只要 Windows 成功就发布；macOS / Linux 失败时照发，只是少那个平台的包
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 生成「本次更新」要用 git log 比较上一个 tag，浅克隆拿不到历史
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 下载各平台产物
+        uses: actions/download-artifact@v4
+        with:
+          pattern: quill-*
+          merge-multiple: true
+          path: assets
+
+      - name: 生成更新说明
+        shell: bash
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          VER: ${{ needs.meta.outputs.version }}
+        run: |
+          git fetch --tags --force 2>/dev/null || true
+          prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          if [ -n "$prev" ]; then
+            echo "比较区间：$prev..$TAG"
+            log=$(git log --no-merges --pretty=format:"- %s" "$prev..HEAD")
+          else
+            echo '没有上一个 tag，取最近 20 条提交'
+            log=$(git log --no-merges --pretty=format:"- %s" -20)
+          fi
+          [ -n "$log" ] || log='- 细节见提交记录'
+
+          {
+            echo "Quill $TAG —— 本地优先的写作工具：沉浸写作 + 大纲 + 思维导图，文档就是纯 Markdown。"
+            echo
+            echo "### 下载哪个"
+            [ -f "assets/Quill_${VER}_x64-setup.exe" ]      && echo "- Windows：\`Quill_${VER}_x64-setup.exe\`（推荐，装完有开始菜单项）；\`Quill_${VER}_portable.exe\` 免安装"
+            [ -f "assets/Quill_${VER}_aarch64.dmg" ]        && echo "- macOS（Apple 芯片）：\`Quill_${VER}_aarch64.dmg\`"
+            [ -f "assets/Quill_${VER}_x64.dmg" ]            && echo "- macOS（Intel）：\`Quill_${VER}_x64.dmg\`"
+            [ -f "assets/Quill_${VER}_amd64.AppImage" ]     && echo "- Linux：\`Quill_${VER}_amd64.AppImage\`（可自动更新）或 \`Quill_${VER}_amd64.deb\`"
+            echo
+            if ls assets/*.dmg >/dev/null 2>&1; then
+              echo "> macOS 版暂未做 Apple 公证：首次打开请在 Finder 里右键 -> 打开；若提示已损坏，在终端执行 \`xattr -cr /Applications/Quill.app\`。"
+              echo
+            fi
+            echo "### 文档存在哪"
+            echo "默认在用户的「文档」目录下的 \`Quill\` 文件夹，每篇是一个 \`.md\` 文件，每次保存自动产生一次 git 提交 —— 换机器、硬盘坏了都能拿回来，任何 git 客户端都能读。"
+            echo
+            echo "### 本次更新"
+            echo "$log"
+          } > release-notes.md
+          head -n 12 release-notes.md
 
       - name: 生成更新清单 latest.json
-        shell: pwsh
         run: |
-          $ver  = "${{ steps.ver.outputs.version }}"
-          $tag  = "${{ steps.ver.outputs.tag }}"
-          $repo = "${{ github.repository }}"
-          # 签名来自安装包本体的 .sig（Tauri 2 对 nsis 这种非 zip 目标就是这么签的）
-          $sig  = (Get-Content "out/Quill_${ver}_x64-setup.exe.sig" -Raw).Trim()
-          $notes = Get-Content release-notes.md -Raw
-          $manifest = [ordered]@{
-            version  = $ver
-            notes    = $notes
-            pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-            platforms = [ordered]@{
-              'windows-x86_64' = [ordered]@{
-                signature = $sig
-                url = "https://github.com/$repo/releases/download/$tag/Quill_${ver}_x64-setup.exe"
-              }
-            }
-          }
-          # 客户端就认这个文件：/releases/latest/download/latest.json
-          $manifest | ConvertTo-Json -Depth 6 | Set-Content -Path latest.json -Encoding utf8
-          Write-Host "latest.json 的 version = $ver"
-          Get-Content latest.json | Select-Object -First 6
-
-      - name: 上传构建产物（Actions 页可直接下载）
-        uses: actions/upload-artifact@v4
-        with:
-          name: quill-windows-${{ steps.ver.outputs.version }}
-          path: |
-            out/*.exe
-            out/*.sig
-            latest.json
-          if-no-files-found: error
+          node scripts/make-manifest.mjs \
+            "${{ needs.meta.outputs.version }}" "${{ needs.meta.outputs.tag }}" \
+            "${{ github.repository }}" release-notes.md assets latest.json
 
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.ver.outputs.tag }}
-          name: Quill ${{ steps.ver.outputs.tag }}
-          prerelease: ${{ steps.ver.outputs.prerelease }}
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: Quill ${{ needs.meta.outputs.tag }}
+          prerelease: ${{ needs.meta.outputs.prerelease == 'true' }}
           body_path: release-notes.md
           files: |
-            out/*.exe
-            out/*.sig
+            assets/*
             latest.json

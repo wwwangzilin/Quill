@@ -258,7 +258,14 @@ pnpm dev            # 开发服务器 http://localhost:5173
 pnpm build          # 产出 dist/
 pnpm typecheck      # 类型检查
 pnpm tauri dev      # 桌面应用（需 Rust + MSVC，见 ../setup-tauri-env.ps1）
-pnpm tauri build    # 产出 exe 与 NSIS 安装包
+pnpm tauri build    # Windows：产出 exe 与 NSIS 安装包
+```
+
+macOS / Linux 本地打包需显式指定 bundle 类型（`tauri.conf.json` 里默认只列了 NSIS）：
+
+```bash
+pnpm tauri build --bundles app,dmg        # macOS：.app 与 .dmg
+pnpm tauri build --bundles appimage,deb   # Linux：AppImage 与 .deb（需先装 webkit2gtk-4.1 等系统依赖，见 CI 里的 apt 列表）
 ```
 
 ## 发版
@@ -270,12 +277,14 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-`.github/workflows/release.yml` 在 windows-latest 上执行：
+`.github/workflows/release.yml` 分五个 job：
 
-1. 从 tag 解析版本号并同步至 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`（版本号以 tag 为唯一来源）
-2. 执行门禁：`pnpm typecheck` 与 `node test-core.mjs`
-3. 执行 `pnpm tauri build`，产出 NSIS 安装包与免安装可执行文件，统一重命名为英文
-4. 对比上一个 tag 生成更新说明，发布 Release
+1. `meta`：从 tag 解析版本号
+2. `windows`：同步版本号至 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`（版本号以 tag 为唯一来源）→ 门禁 `pnpm typecheck` 与 `pnpm test` → `pnpm tauri build --bundles nsis`，产出 NSIS 安装包与免安装可执行文件，统一重命名为英文
+3. `macos`（Apple 芯片 + Intel 两个架构）与 `linux`：并行构建 `.dmg` / `.AppImage` / `.deb` 及签名更新包。**这两个 job 设了 `continue-on-error`**：失败只会让 Release 里少这个平台的包，不拦 Windows 发布
+4. `release`：汇总所有平台产物，对比上一个 tag 生成更新说明，生成多平台 `latest.json`（只收录实际产出了安装包和签名的平台），发布 Release
+
+macOS 版目前只做 ad-hoc 签名、未公证，首次打开需右键 → 打开（发布说明里会写）。Linux 的自动更新只支持 AppImage，`.deb` 需手动升级。
 
 规则：
 
@@ -289,7 +298,7 @@ git push origin v0.2.0
 
 **更新包使用 minisign 签名**：公钥写在 `src-tauri/tauri.conf.json`，私钥仅存于 CI 的 GitHub Secrets（`TAURI_SIGNING_PRIVATE_KEY` / `_PASSWORD`）。验签失败时拒绝安装。
 
-发布时 CI 会执行：`pnpm tauri build` 产出 NSIS 安装包 `Quill_<版本>_x64-setup.exe`，Tauri 对安装包本体签名（生成 `.exe.sig`），同时生成 `latest.json` 一并上传至 Release。客户端读取的地址为：
+发布时 CI 会为每个平台产出安装包并由 Tauri 签名（Windows `Quill_<版本>_x64-setup.exe`、macOS `Quill_<版本>_<aarch64|x64>.app.tar.gz`、Linux `Quill_<版本>_amd64.AppImage`，各带 `.sig`），再由 `scripts/make-manifest.mjs` 合并生成 `latest.json` 一并上传至 Release。客户端读取的地址为：
 
 ```
 https://github.com/<owner>/<repo>/releases/latest/download/latest.json
