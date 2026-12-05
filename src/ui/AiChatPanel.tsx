@@ -34,6 +34,8 @@ function plainText(node: JSONContent | undefined): string {
       return `> ${inner}\n`
     case 'codeBlock':
       return `${inner}\n`
+    case 'mindmapBlock':
+      return `${String(node.attrs?.source ?? '')}\n`
     default:
       return inner
   }

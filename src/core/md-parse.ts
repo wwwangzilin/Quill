@@ -1,5 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 import { relOf } from './asset.ts'
+import { parseMindmapInfo } from './mindmapEmbed.ts'
 
 /**
  * Markdown → Tiptap JSON。
@@ -310,6 +311,12 @@ function parseBlocks(lines: string[]): JSONContent[] {
         i += 1
       }
       i += 1
+      // ```mindmap 围栏 → 嵌入式导图块（源文本原样存进 attrs，序列化时按原样写回）
+      const mm = parseMindmapInfo(lang)
+      if (mm) {
+        out.push({ type: 'mindmapBlock', attrs: { source: buf.join('\n'), layout: mm.layout } })
+        continue
+      }
       out.push({
         type: 'codeBlock',
         attrs: { language: lang || null },

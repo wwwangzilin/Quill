@@ -4,6 +4,7 @@ import {
   computeMap,
   countNodes,
   defaultFolded,
+  editableText,
   extractOutline,
   fitText,
   foldableIds,
@@ -191,14 +192,17 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
     const { path, value, id } = editing
     setEditing(null)
     if (!editor) return
+    // 刚新建的空节点（id 为空）没写字就提交：留着那个空条目，别报「无法重命名」
+    if (!id && !value.trim()) return
     const node = map.nodes.find((n) => n.id === id)
-    if (node && node.text === value.trim()) return
+    // 没改动就不写回：和开始编辑时给的初始值（原文）比，而不是和带 ☑ / (空) 装饰的显示文字比
+    if (node && editableText(fullOutline, path, node.text) === value.trim()) return
     if (renameNode(editor, path, value)) {
       setSelected(null)
     } else {
       toast.error('无法重命名', '该节点不是标题或条目')
     }
-  }, [editing, editor, map.nodes])
+  }, [editing, editor, map.nodes, fullOutline])
 
   const doAddChild = useCallback(() => {
     if (!editor || !selected) return
@@ -424,6 +428,8 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
               key={l.id}
               className={'mm-link' + (l.depth === 0 ? ' root' : '')}
               d={l.d}
+              // 样式里的 d 能做形变过渡（Chromium / Firefox）；不支持就退回 d 属性直接到位
+              style={{ d: `path("${l.d}")` } as React.CSSProperties}
               pathLength={1}
             />
           ))}
@@ -443,10 +449,12 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
                 key={n.id || n.path.join('-')}
                 className={cls}
                 transform={`translate(${n.x}, ${n.y})`}
+                // CSS 的 transform 才能做过渡：改结构 / 折叠 / 换布局时节点平滑滑到新位置
+                style={{ transform: `translate(${n.x}px, ${n.y}px)` }}
                 onPointerDown={(e) => onNodePointerDown(e, n)}
                 onDoubleClick={(e) => {
                   e.stopPropagation()
-                  if (editable) setEditing({ id: n.id, path: n.path, value: n.text })
+                  if (editable) setEditing({ id: n.id, path: n.path, value: editableText(fullOutline, n.path, n.text) })
                 }}
               >
                 <rect className="box" x={0} y={0} width={n.w} height={n.h} rx={8} />

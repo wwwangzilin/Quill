@@ -69,23 +69,8 @@ body,
 }
 
 /* 换文档时正文淡一下，避免硬切 */
-.editor-inner.doc-sw-0 {
-  animation: doc-sw-0 0.3s var(--ease-out) backwards;
-}
-.editor-inner.doc-sw-1 {
-  animation: doc-sw-1 0.3s var(--ease-out) backwards;
-}
-@keyframes doc-sw-0 {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-@keyframes doc-sw-1 {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+.editor-inner.doc-switching {
+  animation: view-in 0.24s var(--ease-out) both;
 }
 
 /* ---------- 侧栏收放 ---------- */
@@ -385,6 +370,24 @@ body,
   to {
     stroke-dashoffset: 0;
   }
+}
+/* 结构变化（加节点 / 拖动 / 折叠 / 换布局）时，节点滑到新位置、连线跟着变形，
+   而不是瞬移。要写在样式里：SVG 的 transform / d 属性本身没法做过渡。 */
+.mm-node {
+  transition:
+    transform 0.42s var(--ease-out),
+    opacity 0.18s var(--ease);
+}
+.mm-link {
+  transition:
+    d 0.42s var(--ease-out),
+    stroke 0.2s var(--ease);
+}
+.mm-node .box {
+  transition:
+    stroke 0.16s var(--ease),
+    stroke-width 0.16s var(--ease),
+    fill 0.16s var(--ease);
 }
 
 /* ---------- 加载指示 ---------- */

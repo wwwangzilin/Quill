@@ -132,6 +132,19 @@ export const SLASH_ITEMS: SlashItem[] = [
         .run(),
   },
   {
+    id: 'mindmap',
+    label: '导图',
+    hint: '插一张可直接编辑的思维导图（```mindmap）',
+    glyph: '◎',
+    aliases: ['mindmap', 'map', 'mm', '导图', '思维导图', '脑图'],
+    run: (e) =>
+      e
+        .chain()
+        .focus()
+        .insertContent([{ type: 'mindmapBlock' }, { type: 'paragraph' }])
+        .run(),
+  },
+  {
     id: 'hr',
     label: '分割线',
     hint: '--- 横向隔断',

@@ -7,6 +7,9 @@
 import type { JSONContent } from '@tiptap/core'
 import { nodeText, type HiColor } from '../../core/comments'
 import { assetUrl } from '../../core/asset'
+import { computeMap, type MapLayout } from '../../core/mindmap'
+import { EMBED_LAYOUTS, DEFAULT_LAYOUT, parseEmbed } from '../../core/mindmapEmbed'
+import MindMapSvg from '../MindMapSvg'
 
 export interface Mark {
   id: string
@@ -196,6 +199,16 @@ export function Block({
           <code>{sliced(nodeText(node), at, marks, onPick)}</code>
         </pre>
       )
+    case 'mindmapBlock': {
+      // 阅读视图里的导图：只读，和编辑时同一套绘制
+      const layout = (EMBED_LAYOUTS.find((l) => l === node.attrs?.layout) ?? DEFAULT_LAYOUT) as MapLayout
+      const map = computeMap(parseEmbed(String(node.attrs?.source ?? '')), layout)
+      return (
+        <div className="mm-embed-static mindmap">
+          <MindMapSvg map={map} />
+        </div>
+      )
+    }
     case 'horizontalRule':
       return <hr />
     case 'image':

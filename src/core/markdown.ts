@@ -1,5 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 import { relOf } from './asset.ts'
+import { mindmapInfo } from './mindmapEmbed.ts'
 
 /**
  * Tiptap JSON → Markdown
@@ -87,6 +88,13 @@ function block(node: JSONContent, depth: number): string {
     }
     case 'horizontalRule':
       return '---'
+    case 'mindmapBlock': {
+      const source = String(node.attrs?.source ?? '')
+      // 和代码块一样：源里若带围栏，外层围栏要更长
+      const runs = source.match(/`{3,}/g)
+      const fence = runs ? '`'.repeat(Math.max(3, Math.max(...runs.map((r) => r.length)) + 1)) : '```'
+      return fence + mindmapInfo(String(node.attrs?.layout ?? '')) + '\n' + source + '\n' + fence
+    }
     case 'mathBlock': {
       const latex = String(node.attrs?.latex ?? '')
       // 原样包回去：多行写的保持多行式，单行写的保持单行式

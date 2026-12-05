@@ -54,6 +54,15 @@ function collect(node: JSONContent, out: Line[], prefix = ''): void {
     case 'horizontalRule':
       out.push({ text: SCENE_BREAK, kind: 'plain' })
       return
+    case 'mindmapBlock': {
+      // 发布成纯文本：导图按缩进大纲输出，层级用全角空格缩进
+      for (const l of String(node.attrs?.source ?? '').split('\n')) {
+        const m = /^(\s*)[-*+]\s*(.*)$/.exec(l)
+        const text = (m ? m[2] : l).trim()
+        if (text) out.push({ text: '　'.repeat(Math.floor((m ? m[1].length : 0) / 2)) + '・' + text, kind: 'plain' })
+      }
+      return
+    }
     case 'codeBlock': {
       for (const l of inline(node).split('\n')) if (l.trim()) out.push({ text: l, kind: 'plain' })
       return

@@ -1,0 +1,285 @@
+/* ====================== 嵌在正文里的导图 ======================
+ * 节点 / 连线的样子沿用 07-mindmap.css（外层挂 .mindmap 就能吃到），
+ * 这里只管「块」的外框、工具条和嵌入场景下要覆盖的几处。 */
+
+.mm-embed {
+  margin: 1.1em 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.mm-embed:hover,
+.mm-embed:focus-within,
+.mm-embed.is-block-selected {
+  border-color: var(--border-strong);
+}
+.mm-embed.is-block-selected {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-1) 35%, transparent);
+}
+
+/* 顶部工具条：平时淡着，鼠标移上来或块里有焦点时才亮 */
+.mm-embed-bar,
+.mm-embed-sel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text-3);
+  flex-wrap: wrap;
+}
+.mm-embed-bar {
+  border-bottom: 1px solid var(--border);
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.mm-embed:hover .mm-embed-bar,
+.mm-embed:focus-within .mm-embed-bar,
+.mm-embed.is-block-selected .mm-embed-bar {
+  opacity: 1;
+}
+.mm-embed-sel {
+  border-bottom: 1px dashed var(--border);
+  background: var(--accent-soft);
+  color: var(--text-2);
+}
+.mm-embed-title {
+  font-weight: 600;
+  color: var(--text-2);
+  margin-right: 2px;
+}
+.mm-embed-spacer {
+  flex: 1;
+}
+.mm-embed-selname {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  margin-right: 4px;
+}
+.mm-embed-btn,
+.mm-embed-select {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.2;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.mm-embed-select {
+  padding-right: 6px;
+}
+.mm-embed-btn:hover:not(:disabled),
+.mm-embed-select:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.mm-embed-btn.on {
+  color: var(--accent-1);
+  border-color: var(--accent-1);
+  background: var(--accent-soft);
+}
+.mm-embed-btn.danger:hover:not(:disabled) {
+  color: #c2547f;
+  border-color: #c2547f;
+}
+.mm-embed-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 画布：宽度铺满、高度跟着图走（.mindmap 本来是撑满父级的，这里要覆盖掉） */
+.mm-embed .mm-embed-canvas.mindmap {
+  height: auto;
+  min-height: 90px;
+  outline: none;
+  padding: 4px 0 8px;
+}
+.mm-embed .mm-embed-canvas.mindmap:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-1) 30%, transparent);
+}
+.mm-embed-svg {
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  display: block;
+  cursor: default;
+  user-select: none;
+}
+.mm-embed .mindmap svg:active {
+  cursor: default;
+}
+/* 根节点连线原本用主导图里定义的渐变，嵌入场景没有，改成纯色 */
+.mm-embed .mm-link.root,
+.mm-embed-static .mm-link.root {
+  stroke: var(--accent-1);
+  stroke-opacity: 0.55;
+}
+/* 拖到「前面 / 后面」时的插入线 */
+.mm-drop-line {
+  fill: var(--accent-2, var(--accent-1));
+  pointer-events: none;
+}
+
+.mm-embed-raw {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+.mm-embed-hint {
+  padding: 0 12px 10px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+/* 阅读视图里的只读导图 */
+.mm-embed-static.mindmap {
+  height: auto;
+  margin: 1em 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 0;
+  break-inside: avoid;
+}
+.mm-embed-static .mm-embed-svg {
+  cursor: default;
+}
+@media print {
+  .mm-embed-bar,
+  .mm-embed-sel,
+  .mm-embed-hint {
+    display: none;
+  }
+}
+
+/* ============================ 动画 ============================ */
+
+/* 嵌在正文里的导图：打开文档时整张图直接就位（一篇里可能有好几张，不该每次都重播入场），
+   只有「新出现」的节点和换布局才有动画 */
+.mm-embed .mm-node rect,
+.mm-embed .mm-node text,
+.mm-embed-static .mm-node rect,
+.mm-embed-static .mm-node text {
+  animation: none;
+}
+.mm-embed .mm-link,
+.mm-embed-static .mm-link {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+/* 新节点（新建 / 展开 / 拖入）：从左缘中点弹出来，连到它的线同时生长 */
+.mm-embed .mm-node.enter .box,
+.mm-embed .mm-node.enter text {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: mm-pop 0.34s var(--ease-out) both;
+}
+.mm-embed .mm-link.enter,
+.mm-embed .mm-link.redraw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mm-draw 0.46s var(--ease-out) 0.06s forwards;
+}
+@keyframes mm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 拖动：被拖的节点淡下去，落点高亮、插入线从中间向两边展开 */
+.mm-embed .mm-node.dragging {
+  opacity: 0.4;
+}
+.mm-embed .mm-node.droptarget .box {
+  fill: color-mix(in srgb, var(--accent-1) 10%, var(--surface-solid));
+}
+.mm-drop-line {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mm-line-in 0.16s var(--ease-out) both;
+}
+@keyframes mm-line-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 选中节点的工具条、源码框滑出来；改名输入框弹出 */
+.mm-embed-sel,
+.mm-embed-raw {
+  animation: mm-slide-in 0.2s var(--ease-out) both;
+}
+@keyframes mm-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mm-embed .mm-edit {
+  transform-origin: 0 50%;
+  animation: mm-edit-in 0.16s var(--ease-out) both;
+}
+@keyframes mm-edit-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 按钮按下去有一点回弹 */
+.mm-embed-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+}
+.mm-embed-btn {
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    transform 0.1s var(--ease);
+}
+.mm-embed .mm-node .fold-hit {
+  transition: fill 0.15s var(--ease);
+}

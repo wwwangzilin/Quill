@@ -17,6 +17,7 @@ import { TableKit } from '@tiptap/extension-table'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import { createLowlight, common } from 'lowlight'
 import { MathInline, MathBlock, FootnoteRef, FootnoteDef } from './math'
+import { MindmapBlock } from './mindmapBlock'
 import { SmartPunct } from './smartPunct'
 
 /** 代码块语法高亮的语言包：常用语言全都有，纯前端、不加其它依赖 */
@@ -335,6 +336,8 @@ export function buildExtensions(placeholder: string) {
     // 公式（KaTeX）与脚注：都按原字符存回 Markdown，点一下能改源码
     MathInline,
     MathBlock,
+    // 嵌在正文里的导图（```mindmap 围栏块），可直接在图上改
+    MindmapBlock,
     SmartPunct,
     FootnoteRef,
     FootnoteDef,

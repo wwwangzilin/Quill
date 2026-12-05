@@ -33,6 +33,8 @@ function toPlainText(node: JSONContent | undefined, depth = 0): string {
     }
     case 'blockquote':
       return kids(depth + 1)
+    case 'mindmapBlock':
+      return `${String(node.attrs?.source ?? '')}\n`
     case 'codeBlock':
       return (node.content ?? []).map((c) => c.text ?? '').join('') + '\n'
     case 'horizontalRule':

@@ -33,6 +33,12 @@ export interface OutlineNode {
   kind?: 'heading' | 'item' | 'para'
   /** 标题级别 1~6 */
   level?: number
+  /**
+   * 节点自己的**原文**：不含 ☑ / ☐ 前缀，也不含「(空)」「(空标题)」占位。
+   * 双击改名要拿它当初始值 —— 拿显示用的 text 会把这些装饰当成正文写回文档。
+   * 没有这个字段（章节节点、根）就用 text。
+   */
+  raw?: string
   /** 这一节的字数（去空白；标题含子节，章节是正文）。0 不显示 */
   words?: number
   /** 有子节点、可以折叠（折叠状态不写进文档，只在导图界面里） */
@@ -52,23 +58,40 @@ export function textOf(node: JSONContent | undefined): string {
 function liToNode(li: JSONContent, id: string, path: number[]): OutlineNode {
   const kids = li.content ?? []
   const head = kids.find((k) => k.type === 'paragraph' || k.type === 'heading')
+  const raw = textOf(head).trim()
+  // 勾选状态是**这一项自己**的：☑ / ☐ 挂在它自己的文字前面。
+  // （曾经是把父项的状态加到每个子项上，于是未完成的子任务会显示成 ☑，而顶层任务反而没有标记。）
+  const marker = li.attrs?.checked === true ? '☑ ' : li.attrs?.checked === false ? '☐ ' : ''
   const node: OutlineNode = {
     id,
-    text: textOf(head).trim() || '(空)',
+    text: raw ? marker + raw : '(空)',
+    raw,
     children: [],
     path,
     kind: 'item',
   }
-  const marker = li.attrs?.checked === true ? '☑ ' : li.attrs?.checked === false ? '☐ ' : ''
   kids.forEach((k, i) => {
     if (!LIST_TYPES.includes(k.type ?? '')) return
     ;(k.content ?? []).forEach((sub, j) => {
-      const child = liToNode(sub, `${id}-${i}-${j}`, [...path, i, j])
-      if (marker && child.text !== '(空)') child.text = marker + child.text
-      node.children.push(child)
+      node.children.push(liToNode(sub, `${id}-${i}-${j}`, [...path, i, j]))
     })
   })
   return node
+}
+
+/** 双击改名时输入框里该放什么：节点自己的原文（找不到节点就退回显示文字） */
+export function editableText(outline: OutlineNode, path: number[], fallback: string): string {
+  const key = path.join(',')
+  const walk = (n: OutlineNode): OutlineNode | null => {
+    if (n.path.join(',') === key) return n
+    for (const c of n.children) {
+      const hit = walk(c)
+      if (hit) return hit
+    }
+    return null
+  }
+  const hit = walk(outline)
+  return hit ? (hit.raw ?? hit.text) : fallback
 }
 
 /**
@@ -139,9 +162,11 @@ export function extractOutline(content: JSONContent | undefined, title: string):
     }
     if (n.type === 'heading') {
       const level = Math.min(6, Math.max(1, Number(n.attrs?.level ?? 1)))
+      const headText = textOf(n).trim()
       const node: OutlineNode = {
         id: `h${i}`,
-        text: textOf(n).trim() || '(空标题)',
+        text: headText || '(空标题)',
+        raw: headText,
         children: [],
         path: [i],
         kind: 'heading',
@@ -379,12 +404,12 @@ function layoutLogic(outline: OutlineNode, dir: 1 | -1): MapResult {
     nodes.push(nodeOf(n, dir > 0 ? n.y : -n.y - w, n.x - NODE_H / 2))
   })
 
-  root.links().forEach((l, i) => {
+  root.links().forEach((l) => {
     const pw = nodeW(l.source.data)
     // 向右：父框右缘 → 子框左缘；向左：父框左缘 → 子框右缘
     const sx = dir > 0 ? l.source.y + pw : -l.source.y - pw
     const tx = dir > 0 ? l.target.y : -l.target.y
-    links.push({ id: `l${i}`, d: curve(sx, l.source.x, tx, l.target.x, true), depth: l.source.depth })
+    links.push({ id: `l-${l.target.data.id}`, d: curve(sx, l.source.x, tx, l.target.x, true), depth: l.source.depth })
   })
 
   return finish(nodes, links)
@@ -403,9 +428,9 @@ function layoutOrg(outline: OutlineNode): MapResult {
     nodes.push(nodeOf(n, n.x - w / 2, n.y))
   })
 
-  root.links().forEach((l, i) => {
+  root.links().forEach((l) => {
     links.push({
-      id: `l${i}`,
+      id: `l-${l.target.data.id}`,
       d: curve(l.source.x, l.source.y + NODE_H, l.target.x, l.target.y, false),
       depth: l.source.depth,
     })
@@ -448,7 +473,7 @@ function layoutMind(outline: OutlineNode): MapResult {
   ]
   const GAP_ROOT = 62
 
-  sides.forEach(({ list, dir }, si) => {
+  sides.forEach(({ list, dir }) => {
     if (!list.length) return
     const sub = tree<OutlineNode>().nodeSize([GAP_SIBLING, GAP_DEPTH])(
       hierarchy({ ...outline, children: list }),
@@ -463,7 +488,7 @@ function layoutMind(outline: OutlineNode): MapResult {
       nodes.push(nodeOf(n, x, n.x - NODE_H / 2))
     })
 
-    sub.links().forEach((l, i) => {
+    sub.links().forEach((l) => {
       const goingRight = dir > 0
       const pw = nodeW(l.source.data)
       // 第一层从真实根的边缘出发（虚拟根不画，但连线得接上）
@@ -483,7 +508,7 @@ function layoutMind(outline: OutlineNode): MapResult {
         ? offset + tgtAway // 子框左缘
         : offset - tgtAway // 子框右缘
       links.push({
-        id: `m${si}-${i}`,
+        id: `m-${l.target.data.id}`,
         d: curve(fx, fy, tx, l.target.x, true),
         depth: l.source.depth,
       })
@@ -558,7 +583,7 @@ function layoutFishbone(outline: OutlineNode): MapResult {
     const tipX = bx - SPUR_X
     const tipY = side * SPUR_Y
 
-    links.push({ id: `sp${i}`, d: `M ${bx} 0 L ${tipX} ${tipY}`, depth: 1 })
+    links.push({ id: `sp-${kid.id}`, d: `M ${bx} 0 L ${tipX} ${tipY}`, depth: 1 })
 
     const w = nodeW(kid)
     nodes.push({
@@ -590,7 +615,7 @@ function layoutFishbone(outline: OutlineNode): MapResult {
         const step = 0.6 * scale
         const px = fromX - SPUR_X * step * (1 + j * 0.9)
         const py = fromY + side * SPUR_Y * step * (1 + j * 0.9)
-        links.push({ id: `ss${branch}-${j}`, d: `M ${fromX} ${fromY} L ${px} ${py}`, depth })
+        links.push({ id: `ss-${sub.id}`, d: `M ${fromX} ${fromY} L ${px} ${py}`, depth })
         nodes.push({
           id: sub.id,
           text: sub.text,

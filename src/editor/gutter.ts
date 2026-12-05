@@ -18,6 +18,8 @@ function labelOf(node: PMNode): string {
       return 'QUOTE'
     case 'codeBlock':
       return 'CODE'
+    case 'mindmapBlock':
+      return 'MAP'
     case 'horizontalRule':
       return 'HR'
     case 'image':

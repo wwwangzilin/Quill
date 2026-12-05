@@ -229,6 +229,13 @@ function block(node: JSONContent, ctx: Ctx, o: BlockOpts): string {
         .map((line) => para(run(line.replace(/ /g, '\u00A0'), { code: false }), { style: 'CodeBlock', ind: o.indent || undefined }))
         .join('')
     }
+    case 'mindmapBlock':
+      // Word 里没有可编辑的导图：按缩进大纲输出（和 .md 里一样可读）
+      return String(node.attrs?.source ?? '')
+        .split(/\r?\n/)
+        .filter((line) => line.trim())
+        .map((line) => para(run(line.replace(/ /g, '\u00A0'), { code: false }), { style: 'CodeBlock', ind: o.indent || undefined }))
+        .join('')
     case 'mathBlock':
       return String(node.attrs?.latex ?? '')
         .split(/\r?\n/)

@@ -1,5 +1,5 @@
 // 思维导图：大纲提取（段落不进导图、小说按章名）、三种排版的连线几何、OPML / Markdown 导出
-import { extractOutline, computeMap, pruneFolded, defaultFolded, foldableIds, countNodes, fmtWords, boxWidth } from './src/core/mindmap.ts'
+import { editableText, extractOutline, computeMap, pruneFolded, defaultFolded, foldableIds, countNodes, fmtWords, boxWidth } from './src/core/mindmap.ts'
 import { toOpml, toMarkdownOutline, xmlEscape } from './src/core/mindmapExport.ts'
 
 let ok = 0
@@ -173,5 +173,44 @@ eq('OPML 标签配对（开 = 闭 + 自闭合）', [(opml.match(/<outline /g) ||
 eq('xmlEscape 去掉非法控制字符', xmlEscape('a\u0001b\u000bc'), 'abc')
 eq('Markdown 大纲：根作一级标题，其余嵌套列表', toMarkdownOutline(small), '# A & B <1>\n\n- 带"引号"\n  - 换行 的字\n- 平级\n')
 eq('Markdown 大纲：空根只有标题', toMarkdownOutline(mk('root', '')), '# 未命名\n\n')
+
+/* ---------------- 任务列表的勾选标记 / 改名初始值 ---------------- */
+
+{
+  const para = (t) => ({ type: 'paragraph', content: t ? [{ type: 'text', text: t }] : [] })
+  const task = (t, checked, sub) => ({
+    type: 'taskItem',
+    attrs: { checked },
+    content: [para(t), ...(sub ? [{ type: 'taskList', content: sub }] : [])],
+  })
+  const doc = {
+    type: 'doc',
+    content: [
+      { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: '计划' }] },
+      {
+        type: 'taskList',
+        content: [
+          task('已完成的父任务', true, [task('没做的子任务', false), task('做完的子任务', true), task('', true)]),
+          task('没做的父任务', false, [task('子任务X', false)]),
+        ],
+      },
+      { type: 'bulletList', content: [{ type: 'listItem', content: [para('普通条目')] }, { type: 'listItem', content: [para('')] }] },
+    ],
+  }
+  const root = extractOutline(doc, 'T')
+  const plan = root.children[0]
+  const [doneP, todoP, plain, blank] = plan.children
+  eq('顶层任务带自己的勾选标记', [doneP.text, todoP.text], ['☑ 已完成的父任务', '☐ 没做的父任务'])
+  eq('子任务各带各的标记，不继承父项', doneP.children.map((c) => c.text), ['☐ 没做的子任务', '☑ 做完的子任务', '(空)'])
+  eq('未完成父项下的子任务', todoP.children[0].text, '☐ 子任务X')
+  eq('普通列表项没有标记，空项显示占位', [plain.text, blank.text], ['普通条目', '(空)'])
+  eq('改名初始值是原文：不含 ☑ / ☐', editableText(root, doneP.path, '?'), '已完成的父任务')
+  eq('改名初始值：子任务也不含标记', editableText(root, doneP.children[0].path, '?'), '没做的子任务')
+  eq('改名初始值：空项是空串而不是「(空)」', editableText(root, blank.path, '?'), '')
+  eq('改名初始值：标题是原文', editableText(root, plan.path, '?'), '计划')
+  eq('找不到节点就退回显示文字', editableText(root, [9, 9], '兜底'), '兜底')
+  const empty = extractOutline({ type: 'doc', content: [{ type: 'heading', attrs: { level: 2 }, content: [] }] }, 'T')
+  eq('空标题：显示占位，原文为空', [empty.children[0].text, empty.children[0].raw], ['(空标题)', ''])
+}
 
 console.log(`test-mindmap: ${ok} 项断言通过`)
