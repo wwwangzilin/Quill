@@ -100,6 +100,70 @@ pub fn commit_all(dir: &Path, message: &str) -> Result<Option<String>, String> {
     Ok(Some(head.trim().to_string()))
 }
 
+/// 「保存」用的提交：和 `commit_all` 一样，但会把**短时间内连续的同一篇保存**并进上一个提交。
+///
+/// 自动保存在停手 ~1.4 秒后触发，认真写一小时能产出几百个提交，历史列表和仓库体积都会膨胀，
+/// `git add -A` 的开销也跟着提交数涨。这里按「这一分钟写的算一次」折叠：
+/// 上一个提交必须同时满足才会被 amend ——
+///   1. 提交说明和这次完全一样（即同一篇文档的自动保存，不会吞掉别的操作）；
+///   2. 它的**作者时间**距现在不超过 `window_secs`。amend 不会改作者时间，所以窗口是从这一簇
+///      保存的第一次开始算的，不会因为一直在写而无限续命、最后整个下午只剩一个提交；
+///   3. 还没推到远端 —— 已推送的提交改写会导致下次 push 被拒。
+/// 任何一步判断不了都退回普通新提交，宁可多一个提交也不改写历史。
+pub fn commit_all_coalescing(
+    dir: &Path,
+    message: &str,
+    window_secs: i64,
+) -> Result<Option<String>, String> {
+    run(dir, &["add", "-A", "--", "."])?;
+    let status = run(dir, &["status", "--porcelain"])?;
+    if status.trim().is_empty() {
+        return Ok(None);
+    }
+    if can_amend(dir, message, window_secs)
+        && run(dir, &["commit", "-q", "--amend", "-m", message]).is_ok()
+    {
+        let head = run(dir, &["rev-parse", "HEAD"])?;
+        return Ok(Some(head.trim().to_string()));
+    }
+    run(dir, &["commit", "-q", "-m", message])?;
+    let head = run(dir, &["rev-parse", "HEAD"])?;
+    Ok(Some(head.trim().to_string()))
+}
+
+fn can_amend(dir: &Path, message: &str, window_secs: i64) -> bool {
+    // %at = 作者时间（amend 不会改它），%s = 标题
+    let Ok(out) = run(dir, &["log", "-1", "--pretty=format:%at%x1f%s"]) else {
+        return false; // 还没有任何提交
+    };
+    let mut parts = out.trim_end().splitn(2, '\u{1f}');
+    let (Some(at), Some(subject)) = (parts.next(), parts.next()) else {
+        return false;
+    };
+    let Ok(at) = at.trim().parse::<i64>() else {
+        return false;
+    };
+    if subject != message {
+        return false;
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    // now < at：系统时钟被往回拨过，别猜
+    if now < at || now - at > window_secs {
+        return false;
+    }
+    match ahead_count(dir) {
+        // 有上游：HEAD 还没推上去才能改
+        Some(n) => n > 0,
+        // 没有上游：只有在根本没配远端时才安全
+        None => run(dir, &["remote"])
+            .map(|r| r.trim().is_empty())
+            .unwrap_or(false),
+    }
+}
+
 #[derive(serde::Serialize)]
 pub struct CommitInfo {
     pub hash: String,
@@ -490,5 +554,49 @@ mod tests {
         // 整库历史不受影响
         assert_eq!(log(&dir, 50).unwrap().len(), 4);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn 保存提交_一分钟内同一篇合并_换篇或超窗口或已推送则不合并() {
+        let base = std::env::temp_dir().join(format!("quill-git-coalesce-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let dir = base.join("work");
+        let remote = base.join("remote.git");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&remote).unwrap();
+        git(&remote, &["init", "-q", "--bare"]);
+        git(&dir, &["init", "-q"]);
+        git(&dir, &["config", "user.name", "t"]);
+        git(&dir, &["config", "user.email", "t@t"]);
+        git(&dir, &["config", "commit.gpgsign", "false"]);
+        let count = |d: &Path| log(d, 50).unwrap().len();
+        let save = |text: &str, msg: &str, window: i64| {
+            std::fs::write(dir.join("a.md"), text).unwrap();
+            commit_all_coalescing(&dir, msg, window).unwrap().unwrap()
+        };
+
+        // 没有远端：同一篇、窗口内 -> 合并成一个提交
+        save("v1", "更新《A》", 60);
+        save("v2", "更新《A》", 60);
+        assert_eq!(count(&dir), 1);
+        assert_eq!(show_at(&dir, "HEAD", "a.md").unwrap().trim(), "v2");
+        // 换一篇（说明不同）-> 新提交
+        save("v3", "更新《B》", 60);
+        assert_eq!(count(&dir), 2);
+        // 超出窗口 -> 新提交
+        save("v4", "更新《B》", -1);
+        assert_eq!(count(&dir), 3);
+
+        // 有远端：推送之前的提交可以改写，推送之后的不能
+        git(&dir, &["remote", "add", "origin", remote.to_str().unwrap()]);
+        git(&dir, &["push", "-q", "-u", "origin", "HEAD"]);
+        save("v5", "更新《B》", 60);
+        assert_eq!(count(&dir), 4, "HEAD 已在远端，必须另起提交");
+        save("v6", "更新《B》", 60);
+        assert_eq!(count(&dir), 4, "新提交还没推送，可以合并");
+        // 没有改动 -> None
+        assert!(commit_all_coalescing(&dir, "更新《B》", 60).unwrap().is_none());
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

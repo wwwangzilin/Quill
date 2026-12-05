@@ -6,6 +6,19 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use crate::git;
 
+/** 自动保存提交合并窗口（秒）：同一篇文档一分钟内的连续保存，折成一个提交 */
+pub(super) const SAVE_COALESCE_SECS: i64 = 60;
+
+/** 专门给「保存」用的提交：短时间内同一篇的连续保存并进同一个提交（见 `git::commit_all_coalescing`） */
+pub(super) fn commit_save(dir: &Path, message: &str) -> Option<String> {
+    if !git::has_repo(dir) {
+        return None;
+    }
+    git::commit_all_coalescing(dir, message, SAVE_COALESCE_SECS)
+        .ok()
+        .flatten()
+}
+
 /// FNV-1a 32 —— 手写的，只为「这一版还是不是我看到的那一版」这一个判断。
 ///
 /// 不是密码学哈希。它防的是**内容错位**（文件在别处被改过，按老坐标写回去

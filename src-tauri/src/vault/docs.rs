@@ -6,7 +6,8 @@ use serde::Serialize;
 
 use super::util::{
     atomic_write,
-    commit, count_chars, fnv1a32, ms, now_secs, safe_name, title_to_file, unique_file, SAVE_LOCK,
+    commit, commit_save, count_chars, fnv1a32, ms, now_secs, safe_name, title_to_file, unique_file,
+    SAVE_LOCK,
 };
 use super::meta::{read_meta, write_meta};
 use super::trash::{ensure_trash, trash_path};
@@ -222,7 +223,7 @@ pub fn save(
         }
     }
 
-    let commit = commit(dir, &format!("更新《{}》", title.trim()));
+    let commit = commit_save(dir, &format!("更新《{}》", title.trim()));
     Ok(SaveResult {
         file: current,
         commit,
