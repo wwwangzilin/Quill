@@ -55,6 +55,7 @@ import { renumber } from './core/renumber'
 import { loadStats } from './core/readStats'
 import { loadStatuses } from './core/shelfStatus'
 import { lazyView } from './ui/lazyView'
+import Presence from './ui/Presence'
 import {
   cycleTarget,
   fallbackAfterClose,
@@ -798,30 +799,42 @@ export default function App() {
           阅读模式 · 点这里退出
         </button>
       )}
-      <ShortcutsPanel open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      <StatsPanel open={statsOpen} onClose={() => setStatsOpen(false)} />
-      <AnnotCenter
-        open={annotOpen}
-        docs={docs}
-        onClose={() => setAnnotOpen(false)}
-        onOpenDoc={(id) => void openDoc(id)}
-      />
-      <GlobalReview
-        open={globalReviewOpen}
-        docs={docs}
-        onClose={() => setGlobalReviewOpen(false)}
-        onOpenDoc={(id) => void openDoc(id)}
-      />
-      <TrashPanel
-        open={trashOpen}
-        onClose={() => setTrashOpen(false)}
-        onChanged={() => void refreshDocs()}
-      />
-      <QuickCapture
-        open={quickOpen}
-        onClose={() => setQuickOpen(false)}
-        onSubmit={(text) => void quickCapture(text)}
-      />
+      <Presence show={shortcutsOpen}>
+        <ShortcutsPanel open onClose={() => setShortcutsOpen(false)} />
+      </Presence>
+      <Presence show={statsOpen}>
+        <StatsPanel open onClose={() => setStatsOpen(false)} />
+      </Presence>
+      <Presence show={annotOpen}>
+        <AnnotCenter
+          open
+          docs={docs}
+          onClose={() => setAnnotOpen(false)}
+          onOpenDoc={(id) => void openDoc(id)}
+        />
+      </Presence>
+      <Presence show={globalReviewOpen}>
+        <GlobalReview
+          open
+          docs={docs}
+          onClose={() => setGlobalReviewOpen(false)}
+          onOpenDoc={(id) => void openDoc(id)}
+        />
+      </Presence>
+      <Presence show={trashOpen}>
+        <TrashPanel
+          open
+          onClose={() => setTrashOpen(false)}
+          onChanged={() => void refreshDocs()}
+        />
+      </Presence>
+      <Presence show={quickOpen}>
+        <QuickCapture
+          open
+          onClose={() => setQuickOpen(false)}
+          onSubmit={(text) => void quickCapture(text)}
+        />
+      </Presence>
       <CommandPalette
         docs={docs}
         commands={paletteCommands}
@@ -835,18 +848,20 @@ export default function App() {
         两条数据来源、**同一个组件**，所以界面完全一致。
         （上一版给超大文档另写了个 LightReader，界面跟这儿对不上。）
       */}
-      <AiChatPanel
-        open={chatOpen && Boolean(doc)}
-        vaultMode={vaultMode}
-        onOpenSource={(file, needle) =>
-          /* 打开那篇，再用编辑器自己扫一遍这个短语落位 —— 不靠行号换算 */
-          jumpToHit({ file, title: '', nth: 0, line: 0, snippet: '' }, needle)
-        }
-        title={doc?.title ?? ''}
-        content={doc?.content ?? null}
-        onClose={() => setChatOpen(false)}
-        onInsert={insertToEnd}
-      />
+      <Presence show={chatOpen && Boolean(doc)}>
+        <AiChatPanel
+          open
+          vaultMode={vaultMode}
+          onOpenSource={(file, needle) =>
+            /* 打开那篇，再用编辑器自己扫一遍这个短语落位 —— 不靠行号换算 */
+            jumpToHit({ file, title: '', nth: 0, line: 0, snippet: '' }, needle)
+          }
+          title={doc?.title ?? ''}
+          content={doc?.content ?? null}
+          onClose={() => setChatOpen(false)}
+          onInsert={insertToEnd}
+        />
+      </Presence>
       <TitleBar
         asideShown={asideShown}
         onToggleAside={() => setAsideOpen((v) => !v)}
@@ -1084,13 +1099,15 @@ export default function App() {
           </div>
         </div>
 
-        {historyOpen && doc && (
-          <HistoryDrawer
-            file={doc.id}
-            onClose={() => setHistoryOpen(false)}
-            onRestored={() => void openDoc(doc.id)}
-          />
-        )}
+        <Presence show={Boolean(historyOpen && doc)} variant="slide-right">
+          {historyOpen && doc && (
+            <HistoryDrawer
+              file={doc.id}
+              onClose={() => setHistoryOpen(false)}
+              onRestored={() => void openDoc(doc.id)}
+            />
+          )}
+        </Presence>
 
         <SprintDock
           editor={liveEditor}
@@ -1099,39 +1116,53 @@ export default function App() {
           onPanelClose={() => setSprintOpen(false)}
         />
 
-        {typesetOpen && doc && <TypesetDialog editor={liveEditor} onClose={() => setTypesetOpen(false)} />}
+        <Presence show={Boolean(typesetOpen && doc)}>
+          {typesetOpen && doc && <TypesetDialog editor={liveEditor} onClose={() => setTypesetOpen(false)} />}
+        </Presence>
 
-        {publishOpen && doc && <PublishDialog editor={liveEditor} title={doc.title} onClose={() => setPublishOpen(false)} />}
+        <Presence show={Boolean(publishOpen && doc)}>
+          {publishOpen && doc && <PublishDialog editor={liveEditor} title={doc.title} onClose={() => setPublishOpen(false)} />}
+        </Presence>
 
         {doc && <CardHover editor={liveEditor} cards={cards} />}
-        {cardsOpen && doc && <CardsPanel editor={liveEditor} onChange={setCards} onClose={() => setCardsOpen(false)} />}
-        {analyzeOpen && doc && <AnalyzePanel editor={liveEditor} onClose={() => setAnalyzeOpen(false)} />}
+        <Presence show={Boolean(cardsOpen && doc)} variant="slide-right">
+          {cardsOpen && doc && <CardsPanel editor={liveEditor} onChange={setCards} onClose={() => setCardsOpen(false)} />}
+        </Presence>
+        <Presence show={Boolean(analyzeOpen && doc)} variant="slide-right">
+          {analyzeOpen && doc && <AnalyzePanel editor={liveEditor} onClose={() => setAnalyzeOpen(false)} />}
+        </Presence>
 
-        {lintOpen && doc && <LintPanel editor={liveEditor} cards={cards} onClose={() => setLintOpen(false)} />}
+        <Presence show={Boolean(lintOpen && doc)} variant="slide-right">
+          {lintOpen && doc && <LintPanel editor={liveEditor} cards={cards} onClose={() => setLintOpen(false)} />}
+        </Presence>
 
-        {draftsOpen && doc && (
-          <DraftsDrawer
-            doc={doc}
-            onClose={() => setDraftsOpen(false)}
-            onAdopted={() => void openDoc(doc.id)}
-          />
-        )}
+        <Presence show={Boolean(draftsOpen && doc)} variant="slide-right">
+          {draftsOpen && doc && (
+            <DraftsDrawer
+              doc={doc}
+              onClose={() => setDraftsOpen(false)}
+              onAdopted={() => void openDoc(doc.id)}
+            />
+          )}
+        </Presence>
 
-        {commentsOpen && (doc || longform) && (
-          <CommentsPanel
-            open={commentsOpen}
-            onClose={() => setCommentsOpen(false)}
-            comments={comments}
-            draft={commentDraft}
-            onDraftDone={() => setCommentDraft(null)}
-            onSave={saveComment}
-            onDelete={removeComment}
-            onJump={jumpToComment}
-            focusId={commentFocus}
-            docId={longform?.id ?? doc!.id}
-            docTitle={longform?.title ?? doc!.title}
-          />
-        )}
+        <Presence show={Boolean(commentsOpen && (doc || longform))} variant="slide-right">
+          {commentsOpen && (doc || longform) && (
+            <CommentsPanel
+              open={commentsOpen}
+              onClose={() => setCommentsOpen(false)}
+              comments={comments}
+              draft={commentDraft}
+              onDraftDone={() => setCommentDraft(null)}
+              onSave={saveComment}
+              onDelete={removeComment}
+              onJump={jumpToComment}
+              focusId={commentFocus}
+              docId={longform?.id ?? doc!.id}
+              docTitle={longform?.title ?? doc!.title}
+            />
+          )}
+        </Presence>
 
         {/*
           右侧栏：外观这类设置，调的时候不用离开正文。
@@ -1146,22 +1177,24 @@ export default function App() {
         </aside>
       </div>
 
-      {conflict && (
-        <ConflictDialog
-          info={conflict}
-          onKeepMine={() => void keepMine()}
-          onTakeDisk={() => void takeDisk()}
-          onMerge={() => void resolveMerge()}
-          onAutoMerge={() => void autoMergeConflict()}
-          onAdoptRename={() => void adoptRename()}
-          onSaveAsNew={() => void saveAsNew()}
-          onRestoreHistory={() => {
-            setHistoryOpen(true)
-            toast.info('在历史里挑一版恢复', '恢复会把这一篇重新写回仓库')
-          }}
-          onLater={laterConflict}
-        />
-      )}
+      <Presence show={Boolean(conflict)}>
+        {conflict && (
+          <ConflictDialog
+            info={conflict}
+            onKeepMine={() => void keepMine()}
+            onTakeDisk={() => void takeDisk()}
+            onMerge={() => void resolveMerge()}
+            onAutoMerge={() => void autoMergeConflict()}
+            onAdoptRename={() => void adoptRename()}
+            onSaveAsNew={() => void saveAsNew()}
+            onRestoreHistory={() => {
+              setHistoryOpen(true)
+              toast.info('在历史里挑一版恢复', '恢复会把这一篇重新写回仓库')
+            }}
+            onLater={laterConflict}
+          />
+        )}
+      </Presence>
 
       <StatusBar
         saving={longform ? longformSaving : saving}

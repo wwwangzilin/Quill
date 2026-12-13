@@ -1,0 +1,75 @@
+/* ============================ 退场动画 ============================
+ * 配合 ui/Presence.tsx：`show` 变假后，壳上挂 data-leaving，子元素播一段退场再被卸载。
+ * 退场用独立的 translate / scale 属性，不覆盖元素自己的 transform（有的弹窗靠 transform 居中）。 */
+
+.presence {
+  display: contents;
+}
+.presence[data-leaving] > * {
+  pointer-events: none;
+  animation: presence-pop-out 0.18s var(--ease) both !important;
+}
+.presence[data-leaving][data-variant='fade'] > * {
+  animation-name: presence-fade-out !important;
+}
+.presence[data-leaving][data-variant='slide-right'] > * {
+  animation-name: presence-slide-right-out !important;
+}
+.presence[data-leaving][data-variant='slide-left'] > * {
+  animation-name: presence-slide-left-out !important;
+}
+.presence[data-leaving][data-variant='slide-up'] > * {
+  animation-name: presence-slide-up-out !important;
+}
+@keyframes presence-pop-out {
+  to {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 6px;
+  }
+}
+@keyframes presence-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes presence-slide-right-out {
+  to {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+@keyframes presence-slide-left-out {
+  to {
+    opacity: 0;
+    translate: -28px 0;
+  }
+}
+@keyframes presence-slide-up-out {
+  to {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+/* 带遮罩的弹窗：遮罩只淡出；里面的对话框收小下沉。
+   否则整块全屏遮罩一起缩 3%，边缘会露出一圈 */
+.presence[data-leaving] > [class*='mask'] {
+  animation-name: presence-fade-out !important;
+}
+.presence[data-leaving] > [class*='mask'] > * {
+  animation: presence-pop-out 0.18s var(--ease) both;
+}
+
+/* ---- 提示（toast）退场：向右滑出并淡掉；留下的空位由 useFlip 让邻居滑上来补 ---- */
+.toast.leaving {
+  pointer-events: none;
+  animation: toast-out 0.22s var(--ease) both !important;
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    translate: 28px 0;
+    scale: 0.96;
+  }
+}

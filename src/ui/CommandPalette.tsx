@@ -4,6 +4,7 @@ import type { DocMeta } from '../core/types'
 import { formatWhen } from '../core/time'
 import { searchVault, type DocSearchHit } from '../core/searchDocs'
 import { hintOf } from '../core/shortcuts'
+import Presence from './Presence'
 
 export interface PaletteCommand {
   id: string
@@ -201,7 +202,8 @@ export default function CommandPalette({ docs, commands, onPickDoc, recent = [],
     el?.scrollIntoView({ block: 'nearest' })
   }, [index, open])
 
-  if (!open) return null
+  // 返回 Presence 而不是 null：它一直挂着，关闭时才能播完退场动画再卸载
+  if (!open) return <Presence show={false}>{null}</Presence>
 
   const runRow = (row: Row) => {
     setOpen(false)
@@ -238,91 +240,93 @@ export default function CommandPalette({ docs, commands, onPickDoc, recent = [],
   let lastKind: Row['kind'] | null = null
 
   return (
-    <div className="palette-mask" onMouseDown={() => setOpen(false)}>
-      <div className="palette" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="palette-head">
-          <span className="palette-icon">
-            <Glyph g="⌕" />
-          </span>
-          <input
-            ref={inputRef}
-            className="palette-input"
-            value={query}
-            placeholder="搜索文档、正文或执行命令…"
-            spellCheck={false}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onKeyDown}
-          />
-          <span className="palette-kbd">{hintOf('palette')}</span>
-        </div>
+    <Presence show>
+      <div className="palette-mask" onMouseDown={() => setOpen(false)}>
+        <div className="palette" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="palette-head">
+            <span className="palette-icon">
+              <Glyph g="⌕" />
+            </span>
+            <input
+              ref={inputRef}
+              className="palette-input"
+              value={query}
+              placeholder="搜索文档、正文或执行命令…"
+              spellCheck={false}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            <span className="palette-kbd">{hintOf('palette')}</span>
+          </div>
 
-        <div className="palette-list" ref={listRef}>
-          {rows.length === 0 && (
-            <div className="palette-empty">
-              {searching ? '正在搜索正文…' : `没有匹配「${query}」的文档或命令`}
-            </div>
-          )}
-          {rows.map((row, i) => {
-            const header = row.kind !== lastKind ? GROUP_TITLE[row.kind] : null
-            lastKind = row.kind
-            const active = i === index
-            return (
-              <div key={row.key}>
-                {header && <div className="palette-group">{header}</div>}
-                <div
-                  className={'palette-row' + (active ? ' on' : '')}
-                  data-idx={i}
-                  onMouseEnter={() => setIndex(i)}
-                  onMouseDown={(e) => {
-                    e.preventDefault()
-                    runRow(row)
-                  }}
-                >
-                  <span className="palette-kind">
-                    <Glyph
-                      g={
-                        row.kind === 'cmd'
-                          ? (row.cmd.icon ?? '⌘')
-                          : row.kind === 'body'
-                            ? '📄'
-                            : '▤'
-                      }
-                    />
-                  </span>
-                  <span className="palette-title">
-                    {row.kind === 'doc' || row.kind === 'recent'
-                      ? highlight(row.doc.title || '未命名', query)
-                      : row.kind === 'body'
-                        ? highlight(row.hit.title || row.hit.file, query)
-                        : row.cmd.title}
-                    {row.kind === 'body' && (
-                      <span className="palette-snippet">
-                        {highlight(row.hit.snippet, query)}
-                      </span>
-                    )}
-                    {row.kind === 'recent' && (
-                      <span className="palette-snippet">上次编辑 {formatWhen(row.doc.updatedAt)}</span>
-                    )}
-                  </span>
-                  <span className="palette-hint">
-                    {row.kind === 'cmd'
-                      ? row.cmd.hint
-                      : row.kind === 'body'
-                        ? `第 ${row.hit.line} 行`
-                        : formatWhen(row.doc.updatedAt)}
-                  </span>
-                </div>
+          <div className="palette-list" ref={listRef}>
+            {rows.length === 0 && (
+              <div className="palette-empty">
+                {searching ? '正在搜索正文…' : `没有匹配「${query}」的文档或命令`}
               </div>
-            )
-          })}
-          {searching && rows.length > 0 && <div className="palette-empty">正在搜索正文…</div>}
-        </div>
-        <div className="palette-foot">
-          <span>↑↓ 选择</span>
-          <span>Enter 打开</span>
-          <span>Esc 关闭</span>
+            )}
+            {rows.map((row, i) => {
+              const header = row.kind !== lastKind ? GROUP_TITLE[row.kind] : null
+              lastKind = row.kind
+              const active = i === index
+              return (
+                <div key={row.key}>
+                  {header && <div className="palette-group">{header}</div>}
+                  <div
+                    className={'palette-row' + (active ? ' on' : '')}
+                    data-idx={i}
+                    onMouseEnter={() => setIndex(i)}
+                    onMouseDown={(e) => {
+                      e.preventDefault()
+                      runRow(row)
+                    }}
+                  >
+                    <span className="palette-kind">
+                      <Glyph
+                        g={
+                          row.kind === 'cmd'
+                            ? (row.cmd.icon ?? '⌘')
+                            : row.kind === 'body'
+                              ? '📄'
+                              : '▤'
+                        }
+                      />
+                    </span>
+                    <span className="palette-title">
+                      {row.kind === 'doc' || row.kind === 'recent'
+                        ? highlight(row.doc.title || '未命名', query)
+                        : row.kind === 'body'
+                          ? highlight(row.hit.title || row.hit.file, query)
+                          : row.cmd.title}
+                      {row.kind === 'body' && (
+                        <span className="palette-snippet">
+                          {highlight(row.hit.snippet, query)}
+                        </span>
+                      )}
+                      {row.kind === 'recent' && (
+                        <span className="palette-snippet">上次编辑 {formatWhen(row.doc.updatedAt)}</span>
+                      )}
+                    </span>
+                    <span className="palette-hint">
+                      {row.kind === 'cmd'
+                        ? row.cmd.hint
+                        : row.kind === 'body'
+                          ? `第 ${row.hit.line} 行`
+                          : formatWhen(row.doc.updatedAt)}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+            {searching && rows.length > 0 && <div className="palette-empty">正在搜索正文…</div>}
+          </div>
+          <div className="palette-foot">
+            <span>↑↓ 选择</span>
+            <span>Enter 打开</span>
+            <span>Esc 关闭</span>
+          </div>
         </div>
       </div>
-    </div>
+    </Presence>
   )
 }

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Glyph } from './Icon'
 import type { JSONContent } from '@tiptap/core'
 import { formatWhen, groupOf } from '../core/time'
 import { storage } from '../core/storage'
 import { TEMPLATES } from '../core/templates'
 import Heatmap from './Heatmap'
+import { useFlip } from './useFlip'
 import Bookshelf3D from './Bookshelf3D'
 import ShelfSorter from './ShelfSorter'
 import { useSetting } from '../core/settings'
@@ -192,6 +193,9 @@ export default function Sidebar({
   }, [centerId])
   const kw = q.trim()
   let stagger = 0
+  const listRef = useRef<HTMLDivElement>(null)
+  // 新建 / 删除 / 排序 / 换分组之后，其余文档滑过去补位
+  useFlip(listRef, groups.map((g) => g.key + ':' + g.items.map((d) => d.id).join(',')).join('|'))
 
   return (
     <aside className={'sidebar' + (hidden ? ' hidden' : '')}>
@@ -341,7 +345,7 @@ export default function Sidebar({
         </div>
       )}
 
-      <div className="doc-list">
+      <div className="doc-list" ref={listRef}>
         {total === 0 && (
           <div className="empty-hint">
             <div className="empty-mark">
@@ -363,6 +367,7 @@ export default function Sidebar({
                     'doc-item' + (d.id === activeId ? ' active' : '') + (shelfOpen && d.id === centerId && d.id !== activeId ? ' shelf-focus' : '')
                   }
                   data-doc-id={d.id}
+                  data-flip-id={d.id}
                   style={{ animationDelay: delay }}
                   onClick={() => {
                     setConfirmId(null)

@@ -20,7 +20,17 @@ interface Props {
   onNodePointerDown?: (e: React.PointerEvent, n: MapNode) => void
   onNodeDoubleClick?: (e: React.MouseEvent, n: MapNode) => void
   onToggleFold?: (n: MapNode) => void
-  onBackgroundClick?: () => void
+  /** 在背景（不是节点 / 折叠热区）上按下：平移、取消选中都从这里开始 */
+  onBackgroundPointerDown?: (e: React.PointerEvent) => void
+  /** 指定可见区域（缩放 / 平移后）；不传就是自动适应整张图 */
+  viewRect?: Rect | null
+}
+
+export interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
 }
 
 const PAD = 16
@@ -28,11 +38,16 @@ const PAD = 16
 /** 连线 id 形如 `l-<子节点 id>` / `m-…` / `sp-…` / `ss-…`：取出它连着的那个子节点 */
 const linkTarget = (id: string): string => id.replace(/^(?:l|m|sp|ss)-/, '')
 
-/** 整张图的 viewBox：包住所有节点，四周留白 */
-function viewBoxOf(map: MapResult): string {
-  if (!map.nodes.length) return '0 0 120 60'
+/** 「适应」时的可见区域：包住所有节点，四周留白 */
+export function mapRect(map: MapResult): Rect {
+  if (!map.nodes.length) return { x: 0, y: 0, w: 120, h: 60 }
   const { minX, minY, maxX, maxY } = map.bounds
-  return `${minX - PAD} ${minY - PAD} ${Math.max(40, maxX - minX) + PAD * 2} ${Math.max(26, maxY - minY) + PAD * 2}`
+  return {
+    x: minX - PAD,
+    y: minY - PAD,
+    w: Math.max(40, maxX - minX) + PAD * 2,
+    h: Math.max(26, maxY - minY) + PAD * 2,
+  }
 }
 
 /**
@@ -51,17 +66,21 @@ export default function MindMapSvg({
   onNodePointerDown,
   onNodeDoubleClick,
   onToggleFold,
-  onBackgroundClick,
+  onBackgroundPointerDown,
+  viewRect,
 }: Props) {
+  const vr = viewRect ?? mapRect(map)
   const flat = map.nodes.length > 0 && map.links.length === 0 && map.nodes.length > 1
   const dropNode = drop ? map.nodes.find((n) => n.id === drop.id) : undefined
   return (
     <svg
       ref={svgRef}
       className="mm-embed-svg"
-      viewBox={viewBoxOf(map)}
+      viewBox={`${vr.x} ${vr.y} ${vr.w} ${vr.h}`}
       preserveAspectRatio="xMidYMid meet"
-      onClick={onBackgroundClick}
+      // 节点 / 折叠热区的 pointerdown 都 stopPropagation 了，到这里的一定是背景。
+      // 不能用 onClick：节点上的 click 会冒泡上来，把刚选中的节点又取消掉
+      onPointerDown={onBackgroundPointerDown}
     >
       {map.links.map((l) => (
         <path
@@ -103,6 +122,8 @@ export default function MindMapSvg({
             <text x={12} y={n.h / 2}>
               {fitText(n.text, n.w - n.tw)}
             </text>
+            {/* 文字被截断时，悬停能看到全文 */}
+            {fitText(n.text, n.w - n.tw) !== n.text && <title>{n.text}</title>}
             {n.badge && (
               <text className="tail" x={n.w - 9} y={n.h / 2} textAnchor="end">
                 {n.badge}

@@ -30,8 +30,9 @@ import {
   serializeEmbed,
   shiftNode,
 } from '../core/mindmapEmbed'
-import MindMapSvg, { type DropHint } from '../ui/MindMapSvg'
+import MindMapSvg, { mapRect, type DropHint, type Rect } from '../ui/MindMapSvg'
 import { toast } from '../ui/toast'
+import { exportMapImage } from '../ui/mindmapImage'
 
 /**
  * 嵌在正文里的导图。
@@ -63,7 +64,6 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
   const [drag, setDrag] = useState<{ id: string; hover: DropHint } | null>(null)
-  const [rawText, setRawText] = useState<string | null>(null)
   /** 刚出现的节点（新建 / 展开 / 拖入）：播入场动画；换布局时整体重画连线 */
   const [entering, setEntering] = useState<ReadonlySet<string>>(() => new Set())
   const [redraw, setRedraw] = useState(false)
@@ -73,9 +73,12 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
   const quiet = useRef(false)
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
+  const [rawText, setRawText] = useState<string | null>(null)
 
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
+  /** 缩放 / 平移后的可见区域；null = 自动适应整张图（加节点时跟着变大） */
+  const [vb, setVb] = useState<Rect | null>(null)
 
   // 外部改了源文本（撤销 / 重做 / 粘贴）：重新解析，选中和折叠都作废
   useEffect(() => {
@@ -83,6 +86,7 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
     lastSrc.current = source
     const next = parseEmbed(source)
     quiet.current = true
+    setVb(null)
     treeRef.current = next
     setTree(next)
     setFolded(defaultFolded(next))
@@ -107,7 +111,101 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
   const outline = useMemo(() => pruneFolded(tree, folded), [tree, folded])
   const map = useMemo(() => computeMap(outline, layout), [outline, layout])
 
+  /* ---------- 缩放 / 平移 ---------- */
+  const base = useMemo(() => mapRect(map), [map])
+  const rect = vb ?? base
+  const zoom = base.w / rect.w
+  const baseRef = useRef(base)
+  const vbRef = useRef(vb)
+  baseRef.current = base
+  vbRef.current = vb
+
+  /** 以 (cx, cy)（屏幕坐标）为锚点缩放 f 倍；不给锚点就以可见区域中心。倍数限制在 25%~500% */
+  const zoomBy = useCallback((f: number, cx?: number, cy?: number) => {
+    const b = baseRef.current
+    const cur = vbRef.current ?? b
+    const k = b.w / cur.w
+    const nk = Math.min(5, Math.max(0.25, k * f))
+    const ff = nk / k
+    if (Math.abs(ff - 1) < 1e-4) return
+    const m = svgRef.current?.getScreenCTM()
+    const a =
+      cx != null && cy != null && m
+        ? { x: (cx - m.e) / m.a, y: (cy - m.f) / m.d }
+        : { x: cur.x + cur.w / 2, y: cur.y + cur.h / 2 }
+    setVb({ x: a.x - (a.x - cur.x) / ff, y: a.y - (a.y - cur.y) / ff, w: cur.w / ff, h: cur.h / ff })
+  }, [])
+  const fitView = useCallback(() => setVb(null), [])
+
+  // Ctrl / Cmd + 滚轮（触控板双指捏合也是它）缩放，以指针位置为中心；
+  // 普通滚轮不拦，页面照常滚。wheel 必须用原生的非被动监听才能 preventDefault，React 的 onWheel 是被动的
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      zoomBy(Math.exp(-e.deltaY * 0.0022), e.clientX, e.clientY)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [zoomBy])
+
+  /** 背景上按下：拖动平移；没拖动（只是点了一下）就取消选中 */
+  const onBackgroundPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return
+    const m = svgRef.current?.getScreenCTM()
+    if (!m) return
+    const start = vbRef.current ?? baseRef.current
+    const sx = e.clientX
+    const sy = e.clientY
+    let moved = false
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - sx
+      const dy = ev.clientY - sy
+      if (!moved && Math.abs(dx) + Math.abs(dy) > 4) moved = true
+      if (moved) setVb({ ...start, x: start.x - dx / m.a, y: start.y - dy / m.d })
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      if (!moved) {
+        setSelected(null)
+        window.setTimeout(() => wrapRef.current?.focus(), 0)
+      }
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
   const selectedNode = selected ? findById(tree, selected) : null
+
+  // 对比前后两帧的节点集合，找出「新出现」的：这一步放在 layout effect 里，
+  // 在浏览器绘制之前就把 enter 类挂上，新节点不会先以完整样子闪一下再开始动画
+  useLayoutEffect(() => {
+    const ids = new Set(map.nodes.map((n) => n.id))
+    const prev = prevIds.current
+    prevIds.current = ids
+    const later = (fn: () => void, ms: number) => {
+      timers.current.push(window.setTimeout(fn, ms))
+    }
+    if (prevLayout.current !== layout) {
+      prevLayout.current = layout
+      quiet.current = false
+      setVb(null)
+      setRedraw(true)
+      later(() => setRedraw(false), 700)
+      return
+    }
+    if (!prev || quiet.current) {
+      quiet.current = false
+      return
+    }
+    const fresh = [...ids].filter((id) => !prev.has(id))
+    if (!fresh.length) return
+    setEntering(new Set(fresh))
+    later(() => setEntering(new Set()), 650)
+  }, [map, layout])
 
   // 对比前后两帧的节点集合，找出「新出现」的：这一步放在 layout effect 里，
   // 在浏览器绘制之前就把 enter 类挂上，新节点不会先以完整样子闪一下再开始动画
@@ -232,6 +330,27 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
 
   /* ---------- 键盘 ---------- */
 
+  /** 方向键在节点间移动选中：← 父节点，→ 第一个子节点（折叠着就先展开），↑ ↓ 同级的上一个 / 下一个；还没选中就选根 */
+  const navigate = useCallback((key: string) => {
+    const cur = treeRef.current
+    const f = selected ? findById(cur, selected) : null
+    if (!f) {
+      setSelected(cur.id)
+      return
+    }
+    if (key === 'ArrowLeft') {
+      if (f.parent) setSelected(f.parent.id)
+    } else if (key === 'ArrowRight') {
+      const first = f.node.children[0]
+      if (!first) return
+      expand(f.node.id)
+      setSelected(first.id)
+    } else if (f.parent) {
+      const sib = f.parent.children[f.index + (key === 'ArrowUp' ? -1 : 1)]
+      if (sib) setSelected(sib.id)
+    }
+  }, [selected])
+
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (editing || rawText !== null) return // 输入框自己处理按键
@@ -239,6 +358,26 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
       const swallow = () => {
         e.preventDefault()
         e.stopPropagation()
+      }
+      if (e.key === '+' || e.key === '=') {
+        swallow()
+        zoomBy(1.25)
+        return
+      }
+      if (e.key === '-' || e.key === '_') {
+        swallow()
+        zoomBy(1 / 1.25)
+        return
+      }
+      if (e.key === '0') {
+        swallow()
+        fitView()
+        return
+      }
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.startsWith('Arrow')) {
+        swallow()
+        navigate(e.key)
+        return
       }
       if (e.key === 'Escape') {
         if (id) {
@@ -280,7 +419,7 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
         restructure(outdentNode, id)
       }
     },
-    [addChild, addSibling, editing, rawText, remove, restructure, selected, startEdit, toggleFold],
+    [addChild, addSibling, editing, fitView, navigate, rawText, remove, restructure, selected, startEdit, toggleFold, zoomBy],
   )
 
   /* ---------- 拖动（换层级 / 排顺序） ---------- */
@@ -379,7 +518,7 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
       height: Math.max(24, m.d * editNode.h),
       fontSize: Math.max(11, 12.5 * m.a),
     })
-  }, [editNode, map])
+  }, [editNode, map, vb])
 
   /* ---------- 源码视图 ---------- */
 
@@ -421,6 +560,22 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
             </option>
           ))}
         </select>
+        <span className="mm-embed-zoom" title="Ctrl + 滚轮缩放；拖动空白处平移；0 键回到适应">
+          <button type="button" className="mm-embed-btn" onClick={() => zoomBy(1 / 1.25)} title="缩小（-）">
+            －
+          </button>
+          <button
+            type="button"
+            className={'mm-embed-btn mm-embed-pct' + (vb ? ' on' : '')}
+            onClick={fitView}
+            title="适应窗口（0）"
+          >
+            {vb ? `${Math.round(zoom * 100)}%` : '适应'}
+          </button>
+          <button type="button" className="mm-embed-btn" onClick={() => zoomBy(1.25)} title="放大（+）">
+            ＋
+          </button>
+        </span>
         <button type="button" className="mm-embed-btn" onClick={unfoldAll} title="展开所有分支">
           展开
         </button>
@@ -435,6 +590,22 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
         >
           源码
         </button>
+        <button
+          type="button"
+          className="mm-embed-btn"
+          onClick={() => svgRef.current && void exportMapImage(svgRef.current, base, tree.raw || '导图', 'png')}
+          title="导出整张图为 PNG（2 倍图）"
+        >
+          PNG
+        </button>
+        <button
+          type="button"
+          className="mm-embed-btn"
+          onClick={() => svgRef.current && void exportMapImage(svgRef.current, base, tree.raw || '导图', 'svg')}
+          title="导出整张图为矢量 SVG"
+        >
+          SVG
+        </button>
         <span className="mm-embed-spacer" />
         <button type="button" className="mm-embed-btn danger" onClick={() => deleteNode()} title="删除整张导图">
           删除导图
@@ -443,6 +614,8 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
 
       {sel && (
         <div className="mm-embed-sel">
+          enteringIds={entering}
+          redrawLinks={redraw}
           <span className="mm-embed-selname" title={sel.text}>
             {sel.text}
           </span>
@@ -516,6 +689,7 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
           selectedId={selected}
           dragId={drag?.id}
           drop={drag?.hover ?? null}
+          viewRect={vb}
           enteringIds={entering}
           redrawLinks={redraw}
           onNodePointerDown={onNodePointerDown}
@@ -524,7 +698,7 @@ function MindMapBlockView({ node, updateAttributes, deleteNode, selected: blockS
             startEdit(n.id)
           }}
           onToggleFold={(n) => toggleFold(n.id)}
-          onBackgroundClick={() => setSelected(null)}
+          onBackgroundPointerDown={onBackgroundPointerDown}
         />
 
         {editing && editBox && (
@@ -620,6 +794,10 @@ export const MindmapBlock = Node.create({
     return '```' + mindmapInfo(String(node.attrs.layout ?? '')) + '\n' + src + '\n```'
   },
   addNodeView() {
-    return ReactNodeViewRenderer(MindMapBlockView)
+    // 块内的事件（点选、拖动、键盘）都归导图自己处理，不让 ProseMirror 插手：
+    // 否则每次点节点它都会把整个块选中、抢走焦点。只放行拖放（文件拖进编辑器等）
+    return ReactNodeViewRenderer(MindMapBlockView, {
+      stopEvent: ({ event }) => !event.type.startsWith('drag') && event.type !== 'drop',
+    })
   },
 })

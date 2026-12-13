@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { DocMeta } from '../core/types'
 import { hintOf } from '../core/shortcuts'
 import { Icon } from './Icon'
+import { useFlip } from './useFlip'
 
 /**
  * 顶部的文档标签栏。
@@ -53,6 +54,11 @@ export default function TabBar({
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const tabRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+
+  // 关标签 / 拖动排序之后，邻居滑过去补位，而不是跳
+  // 必须在 `items.length === 0` 的提前 return **之前**：否则标签从无到有时
+  // 钩子数量变了，React 会直接抛「Rendered more hooks than during the previous render」
+  useFlip(listRef, items.map((d) => d.id).join('|'))
 
   useEffect(() => {
     if (!menu) return
@@ -107,6 +113,7 @@ export default function TabBar({
           return (
             <div
               key={d.id}
+              data-flip-id={d.id}
               ref={(el) => {
                 if (el) tabRefs.current.set(d.id, el)
                 else tabRefs.current.delete(d.id)

@@ -389,6 +389,24 @@ body,
     stroke-width 0.16s var(--ease),
     fill 0.16s var(--ease);
 }
+/* 结构变化（加节点 / 拖动 / 折叠 / 换布局）时，节点滑到新位置、连线跟着变形，
+   而不是瞬移。要写在样式里：SVG 的 transform / d 属性本身没法做过渡。 */
+.mm-node {
+  transition:
+    transform 0.42s var(--ease-out),
+    opacity 0.18s var(--ease);
+}
+.mm-link {
+  transition:
+    d 0.42s var(--ease-out),
+    stroke 0.2s var(--ease);
+}
+.mm-node .box {
+  transition:
+    stroke 0.16s var(--ease),
+    stroke-width 0.16s var(--ease),
+    fill 0.16s var(--ease);
+}
 
 /* ---------- 加载指示 ---------- */
 .spinner {

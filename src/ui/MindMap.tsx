@@ -15,6 +15,7 @@ import {
 import { addChild, deleteNode, moveNode, renameNode } from '../core/mindmapEdit'
 import { toMarkdownOutline, toOpml } from '../core/mindmapExport'
 import { isDarkTheme } from '../core/theme'
+import { exportCss } from './mindmapImage'
 import { toast } from './toast'
 
 const LAYOUT_KEY = 'quill-map-layout'
@@ -342,16 +343,7 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
     // 用主题自己声明的深浅，别去猜 dataset 的值 —— 现在不止暗/亮两套了
     const dark = isDarkTheme()
     const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
-    style.textContent = `
-      .mm-node text { font-family: "HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif; font-size: 12.5px; fill: ${dark ? '#e8e4dc' : '#221f1b'}; }
-      .mm-node .box { fill: ${dark ? '#171614' : '#fffdf9'}; stroke: ${dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.18)'}; stroke-width: 1; }
-      .mm-node.root .box { stroke: #cba56b; stroke-width: 1.6; }
-      .mm-node.sel .box { stroke: #cba56b; stroke-width: 1.8; }
-      .mm-link { fill: none; stroke: ${dark ? 'rgba(180,170,155,0.4)' : 'rgba(120,112,100,0.5)'}; stroke-width: 1.4; }
-      .mm-node text.tail { font-size: 10.5px; fill-opacity: 0.55; }
-      .mm-node .fold-hit { display: none; }
-      .mm-node rect, .mm-node text { opacity: 1 !important; animation: none !important; }
-    `
+    style.textContent = exportCss(dark)
     const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
     bg.setAttribute('x', '0')
     bg.setAttribute('y', '0')

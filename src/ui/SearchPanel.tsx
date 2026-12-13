@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Glyph } from './Icon'
 import { searchVault, type DocSearchHit, type DocSearchResult } from '../core/searchDocs'
+import Presence from './Presence'
 
 interface Props {
   /** 跳到某篇文档的某一次命中 */
@@ -94,7 +95,8 @@ export default function SearchPanel({ onPick }: Props) {
     el?.scrollIntoView({ block: 'nearest' })
   }, [index, open])
 
-  if (!open) return null
+  // 返回 Presence 而不是 null：它一直挂着，关闭时才能播完退场动画再卸载
+  if (!open) return <Presence show={false}>{null}</Presence>
 
   const pick = (hit: DocSearchHit) => {
     setOpen(false)
@@ -128,56 +130,58 @@ export default function SearchPanel({ onPick }: Props) {
   const count = result ? `在 ${result.files} 篇里找到 ${result.total} 处` : ''
 
   return (
-    <div className="palette-mask" onMouseDown={() => setOpen(false)}>
-      <div className="palette search-panel" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="palette-head">
-          <span className="palette-icon"><Glyph g="⌕" /></span>
-          <input
-            ref={inputRef}
-            className="palette-input"
-            value={query}
-            placeholder="在所有文档的正文里找 · Ctrl+Shift+F"
-            spellCheck={false}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onKeyDown}
-          />
-          {busy && <span className="hit-busy">搜索中</span>}
-        </div>
+    <Presence show>
+      <div className="palette-mask" onMouseDown={() => setOpen(false)}>
+        <div className="palette search-panel" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="palette-head">
+            <span className="palette-icon"><Glyph g="⌕" /></span>
+            <input
+              ref={inputRef}
+              className="palette-input"
+              value={query}
+              placeholder="在所有文档的正文里找 · Ctrl+Shift+F"
+              spellCheck={false}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            {busy && <span className="hit-busy">搜索中</span>}
+          </div>
 
-        <div className="palette-list" ref={listRef}>
-          {!q && <div className="palette-empty">输入关键词，检索全部文档的正文</div>}
-          {q && !busy && hits.length === 0 && (
-            <div className="palette-empty">没有文档包含「{q}」</div>
-          )}
-          {hits.map((hit, i) => {
-            const first = i === 0 || hits[i - 1].file !== hit.file
-            return (
-              <button
-                key={`${hit.file}:${hit.nth}`}
-                data-idx={i}
-                className={'hit-row' + (i === index ? ' on' : '') + (first ? ' first' : '')}
-                onMouseEnter={() => setIndex(i)}
-                onClick={() => pick(hit)}
-              >
-                <span className="hit-file">{first ? hit.title : ''}</span>
-                <span className="hit-text">
-                  <Mark text={hit.snippet} q={q} />
-                </span>
-                <span className="hit-line">{hit.line}</span>
-              </button>
-            )
-          })}
-        </div>
+          <div className="palette-list" ref={listRef}>
+            {!q && <div className="palette-empty">输入关键词，检索全部文档的正文</div>}
+            {q && !busy && hits.length === 0 && (
+              <div className="palette-empty">没有文档包含「{q}」</div>
+            )}
+            {hits.map((hit, i) => {
+              const first = i === 0 || hits[i - 1].file !== hit.file
+              return (
+                <button
+                  key={`${hit.file}:${hit.nth}`}
+                  data-idx={i}
+                  className={'hit-row' + (i === index ? ' on' : '') + (first ? ' first' : '')}
+                  onMouseEnter={() => setIndex(i)}
+                  onClick={() => pick(hit)}
+                >
+                  <span className="hit-file">{first ? hit.title : ''}</span>
+                  <span className="hit-text">
+                    <Mark text={hit.snippet} q={q} />
+                  </span>
+                  <span className="hit-line">{hit.line}</span>
+                </button>
+              )
+            })}
+          </div>
 
-        <div className="palette-foot">
-          <span>{count}</span>
-          {result?.truncated && <span className="hit-warn">只列了前 {hits.length} 处</span>}
-          <span className="foot-gap" />
-          <span>↑↓ 选择</span>
-          <span>Enter 跳转</span>
-          <span>Esc 关闭</span>
+          <div className="palette-foot">
+            <span>{count}</span>
+            {result?.truncated && <span className="hit-warn">只列了前 {hits.length} 处</span>}
+            <span className="foot-gap" />
+            <span>↑↓ 选择</span>
+            <span>Enter 跳转</span>
+            <span>Esc 关闭</span>
+          </div>
         </div>
       </div>
-    </div>
+    </Presence>
   )
 }
