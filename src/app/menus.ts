@@ -6,6 +6,7 @@ import { openQuickNote } from '../core/windows'
 import { storage } from '../core/storage'
 import { backupNowAction, exportReadingCsvAction, syncWebdavNow } from '../core/quickActions'
 import { isDesktop } from '../core/desktop'
+import { hasGit } from '../core/storage-vault'
 import { readCfg } from '../core/webdavSync'
 import type { ViewMode } from '../core/types'
 
@@ -172,9 +173,9 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
       key: 'history',
       icon: '⏱',
       label: '版本历史',
-      hint: vaultMode ? 'git' : '仅桌面版',
+      hint: vaultMode ? (hasGit() ? 'git' : '未检测到 git') : '仅桌面版',
       on: historyOpen,
-      disabled: !vaultMode || !hasDoc,
+      disabled: !vaultMode || !hasDoc || !hasGit(),
       onSelect: () => setHistoryOpen((v) => !v),
     },
     {

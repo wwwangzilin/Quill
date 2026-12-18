@@ -42,8 +42,29 @@ fn run(dir: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// 系统里有没有可用的 git 可执行文件。启动后只探测一次。
+///
+/// 没装 git 的机器上，所有走 `git` 的操作都会失败 —— 以前 `prepare()` 会因此
+/// 把整个应用拦在门外（连打开文档都不行）。现在没有 git 就当成「没有版本管理」，
+/// 写作、保存、阅读照常，只是历史 / 远程同步 / 备份里的 git 部分不可用。
+static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+pub fn available() -> bool {
+    *AVAILABLE.get_or_init(|| {
+        let mut cmd = Command::new("git");
+        cmd.arg("--version");
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        matches!(cmd.output(), Ok(o) if o.status.success())
+    })
+}
+
+/// 目录里是否是（可用的）git 仓库。
+///
+/// 没有 git 可执行文件时一律算「不是」：留着 `.git` 目录也没用，
+/// 每次保存都去起一个必然失败的进程只会拖慢保存、刷错误。
 pub fn has_repo(dir: &Path) -> bool {
-    dir.join(".git").exists()
+    available() && dir.join(".git").exists()
 }
 
 /// 已经确认过「是仓库、身份配好了」的目录。
@@ -55,6 +76,12 @@ static ENSURED: std::sync::Mutex<Vec<std::path::PathBuf>> = std::sync::Mutex::ne
 
 /// 确保目录是个可提交的 git 仓库（含最低限度的本地身份配置）。
 pub fn ensure(dir: &Path) -> Result<(), String> {
+    // 目录本身总得在：没有 git 只是不建仓库，不是连文档目录都不建
+    std::fs::create_dir_all(dir).map_err(|e| format!("创建仓库目录失败: {e}"))?;
+    // 没有 git：不建仓库、不报错 —— 应用照常启动，只是版本历史不可用
+    if !available() {
+        return Ok(());
+    }
     let already = ENSURED
         .lock()
         .map(|g| g.iter().any(|p| p == dir))

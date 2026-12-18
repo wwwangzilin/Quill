@@ -40,6 +40,11 @@ export function vaultInfo(): VaultInfo | null {
   return info
 }
 
+/** 当前仓库能不能用 git（没装 git 的机器上为 false：照常写作，只是没版本历史） */
+export function hasGit(): boolean {
+  return Boolean(info?.has_git)
+}
+
 function metaOf(entry: DocEntry): DocMeta {
   return {
     id: entry.file,

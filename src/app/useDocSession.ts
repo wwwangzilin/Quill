@@ -4,6 +4,7 @@ import { toast } from '../ui/toast'
 import { TEMPLATES } from '../core/templates'
 import { openSticky } from '../core/windows'
 import { initStorage, storage } from '../core/storage'
+import { hasGit } from '../core/storage-vault'
 import { splitTitle, parseDocument } from '../core/md-parse'
 import { bookNoteMarkdown } from '../core/bookNote'
 import { loadStats } from '../core/readStats'
@@ -302,6 +303,14 @@ export function useDocSession(ui: SessionUi) {
       if (cancelled) return
       setVaultMode(store.kind === 'vault')
       setVaultLabel(store.label)
+      // 没装 git 的机器：写作、保存、阅读都正常，只是版本历史 / 远程同步不可用。
+      // 说一声，免得用户以为「版本历史坏了」。
+      if (store.kind === 'vault' && !hasGit()) {
+        toast.error(
+          '未检测到 git',
+          '写作与保存不受影响；版本历史、远程同步暂不可用。安装 git 后重启即可恢复。',
+        )
+      }
 
       // 让编辑器能把文档里的 assets/xxx 换成 WebView 能取的 URL
       if (store.kind === 'vault') {
