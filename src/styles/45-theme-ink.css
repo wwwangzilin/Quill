@@ -419,6 +419,54 @@ html.perf-no-texture .reader[data-rtheme="ink-night"][data-ptex] {
   }
 }
 
+/* ---------- 空状态：竖排题跋 + 落款 + 小印 ---------- */
+:is([data-theme="ink"], [data-theme="ink-night"]) .welcome h2 {
+  letter-spacing: 0.14em;
+}
+/* 竖排（vertical-rl）下 flex 的主轴是「从上到下」，要让诗句和落款像竖写的两列那样从右往左并排，
+   得用 column：它对应的是块方向（右 → 左）；align-items 管的才是「顶端对齐」 */
+:is([data-theme="ink"], [data-theme="ink-night"]) .welcome-colophon {
+  position: absolute;
+  top: 16%;
+  right: clamp(24px, 10%, 120px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  writing-mode: vertical-rl;
+  color: var(--text-3);
+  letter-spacing: 0.32em;
+  line-height: 1.4;
+  font-size: var(--fs-md);
+  pointer-events: none;
+  user-select: none;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .welcome-colophon .c-by {
+  font-size: var(--fs-sm);
+  letter-spacing: 0.2em;
+  margin-top: 3em; /* 落款比正文低一截 */
+  opacity: 0.85;
+}
+/* 落款正下方盖一枚「书」字小印 */
+:is([data-theme="ink"], [data-theme="ink-night"]) .welcome-colophon .c-by::after {
+  content: "书";
+  display: inline-grid;
+  place-items: center;
+  writing-mode: horizontal-tb;
+  width: 22px;
+  height: 22px;
+  margin-top: 0.9em;
+  border-radius: var(--radius-xs);
+  background: var(--accent-1);
+  color: var(--seal-text);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  transform: rotate(-5deg);
+  opacity: 1;
+}
+
 /* ---------- 朱砂小印：保存提示里的 ✓ 换成一枚「存」字印 ---------- */
 :is([data-theme="ink"], [data-theme="ink-night"]) .sb-save.saved .sb-tick {
   display: inline-grid;

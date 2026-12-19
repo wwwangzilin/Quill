@@ -10,6 +10,13 @@
   text-align: center;
   padding: 40px;
 }
+.welcome {
+  position: relative;
+}
+/* 题跋只在水墨主题显示，见 45-theme-ink.css */
+.welcome-colophon {
+  display: none;
+}
 .welcome h2 {
   font-family: var(--font-display);
   font-size: 26px;

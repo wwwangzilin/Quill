@@ -1,4 +1,5 @@
 import BrandMark from './ui/BrandMark'
+import Colophon from './ui/Colophon'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import EditorPane from './editor/EditorPane'
@@ -1024,6 +1025,7 @@ export default function App() {
             // 长文本 / 超大文档在上面那层里：这里不能再露出欢迎页，不然透明背景会透出来
             longform || heavyOutline ? null : (
             <div className="welcome">
+              <Colophon />
               <div className="welcome-mark">
                 <BrandMark size={76} />
               </div>
