@@ -80,6 +80,7 @@ const MindMap = lazyView(() => import('./ui/MindMap'))
 const AnalyzePanel = lazyView(() => import('./ui/AnalyzePanel'))
 const PublishDialog = lazyView(() => import('./ui/PublishDialog'))
 const TypesetDialog = lazyView(() => import('./ui/TypesetDialog'))
+const PrintDialog = lazyView(() => import('./ui/PrintDialog'))
 const ReaderView = lazyView(() => import('./ui/ReaderView'))
 const LongformEditor = lazyView(() => import('./ui/LongformEditor'))
 
@@ -103,6 +104,7 @@ export default function App() {
   const [cardsOpen, setCardsOpen] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
   const [publishOpen, setPublishOpen] = useState(false)
+  const [printOpen, setPrintOpen] = useState(false)
   const [sprintOpen, setSprintOpen] = useState(false)
   const [focusMode, setFocusMode] = useSetting('focus-mode', false)
   const [typewriter, setTypewriter] = useSetting('typewriter', false)
@@ -470,7 +472,7 @@ export default function App() {
     importFolder,
     importFiles,
     importPaths,
-  } = useExportImport({ docRef, liveRef, editorRef, refreshDocs })
+  } = useExportImport({ docRef, liveRef, editorRef, refreshDocs, onPrint: () => setPrintOpen(true) })
   // 双击 .md / .txt / .epub 或再开一次 Quill 时，把文件导入并打开
   useOpenWith({ importPaths, openDoc })
   // 每日阅读提醒（到点、今天还没读够 → 系统通知）
@@ -1116,6 +1118,11 @@ export default function App() {
           onPanelClose={() => setSprintOpen(false)}
         />
 
+        <Presence show={Boolean(printOpen && doc)}>
+          {printOpen && doc && (
+            <PrintDialog title={doc.title} editor={liveEditor} onClose={() => setPrintOpen(false)} />
+          )}
+        </Presence>
         <Presence show={Boolean(typesetOpen && doc)}>
           {typesetOpen && doc && <TypesetDialog editor={liveEditor} onClose={() => setTypesetOpen(false)} />}
         </Presence>

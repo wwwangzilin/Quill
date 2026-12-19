@@ -19,8 +19,10 @@ export function useExportImport(opts: {
   liveRef: RefObject<{ title: string; content: JSONContent } | null>
   editorRef: RefObject<Editor | null>
   refreshDocs: () => Promise<void>
+  /** 打开打印预览对话框；没传就退回旧的直接打印 */
+  onPrint?: () => void
 }) {
-  const { docRef, liveRef, editorRef, refreshDocs } = opts
+  const { docRef, liveRef, editorRef, refreshDocs, onPrint } = opts
 
   /** 复制为富文本：保留标题、列表与强调格式，可直接粘贴到 Word / 公众号 */
   const copyRichText = useCallback(async () => {
@@ -98,9 +100,13 @@ export function useExportImport(opts: {
    */
   const exportPdf = useCallback(() => {
     if (!docRef.current) return
+    if (onPrint) {
+      onPrint()
+      return
+    }
     toast.info('在系统打印窗口中选择「Microsoft Print to PDF」', '导出 PDF')
     window.setTimeout(() => window.print(), 120)
-  }, [])
+  }, [onPrint])
 
   /** 按章拆分导出：一章一个 .md，打成 zip（往投稿平台逐章粘贴用） */
   const exportChapters = useCallback(() => {
