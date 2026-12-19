@@ -59,7 +59,7 @@
  * 所以这里只压暗阅读层之外、又确实在背景里的东西。
  */
 .app > *:not(.reader):not(.titlebar):not(.statusbar):not(.sidebar):not(.titlebar-hot):not(.toasts):not(.ebg) {
-  transition: opacity 0.34s var(--ease-out), scale 0.34s var(--ease-out);
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur) var(--ease-out);
 }
 .app.reader-on
   > *:not(.reader):not(.titlebar):not(.statusbar):not(.sidebar):not(.titlebar-hot):not(.toasts):not(.body):not(.ebg) {
@@ -69,7 +69,7 @@
 /* 阅读时侧栏退到背景里（阅读层在 .main 里，压暗它只会让正文跟着灰） */
 .app.reader-on .body > .sidebar {
   opacity: 0.42;
-  transition: opacity 0.34s var(--ease-out);
+  transition: opacity var(--dur) var(--ease-out);
 }
 /* 退出时底下要先回来 —— 不然两层同时在淡，会糊成一团 */
 .app:has(.reader.leaving) > *:not(.reader):not(.ebg) {
@@ -109,7 +109,7 @@
   gap: 8px;
   padding: 14px 14px 10px;
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .reader-toc-count {
@@ -134,7 +134,7 @@
   background: transparent;
   color: var(--text-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
 }
@@ -148,7 +148,7 @@
 }
 .reader-toc-n {
   flex: 0 0 22px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -162,7 +162,7 @@
 .reader-toc-eta {
   flex: none;
   margin-left: 6px;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -180,7 +180,7 @@
   gap: 10px;
   flex: 0 0 auto;
   padding: 0 14px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .reader-bar {
@@ -205,7 +205,7 @@
   font-variant-numeric: tabular-nums;
 }
 .reader-hint {
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 /* 分章这件事不弹框、也不浮选项条 —— 直接做，右下角用系统的 toast 知会一声
    （.toasts 本来就在右下角、z-index 90，盖得住阅读视图）。
@@ -248,7 +248,7 @@
   color: var(--text);
   /* 翻页位移。多栏横移是大面积位移，用一条「先快后慢」的曲线并稍微拉长：
      原来的 --dur（0.26s）配通用缓动，看着是「顿」过去的，不是滑过去的。 */
-  transition: transform 0.38s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform var(--dur-slow) var(--ease-out);
   /* 换章时整条重新挂载（ReaderView 上挂了 key={ci}）：位移瞬时归零，
      不可能出现「从上一章末尾滑回来」那一下。这里补一段淡入把「换章了」说清楚。
      翻页不换 ci，所以不会重播。translate 是独立属性，与 inline 的
@@ -335,7 +335,7 @@
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
 }
@@ -356,7 +356,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .hit-text {
   flex: 1;
@@ -368,18 +368,18 @@
 .hit-mark {
   background: var(--accent-soft);
   color: var(--accent-1);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   padding: 0 1px;
 }
 .hit-line {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .hit-busy,
 .hit-warn {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 
@@ -409,13 +409,13 @@
   gap: 6px;
   height: 22px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-3);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   cursor: pointer;
-  transition: color 0.14s var(--ease-out), background 0.14s var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 .backlinks-head:hover {
   color: var(--text);
@@ -428,16 +428,16 @@
 
 /* 箭头指上：展开时转 180° */
 .backlinks-caret {
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   opacity: 0.75;
-  transition: transform 0.2s var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .backlinks.open .backlinks-caret {
   transform: rotate(180deg);
 }
 
 .backlinks-count {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   opacity: 0.8;
 }
 
@@ -455,14 +455,14 @@
   overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--panel-bg, rgba(22, 21, 19, 0.97));
   box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.46);
   transform-origin: bottom right;
   opacity: 0;
   transform: translateY(8px) scale(0.985);
   pointer-events: none;
-  transition: opacity 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 .backlinks.open .backlinks-body {
   opacity: 1;
@@ -471,15 +471,15 @@
 }
 .backlinks-empty {
   padding: 8px 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .backlinks-empty code {
   background: var(--surface-hover);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   padding: 1px 5px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
 }
 .backlink {
   appearance: none;
@@ -504,16 +504,16 @@
   gap: 8px;
 }
 .backlink-title {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--accent-1);
 }
 .backlink-when {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .backlink-snippet {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   line-height: 1.7;
   color: var(--text-2);
 }
@@ -543,7 +543,7 @@
   border-bottom: 1px solid var(--border);
 }
 .aichat-title {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .aichat-body {
@@ -563,7 +563,7 @@
   background: var(--surface-hover);
   color: var(--text-2);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding: 5px 10px;
   border-radius: 999px;
   cursor: pointer;
@@ -574,11 +574,11 @@
   border-color: var(--accent-1);
 }
 .aichat-wait {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 .aichat-answer {
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.95;
   color: var(--text);
   white-space: pre-wrap;
@@ -605,7 +605,7 @@
   background: var(--surface-hover);
   color: var(--text);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   padding: 0 10px;
   outline: none;
 }
@@ -649,7 +649,7 @@
   transform: translate(-50%, 10px);
 }
 .ai-sel-tag {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
   color: var(--accent-1);
   padding: 0 6px 0 2px;
@@ -660,9 +660,9 @@
   background: transparent;
   color: var(--text-2);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding: 4px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -676,7 +676,7 @@
   gap: 6px;
 }
 .ai-sel-status {
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .ai-sel-mini {
@@ -684,14 +684,14 @@
   border: none;
   background: transparent;
   color: var(--text-3);
-  font-size: 13px;
+  font-size: var(--fs-md);
   padding: 0 4px;
   cursor: pointer;
 }
 .ai-sel-body {
   max-height: 220px;
   overflow-y: auto;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.9;
   color: var(--text);
   white-space: pre-wrap;
@@ -722,7 +722,7 @@
 }
 .app.reading .titlebar {
   opacity: 0.22;
-  transition: opacity 0.25s var(--ease);
+  transition: opacity var(--dur) var(--ease);
 }
 .app.reading .titlebar:hover,
 .app.reading .titlebar:focus-within {
@@ -746,7 +746,7 @@
   background: var(--surface-solid);
   color: var(--text-2);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   animation: mask-in 0.2s var(--ease-out) both;
@@ -766,12 +766,12 @@
   margin: 0 0 1.4em;
   padding: 10px 14px 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.65;
   color: #9a948c;
   background: rgba(255, 255, 255, 0.028);
   border-left: 2px solid rgba(255, 255, 255, 0.13);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   white-space: pre-wrap;
   overflow-x: auto;
 }
@@ -781,7 +781,7 @@
   display: block;
   margin-bottom: 6px;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   color: #6f6a63;
 }
@@ -929,7 +929,7 @@
   border: 1px dashed var(--accent-1);
   background: var(--surface-solid);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: var(--fs-lg);
   box-shadow: var(--shadow-sm);
 }
 
@@ -940,7 +940,7 @@
   max-width: 100%;
   height: auto;
   margin: 6px 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 .ProseMirror img.ProseMirror-selectednode,
 .ProseMirror video.ProseMirror-selectednode {
@@ -963,7 +963,7 @@
   max-width: 100%;
   height: auto;
   margin: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 .img-wrap.selected img {
   outline: 2px solid var(--accent-1);
@@ -980,7 +980,7 @@
   box-shadow: 0 0 0 2px var(--surface-solid);
   cursor: nwse-resize;
   opacity: 0;
-  transition: opacity 0.14s var(--ease);
+  transition: opacity var(--dur-fast) var(--ease);
 }
 .img-wrap.selected .img-resize,
 .img-wrap:hover .img-resize,
@@ -994,17 +994,17 @@
   top: -26px;
   transform: translateX(-50%);
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--surface-solid);
   color: var(--text-2);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1.6;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.14s var(--ease);
+  transition: opacity var(--dur-fast) var(--ease);
 }
 .img-wrap.dragging .img-size {
   opacity: 1;

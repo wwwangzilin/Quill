@@ -34,7 +34,7 @@
 }
 :is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .group-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.16em;
   padding: 14px 6px 6px;
 }
@@ -45,8 +45,8 @@
   border-radius: var(--radius);
   border-color: var(--border);
   background: color-mix(in srgb, var(--surface-solid) 40%, transparent);
-  transition: transform 0.24s var(--spring-soft), box-shadow 0.24s var(--ease),
-    background 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition: transform var(--dur) var(--spring-soft), box-shadow var(--dur) var(--ease),
+    background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 :is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .doc-item:hover {
   transform: translateY(-1px);
@@ -184,6 +184,14 @@
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+}
+
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .aside-resizer {
+  /* 对齐玻璃卡的左边缘（卡片 inset 是 4px 10px 8px 8px），拖动条跨在卡片边上 */
+  top: 4px;
+  bottom: 8px;
+  left: 5px;
+  border-radius: var(--radius-lg);
 }
 
 /* ---- 文档库 / 双链面板：行与卡片圆润一点 ---- */

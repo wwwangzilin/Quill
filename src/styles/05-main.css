@@ -25,11 +25,11 @@
   background: transparent;
   color: var(--text-2);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   padding: 5px 13px;
   border-radius: 999px;
   cursor: pointer;
-  transition: color 0.16s, background 0.16s;
+  transition: color var(--dur-fast), background var(--dur-fast);
 }
 .seg button:hover {
   color: var(--text);
@@ -37,7 +37,7 @@
 .seg button.on {
   color: #fff;
   background: var(--grad);
-  box-shadow: 0 2px 12px rgba(168, 132, 63, 0.38);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent-1) 38%, transparent);
 }
 
 .pane {
@@ -67,7 +67,7 @@
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   text-align: left;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
@@ -92,7 +92,7 @@
   width: 16px;
   flex: 0 0 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .menu .mi .mi-label {
@@ -102,7 +102,7 @@
   white-space: nowrap;
 }
 .menu .mi .mi-hint {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -139,7 +139,7 @@
 .menu .mi .mi-caret {
   margin-left: auto;
   flex: none;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   color: var(--text-3);
 }
 /* 子项缩进一级，和父项拉开层次 */

@@ -17,7 +17,7 @@
 /* 纯高亮（没写批注）：只留底色，不要下划线，读起来更像荧光笔 */
 .has-comment.no-note {
   border-bottom-color: transparent;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 /* 选中浮条和批注面板里的色点 */
@@ -35,7 +35,7 @@
   border: 2px solid transparent;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
   cursor: pointer;
-  transition: transform 0.22s var(--spring, ease-out), border-color 0.18s;
+  transition: transform var(--dur) var(--spring, var(--ease-out)), border-color var(--dur-fast);
 }
 .hi-dot:hover {
   transform: scale(1.25);
@@ -58,7 +58,7 @@
   grid-template-columns: 34px 1fr;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .rstyle-row .rstyle-cols {
@@ -72,7 +72,7 @@
 }
 /* 速度：慢 ×1.6 / 标准 ×1 / 快 ×0.6，作用在滑动过渡和各种翻页动画上 */
 .reader-track {
-  transition: transform calc(0.38s * var(--r-speed, 1)) cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform calc(var(--dur-slow) * var(--r-speed, 1)) var(--ease-out);
 }
 .reader-track[data-turn='fade'].turning {
   animation-duration: calc(0.42s * var(--r-speed, 1));
@@ -133,7 +133,7 @@ html.novel-immersive .novel-layer {
 }
 .reader-bm-filter button {
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -159,7 +159,7 @@ html.novel-immersive .novel-layer {
 }
 .reader-bm-filter em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   opacity: 0.7;
 }
 .reader-bm-cat {
@@ -171,7 +171,7 @@ html.novel-immersive .novel-layer {
 }
 .reader-bm-empty {
   padding: 10px 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 

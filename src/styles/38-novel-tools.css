@@ -28,7 +28,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
   border: 1px solid var(--glass-border, var(--border));
   border-radius: var(--radius);
@@ -112,7 +112,7 @@
 }
 .pf-empty {
   padding: 8px 0;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 .pf-row {
@@ -140,7 +140,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .pf-bad {
@@ -156,7 +156,7 @@
   background: var(--surface-hover);
 }
 .pf-form-title {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -177,19 +177,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .pf-probe {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .pf-ex {
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   border-left: 2px solid var(--border);
 }
@@ -214,7 +214,7 @@
 }
 .rk-hint {
   margin: 4px 0 10px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   opacity: 0.7;
 }
 .rk-row {
@@ -237,12 +237,12 @@
 .rk-key {
   min-width: 28px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .rk-key:hover {
@@ -255,7 +255,7 @@
 }
 .rk-note {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--accent-1);
 }
 
@@ -295,7 +295,7 @@
   opacity: 0.25;
 }
 .rg-edge text {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   fill: var(--accent-1);
 }
 .rg-node {
@@ -312,7 +312,7 @@
   fill-opacity: 0.6;
 }
 .rg-node text {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   fill: currentColor;
   pointer-events: none;
 }
@@ -321,7 +321,7 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.6;
 }
 
@@ -340,7 +340,7 @@
   flex: 1;
 }
 .ts-n {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--accent-1);
 }
 .ts-n.zero {
@@ -349,11 +349,11 @@
 }
 .ts select {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   background: transparent;
   color: inherit;
   border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   padding: 2px 6px;
 }
 
@@ -370,8 +370,8 @@
   border-radius: 999px;
   border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
   background: var(--bg-elev, var(--bg, #fff));
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
-  font-size: 13px;
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-md);
 }
 .sp-clock {
   font-variant-numeric: tabular-nums;
@@ -389,7 +389,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .sp {
@@ -409,7 +409,7 @@
   padding: 10px 6px;
 }
 .sp-choice span {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   opacity: 0.7;
 }
 .sp-big {
@@ -424,9 +424,9 @@
   flex: none;
   margin-left: 6px;
   padding: 0 6px;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   line-height: 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   color: var(--text-3);
 }
@@ -442,9 +442,9 @@
 .ms-chip {
   margin-left: 6px;
   padding: 0 7px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 17px;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   color: var(--accent-1);
   background: color-mix(in srgb, var(--accent-1) 14%, transparent);
   white-space: nowrap;
@@ -457,7 +457,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   cursor: pointer;
 }
@@ -471,7 +471,7 @@
   min-width: 0;
   padding: 5px 9px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-1);
   background: var(--surface-hover);
   border: 1px solid var(--border);
@@ -507,7 +507,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.7;
   resize: vertical;
 }

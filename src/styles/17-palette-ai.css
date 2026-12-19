@@ -13,16 +13,16 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .goal-today b {
   color: var(--text);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .goal-rest {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .goal-rest.done {
@@ -39,7 +39,7 @@
   height: 100%;
   border-radius: 999px;
   background: var(--grad);
-  transition: width 0.45s var(--ease-out);
+  transition: width var(--dur-slow) var(--ease-out);
 }
 .goal-streak {
   color: var(--accent-1);
@@ -61,7 +61,7 @@
   background: transparent;
   color: var(--text-3);
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   padding: 2px 9px;
   border-radius: calc(var(--radius-sm) - 3px);
   cursor: pointer;
@@ -79,7 +79,7 @@
   gap: 4px;
 }
 .aichat-sources-title {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   margin-bottom: 2px;
 }
@@ -94,7 +94,7 @@
   background: none;
   color: var(--text-2);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding: 4px 7px;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -108,7 +108,7 @@
   flex: none;
   width: 16px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--accent-1);
 }
 .aichat-source .t {
@@ -125,13 +125,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
 }
 
 /* ---------- 命令面板：分组、正文片段、快捷键角标 ---------- */
 .palette-group {
   padding: 8px 14px 4px;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   color: var(--text-3);
   font-family: var(--font-mono);
@@ -139,7 +139,7 @@
 .palette-snippet {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -152,15 +152,15 @@
 .palette-title mark {
   background: var(--accent-soft);
   color: var(--accent-1);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   padding: 0 2px;
 }
 .palette-kbd {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   padding: 1px 6px;
 }

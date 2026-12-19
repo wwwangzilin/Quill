@@ -13,7 +13,7 @@
   padding: 0 14px;
   border-top: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.02);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   user-select: none;
   /* 收起时用负下边距把它推出视口，正文顺势铺到底 ——
@@ -21,15 +21,15 @@
      过渡比别处短：这条栏里有个可拖的宽度滑块，滑得越久、手伸过去越容易点空
      （主人原话「它会动点不到」）。 */
   transition:
-    margin-bottom 0.12s var(--ease),
-    opacity 0.12s var(--ease);
+    margin-bottom var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
 }
 
 /* 保存提示平时不占视觉，只有真的在存/刚存完才亮一下 */
 .sb-save {
   min-width: 56px;
   opacity: 0;
-  transition: opacity 0.25s var(--ease-out, ease);
+  transition: opacity var(--dur) var(--ease-out, var(--ease));
 }
 .sb-save.saving,
 .sb-save.saved {
@@ -52,16 +52,16 @@
   display: block;
   width: 54px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: rgba(255, 255, 255, 0.09);
   overflow: hidden;
 }
 .sb-goal > span {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--grad, linear-gradient(90deg, #7c6cff, #ff6ec7));
-  transition: width 0.3s var(--ease-out, ease);
+  transition: width var(--dur) var(--ease-out, var(--ease));
 }
 
 /* 落到底栏后滑块比在标题栏时紧凑一点。
@@ -102,7 +102,7 @@
   background: transparent;
   color: var(--text-dim, var(--text));
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .sb-sprint:hover {
@@ -126,7 +126,7 @@
   width: 232px;
   padding: 12px 14px 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--surface-solid);
   box-shadow: var(--shadow);
   display: flex;
@@ -135,10 +135,10 @@
 }
 .sprint-title {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .sprint-sub {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-dim, var(--text));
   line-height: 1.5;
 }
@@ -149,7 +149,7 @@
   letter-spacing: 0.02em;
 }
 .sprint-big small {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 400;
   color: var(--text-dim, var(--text));
 }
@@ -165,7 +165,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .sprint-chip.on {

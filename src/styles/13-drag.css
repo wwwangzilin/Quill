@@ -18,7 +18,7 @@
   grid-template-rows: repeat(3, 1fr);
   place-items: center;
   padding: 1px 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   cursor: grab;
   opacity: 0;
   /* 关键：告诉浏览器这里不是滚动区，否则 pointer 事件会被手势抢走 */
@@ -81,7 +81,7 @@ body.quill-dragging * {
   right: -4.4em;
   top: 0.34em;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   color: var(--text-3);
   opacity: 0.42;
@@ -100,9 +100,9 @@ body.quill-dragging * {
      那样算出来的 top 会被解释成相对更外层的容器，线就飘到屏幕上面去了。 */
   position: fixed;
   height: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--grad);
-  box-shadow: 0 0 14px rgba(203, 165, 107, 0.7);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-1) 70%, transparent);
   pointer-events: none;
   display: none;
   z-index: 8;

@@ -1,5 +1,5 @@
 import BrandMark from './ui/BrandMark'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import EditorPane from './editor/EditorPane'
 import Sidebar from './ui/Sidebar'
@@ -22,6 +22,12 @@ import GlobalReview from './ui/GlobalReview'
 import AnnotCenter from './ui/AnnotCenter'
 import TrashPanel from './ui/TrashPanel'
 import SettingsView from './ui/SettingsView'
+import AsideResizeHandle, {
+  ASIDE_EDITOR_MIN,
+  ASIDE_W_DEFAULT,
+  ASIDE_W_MIN,
+  clampAsideW,
+} from './ui/AsideResizeHandle'
 import DocLibrary from './ui/DocLibrary'
 import CommandPalette from './ui/CommandPalette'
 import SearchPanel from './ui/SearchPanel'
@@ -106,7 +112,6 @@ export default function App() {
   const [trashOpen, setTrashOpen] = useState(false)
   const [activeTag, setActiveTag] = useState<string | null>(null)
   const [jumpPath, setJumpPath] = useState<number[] | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   /**
    * 右侧栏：外观这类「边看边调」的设置放这儿，调的时候不用离开正文。
    *
@@ -114,8 +119,13 @@ export default function App() {
    * 它常驻的话会把正文挤窄 320px，写作时很亏；
    * 早前那套「鼠标贴右边缘自动展开」因为误触和抢滚动条，已经去掉了。
    * 🎛 按钮和栏里自带的 ✕ 是开关，管的就是 asideOpen；没有别的触发方式。
+   * 设置**只有这一个入口**：早前那个占满主区域的全屏设置页已经去掉。
    */
   const [asideOpen, setAsideOpen] = useState(false)
+  /** 右栏宽度：拖左边缘调，松手后记住；拖的过程只改本地 state，不每帧写 localStorage */
+  const [savedAsideW, saveAsideW] = useSetting('aside-w', ASIDE_W_DEFAULT)
+  const [asideW, setAsideW] = useState(() => clampAsideW(savedAsideW))
+  const [asideResizing, setAsideResizing] = useState(false)
   /**
    * 阅读长文本时只保留章节目录，正文由 ReaderView 按章读取。
    * 编辑态另由 LongformEditor 复用普通 EditorPane，只载入当前章。
@@ -368,12 +378,8 @@ export default function App() {
     zen,
     hasDoc: Boolean(doc || longform),
   })
-  /*
-   * 全屏页（设置 / 文档库）打开时右栏必须让位。
-   * 不然同一份设置会在「主区」和「右栏」各画一遍 —— 右边那份还是嵌在窄栏里的形态，
-   * 看起来就像重复了一块。
-   */
-  const asideShown = asideOpen && !settingsOpen && !libraryOpen
+  /* 文档库是全屏页，打开时右栏让位 */
+  const asideShown = asideOpen && !libraryOpen
   const sidebarShown = sidebarOpen && !barsHidden
 
   const { editorRef, liveEditor, handleEditorReady, jumpToHit } = useEditorBridge({
@@ -594,8 +600,6 @@ export default function App() {
     prevTab: () => cycleTab(-1),
     selectTab,
     prevDoc,
-    settingsOpen,
-    setSettingsOpen,
     setChatOpen,
     setShortcutsOpen,
     setSidebarOpen,
@@ -749,7 +753,6 @@ export default function App() {
     setPublishOpen,
     setSprintOpen,
     setLibraryOpen,
-    setSettingsOpen,
     setChatOpen,
     setShortcutsOpen,
     setStatsOpen,
@@ -895,7 +898,7 @@ export default function App() {
         />
 
         <div className="main">
-          {!libraryOpen && !settingsOpen && (
+          {!libraryOpen && (
             <TabBar
               tabs={orderedTabs}
               docs={docs}
@@ -916,7 +919,7 @@ export default function App() {
             />
           )}
           {/* 长文本 / 阅读视图：只盖住正文区，侧栏、标题栏、状态栏、设置、命令面板都照常能用 */}
-          <div className="novel-layer" hidden={libraryOpen || settingsOpen}>
+          <div className="novel-layer" hidden={libraryOpen}>
           {longform && (
             <LongformEditor
               key={longform.id}
@@ -1016,11 +1019,6 @@ export default function App() {
                 setLibraryOpen(false)
                 setTrashOpen(true)
               }}
-            />
-          ) : settingsOpen ? (
-            <SettingsView
-              {...settingsProps}
-              onClose={() => setSettingsOpen(false)}
             />
           ) : !ready ? null : !doc ? (
             // 长文本 / 超大文档在上面那层里：这里不能再露出欢迎页，不然透明背景会透出来
@@ -1172,8 +1170,36 @@ export default function App() {
           收起走负 margin（真让位），这是本项目的规矩 ——
           用 transform 的话右边会留一条空白把正文挤扁。
         */}
-        <aside className={'aside' + (asideShown ? '' : ' is-hidden')}>
-          <SettingsView embedded {...settingsProps} onClose={closeAside} />
+        <aside
+          className={'aside' + (asideShown ? '' : ' is-hidden') + (asideResizing ? ' is-resizing' : '')}
+          style={
+            {
+              // 上限：窗口宽 − 左栏 − 正文最小宽度（最窄也不低于 ASIDE_W_MIN）
+              '--aside-w': `min(${asideW}px, max(${ASIDE_W_MIN}px, calc(100vw - var(--sidebar-w) - ${ASIDE_EDITOR_MIN}px)))`,
+            } as CSSProperties
+          }
+          /*
+           * 收起只是被负 margin 推出屏幕，里面的输入框 / 按钮其实还在 ——
+           * 不加 inert 的话 Tab 会钻进看不见的栏里，读屏软件也照读不误。
+           * 阅读 / 专注模式下右栏同样被让位出去，一并算上。
+           */
+          inert={!asideShown || reading || zen}
+          onKeyDown={(e) => {
+            // Esc 收起右栏。输入框 / 下拉里的 Esc 留给它们自己（关下拉、取消输入）
+            if (e.key !== 'Escape' || e.defaultPrevented) return
+            if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return
+            e.preventDefault()
+            closeAside()
+            liveEditor?.commands.focus()
+          }}
+        >
+          <AsideResizeHandle
+            width={asideW}
+            onResize={setAsideW}
+            onCommit={saveAsideW}
+            onDragChange={setAsideResizing}
+          />
+          <SettingsView {...settingsProps} onClose={closeAside} />
         </aside>
       </div>
 

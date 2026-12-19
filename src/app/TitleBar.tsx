@@ -49,7 +49,7 @@ export default function TitleBar({
       （滑出来的过程中按钮在往下走，鼠标追过去就掉出热区，来回抖）。
       现在上/下/左三个栏共用一套：**鼠标一动就出来，敲字才收**（见 barsHidden）。
     */}
-      {/* 右侧栏开关。它和左栏的 ☰ 是一对：左边是「哪些文档」，右边是「长什么样」 */}
+      {/* 右侧栏开关，也是设置的唯一入口。它和左栏的 ☰ 是一对：左边是「哪些文档」，右边是「怎么设置」 */}
       <button
         className={'btn ghost icon' + (asideShown ? ' on' : '')}
         onClick={() => {
@@ -62,7 +62,8 @@ export default function TitleBar({
            */
           onToggleAside()
         }}
-        title={asideShown ? '收起外观栏' : '展开外观栏 · 主题、字体、排版'}
+        title={asideShown ? '收起设置栏' : '展开设置栏 · 外观、写作、AI、备份'}
+        aria-expanded={asideShown}
       >
         <Glyph g="🎛" />
       </button>

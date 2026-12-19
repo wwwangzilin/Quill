@@ -24,7 +24,7 @@ html.theme-fading *::after {
 .tab {
   animation: tab-in 0.34s var(--spring-soft) backwards;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
-    transform 0.22s var(--spring-soft), box-shadow 0.22s var(--ease);
+    transform var(--dur) var(--spring-soft), box-shadow var(--dur) var(--ease);
 }
 @keyframes tab-in {
   from {
@@ -44,7 +44,7 @@ html.theme-fading *::after {
 }
 /* 关闭叉：悬停时从缩着的状态弹出来 */
 .tab-x {
-  transition: opacity var(--dur-fast) var(--ease), transform 0.26s var(--spring), background var(--dur-fast) var(--ease),
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur) var(--spring), background var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease);
 }
 .tab:not(:hover):not(.on) .tab-x {
@@ -111,7 +111,7 @@ html.theme-fading *::after {
   border-radius: 50%;
   background: var(--accent-1);
   box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 4px rgba(0, 0, 0, 0.28);
-  transition: transform 0.24s var(--spring), box-shadow 0.2s var(--ease);
+  transition: transform var(--dur) var(--spring), box-shadow var(--dur-fast) var(--ease);
 }
 .field input[type="range"]:hover::-webkit-slider-thumb,
 .width-slider input[type="range"]:hover::-webkit-slider-thumb {

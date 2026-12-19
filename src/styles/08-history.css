@@ -10,7 +10,7 @@
   flex-direction: column;
   background: var(--surface-solid);
   border-left: 1px solid var(--border);
-  box-shadow: -24px 0 64px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow);
   z-index: 30;
   animation: drawer-in 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -36,13 +36,13 @@
 }
 
 .drawer-title {
-  font-size: 13.5px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
 .drawer-sub {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -71,7 +71,7 @@
   padding: 9px 10px;
   border-radius: var(--radius);
   cursor: pointer;
-  transition: background 0.14s, border-color 0.14s;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
 }
 .commit:hover {
   background: var(--surface-hover);
@@ -84,7 +84,7 @@
   content: "●";
   color: var(--accent-2);
   margin-right: 6px;
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   vertical-align: middle;
 }
 
@@ -95,17 +95,17 @@
 }
 .commit .hash {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--accent-2);
 }
 .commit .when {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   margin-left: auto;
 }
 .commit .msg {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -113,7 +113,7 @@
 }
 .commit .files {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -134,7 +134,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 
@@ -148,7 +148,7 @@
   border: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.28);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   line-height: 1.7;
   color: var(--text-2);
   white-space: pre-wrap;
@@ -194,7 +194,7 @@
   min-height: 0;
   overflow: auto;
   padding: 12px 14px;
-  font-size: 15px;
+  font-size: var(--fs-xl);
   line-height: 1.9;
   color: var(--text);
   border: 1px solid var(--border);
@@ -205,7 +205,7 @@
   white-space: pre-wrap;
   word-break: break-word;
   padding: 0 4px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 .rp-add {
   background: rgba(70, 170, 110, 0.2);
@@ -218,17 +218,17 @@
 .rp-add-inline {
   text-decoration: none;
   background: rgba(70, 170, 110, 0.28);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 .rp-del-inline {
   background: rgba(220, 90, 90, 0.22);
   color: var(--text-3);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 .rp-skip {
   padding: 4px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .rp-info {
@@ -236,7 +236,7 @@
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 .rp-stats {
   display: inline-flex;
@@ -331,7 +331,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .dr-item {
   padding: 0;
@@ -365,7 +365,7 @@
 }
 .dr-warn {
   flex: 1 0 100%;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--accent-3);
 }
 .dr-diff {
@@ -387,7 +387,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .lint-chip.on {
@@ -406,7 +406,7 @@
 }
 .lint-kind {
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .lint-text {
   margin-left: 8px;
@@ -418,7 +418,7 @@
 .lint-fix {
   flex: none;
   margin: 6px 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .lint-terms {
@@ -437,7 +437,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   resize: vertical;
 }
 
@@ -462,24 +462,24 @@
 }
 .an-v small {
   margin-left: 2px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   opacity: 0.7;
 }
 .an-l {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   opacity: 0.7;
 }
 .an-h {
   margin: 14px 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   opacity: 0.8;
 }
 .an-split {
   display: flex;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
 }
 .an-split .s1 {
@@ -498,7 +498,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   opacity: 0.7;
 }
 .an-bars {
@@ -509,7 +509,7 @@
 }
 .an-jump {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .an-phrases {
   display: flex;
@@ -532,11 +532,11 @@
   position: fixed;
   z-index: 80;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-solid);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
-  font-size: 12.5px;
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-md);
   line-height: 1.6;
   pointer-events: none;
 }
@@ -546,7 +546,7 @@
   gap: 8px;
 }
 .cd-tip-h span {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   opacity: 0.6;
 }
 .cd-tip-a {

@@ -6,13 +6,13 @@
    ========================================================================== */
 
 .icon-svg {
-  transition: transform 0.38s var(--spring);
+  transition: transform var(--dur-slow) var(--spring);
   transform-origin: 50% 50%;
 }
 .icon-svg path {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-  transition: transform 0.34s var(--spring);
+  transition: transform var(--dur) var(--spring);
 }
 
 /* 触发点：按钮、菜单项、面板行、卡片、侧栏条目 */

@@ -5,7 +5,7 @@
 .math-inline .math-render {
   cursor: pointer;
   padding: 0 1px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .math-inline .math-render:hover {
@@ -41,7 +41,7 @@
   background: var(--surface-solid);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   outline: none;
 }
 .math-block .math-edit {
@@ -81,7 +81,7 @@
 .fn-def-label {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--accent-1);
 }
 .fn-def-text {
@@ -93,7 +93,7 @@
   color: var(--text-3);
   cursor: pointer;
   text-decoration: none;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .fn-back:hover {
   color: var(--accent-1);

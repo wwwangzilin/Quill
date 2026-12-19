@@ -11,11 +11,11 @@
   height: var(--ctl-h-sm, 26px);
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: var(--ctl-radius, 10px);
+  border-radius: var(--ctl-radius);
   background: var(--surface-hover);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   outline: none;
 }
 .reader-toc-search input:focus {
@@ -30,7 +30,7 @@
 .reader-toc-empty {
   padding: 22px 10px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 
@@ -46,7 +46,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
   cursor: pointer;
 }
@@ -54,18 +54,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .rstyle-night-time input[type="time"] {
   height: var(--ctl-h-sm, 26px);
   padding: 0 6px;
   border: 1px solid var(--border);
-  border-radius: var(--ctl-radius, 10px);
+  border-radius: var(--ctl-radius);
   background: var(--surface-hover);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   outline: none;
 }
 
@@ -83,7 +83,7 @@
   background: var(--glass-bg, var(--surface-solid));
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,7 +127,7 @@
   stroke: var(--accent-1);
   stroke-width: 2.4;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.5s ease;
+  transition: stroke-dashoffset var(--dur-slow) var(--ease);
 }
 .goal-ring-tick {
   fill: none;
@@ -152,7 +152,7 @@
   box-shadow: var(--shadow);
   backdrop-filter: var(--glass-blur, none);
   -webkit-backdrop-filter: var(--glass-blur, none);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .goal-pop-title {
   font-weight: 600;
@@ -174,7 +174,7 @@
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .goal-picker button:hover {
@@ -204,7 +204,7 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .stats-remind {
@@ -212,7 +212,7 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .stats-remind-on {
@@ -236,21 +236,21 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .stats-goal-bar {
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--border);
   overflow: hidden;
 }
 .stats-goal-bar i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--accent-1);
-  transition: width 0.4s ease;
+  transition: width var(--dur-slow) var(--ease);
 }
 
 /* ---- 批注标签 ---- */
@@ -263,7 +263,7 @@
 .comment-tagchip,
 .comment-tag {
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -288,7 +288,7 @@
 }
 .comment-tag {
   padding: 0 7px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .comment-taginput {
@@ -297,7 +297,7 @@
   margin-top: 6px;
   padding: 6px 9px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-1);
   background: var(--surface-hover);
   border: 1px solid var(--border);
@@ -314,7 +314,7 @@
   align-items: center;
   gap: 5px;
   padding: 2px 12px 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
 }
 .shelf-status-name {
   flex: 1;
@@ -326,7 +326,7 @@
 }
 .shelf-status button {
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 1px 8px;
   border-radius: 999px;
   border: 1px solid var(--border);

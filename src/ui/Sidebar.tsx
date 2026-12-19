@@ -227,7 +227,7 @@ export default function Sidebar({
           {searching ? (
             <span className="spinner" style={{ width: 11, height: 11 }} />
           ) : (
-            <span style={{ color: 'var(--text-3)', fontSize: 13, display: 'inline-flex' }}><Glyph g="⌕" /></span>
+            <span style={{ color: 'var(--text-3)', fontSize: 'var(--fs-md)', display: 'inline-flex' }}><Glyph g="⌕" /></span>
           )}
           <input
             value={q}

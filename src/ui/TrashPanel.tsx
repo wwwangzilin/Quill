@@ -113,7 +113,7 @@ export default function TrashPanel({ open, onClose, onChanged }: Props) {
 
         {items.length > 0 && (
           <div className="modal-head" style={{ borderTop: '1px solid var(--border)', borderBottom: 'none' }}>
-            <span style={{ fontSize: 11.5, color: 'var(--text-3)', fontWeight: 400 }}>
+            <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-3)', fontWeight: 400 }}>
               彻底删除后只能靠 git 历史找回
             </span>
             {confirm === 'empty' ? (

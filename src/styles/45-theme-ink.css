@@ -35,6 +35,7 @@
   --accent-soft: rgba(168, 55, 43, 0.1);
   --grad: linear-gradient(135deg, #b8453a, #912e24);
   /* 圆角收小：印章、碑帖都是方正的 */
+  --radius-xs: 2px;
   --radius-sm: 3px;
   --radius: 5px;
   --radius-lg: 8px;
@@ -68,6 +69,7 @@
   --accent-3: #c9a06a;
   --accent-soft: rgba(217, 105, 90, 0.16);
   --grad: linear-gradient(135deg, #e27d6e, #c4564a);
+  --radius-xs: 2px;
   --radius-sm: 3px;
   --radius: 5px;
   --radius-lg: 8px;
@@ -155,7 +157,7 @@
 :is([data-theme="ink"], [data-theme="ink-night"]) .brand .mark,
 :is([data-theme="ink"], [data-theme="ink-night"]) .brand .brand-mark {
   /* 圆形徽标 → 方形小印 */
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   box-shadow: none;
 }
 :is([data-theme="ink"], [data-theme="ink-night"]) .brand-name {
@@ -341,14 +343,14 @@ html.perf-no-texture .reader[data-rtheme="ink-night"][data-ptex] {
   height: 15px;
   margin-right: 4px;
   vertical-align: -3px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--accent-1);
   transform: rotate(-4deg);
   font-size: 0; /* 藏起 ✓ 字符，印面文字由 ::before 画 */
 }
 :is([data-theme="ink"], [data-theme="ink-night"]) .sb-save.saved .sb-tick::before {
   content: "存";
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   line-height: 1;
   color: #fbf6ec;

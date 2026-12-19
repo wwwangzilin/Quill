@@ -51,7 +51,7 @@
   justify-content: space-between;
   padding: 14px 16px;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
@@ -64,7 +64,7 @@
   margin-top: 16px;
 }
 .sc-title {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.09em;
   color: var(--text-3);
   text-transform: uppercase;
@@ -75,7 +75,7 @@
   align-items: center;
   gap: 12px;
   padding: 5px 0;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 .sc-keys {
   flex: 0 0 208px;
@@ -87,7 +87,7 @@
 .sc-sep {
   color: var(--text-3);
   margin: 0 4px;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
 }
 .sc-text {
   color: var(--text-2);
@@ -116,7 +116,7 @@
 }
 .menu .tpl .tips {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 
@@ -125,9 +125,9 @@
 .sc-rebind {
   margin-left: 8px;
   padding: 1px 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   opacity: 0;
-  transition: opacity 0.15s var(--ease);
+  transition: opacity var(--dur-fast) var(--ease);
 }
 .sc-row:hover .sc-rebind,
 .sc-row:focus-within .sc-rebind {
@@ -150,7 +150,7 @@
   border-top: 1px solid var(--border);
 }
 .sc-warn {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--danger, #d4574a);
 }
 @media (hover: none) {

@@ -27,7 +27,7 @@
 .slash-head,
 .slash-foot {
   padding: 6px 9px;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.07em;
   color: var(--text-3);
   text-transform: uppercase;
@@ -41,7 +41,7 @@
 }
 .slash-empty {
   padding: 16px 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-3);
   text-align: center;
 }
@@ -52,7 +52,7 @@
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -67,10 +67,10 @@
   height: 24px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border);
   background: var(--surface-hover);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-2);
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease);
@@ -80,7 +80,7 @@
 }
 .slash-item .hint {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .slash-item:hover {

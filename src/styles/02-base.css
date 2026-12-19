@@ -12,7 +12,7 @@ body,
 
 body {
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--fs-lg);
   color: var(--text);
   background: var(--bg);
   overflow: hidden;
@@ -27,7 +27,7 @@ body::before {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(820px 540px at 14% -12%, rgba(203, 165, 107, 0.085), transparent 66%),
+    radial-gradient(820px 540px at 14% -12%, color-mix(in srgb, var(--accent-1) 8%, transparent), transparent 66%),
     radial-gradient(700px 500px at 90% 6%, rgba(138, 168, 155, 0.055), transparent 62%);
   z-index: 0;
 }

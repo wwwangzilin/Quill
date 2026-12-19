@@ -21,8 +21,8 @@ body,
 .preview,
 .search,
 .seg {
-  transition: background-color 0.34s var(--ease), border-color 0.34s var(--ease),
-    color 0.34s var(--ease), opacity var(--dur) var(--ease);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease), opacity var(--dur) var(--ease);
 }
 
 /* ---------- 视图切换与页面切换 ---------- */
@@ -107,7 +107,7 @@ body,
 /* ---------- 按钮反馈 ---------- */
 .btn {
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease), transform 0.12s var(--ease), box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease),
     filter var(--dur-fast) var(--ease);
 }
 .btn:active:not(:disabled) {
@@ -158,7 +158,7 @@ body,
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 /*
@@ -241,7 +241,7 @@ body,
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   background: var(--grad);
   color: #fff;
@@ -260,10 +260,10 @@ body,
   min-width: 0;
 }
 .toast .t-text {
-  font-size: 12.5px;
+  font-size: var(--fs-md);
 }
 .toast .t-detail {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   font-family: var(--font-mono);
   word-break: break-all;
@@ -308,11 +308,11 @@ body,
   top: 0.42em;
   width: 15px;
   height: 15px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   opacity: 0.32;
   transition: opacity var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease),
-    transform 0.12s var(--ease);
+    transform var(--dur-fast) var(--ease);
 }
 .ProseMirror .fold-toggle::before {
   content: "";
@@ -321,7 +321,7 @@ body,
   background: currentColor;
   clip-path: polygon(38% 24%, 38% 76%, 70% 50%);
   transform: rotate(90deg);
-  transition: transform 0.26s var(--ease-out);
+  transition: transform var(--dur) var(--ease-out);
 }
 .ProseMirror .fold-toggle.folded::before {
   transform: rotate(0deg);
@@ -337,7 +337,7 @@ body,
 /* ---------- 专注模式 ---------- */
 .ProseMirror.focus-mode > * {
   opacity: 0.26;
-  transition: opacity 0.4s var(--ease);
+  transition: opacity var(--dur-slow) var(--ease);
 }
 .ProseMirror.focus-mode > *.is-focus,
 .ProseMirror.focus-mode > *:hover {
@@ -375,37 +375,37 @@ body,
    而不是瞬移。要写在样式里：SVG 的 transform / d 属性本身没法做过渡。 */
 .mm-node {
   transition:
-    transform 0.42s var(--ease-out),
-    opacity 0.18s var(--ease);
+    transform var(--dur-slow) var(--ease-out),
+    opacity var(--dur-fast) var(--ease);
 }
 .mm-link {
   transition:
-    d 0.42s var(--ease-out),
-    stroke 0.2s var(--ease);
+    d var(--dur-slow) var(--ease-out),
+    stroke var(--dur-fast) var(--ease);
 }
 .mm-node .box {
   transition:
-    stroke 0.16s var(--ease),
-    stroke-width 0.16s var(--ease),
-    fill 0.16s var(--ease);
+    stroke var(--dur-fast) var(--ease),
+    stroke-width var(--dur-fast) var(--ease),
+    fill var(--dur-fast) var(--ease);
 }
 /* 结构变化（加节点 / 拖动 / 折叠 / 换布局）时，节点滑到新位置、连线跟着变形，
    而不是瞬移。要写在样式里：SVG 的 transform / d 属性本身没法做过渡。 */
 .mm-node {
   transition:
-    transform 0.42s var(--ease-out),
-    opacity 0.18s var(--ease);
+    transform var(--dur-slow) var(--ease-out),
+    opacity var(--dur-fast) var(--ease);
 }
 .mm-link {
   transition:
-    d 0.42s var(--ease-out),
-    stroke 0.2s var(--ease);
+    d var(--dur-slow) var(--ease-out),
+    stroke var(--dur-fast) var(--ease);
 }
 .mm-node .box {
   transition:
-    stroke 0.16s var(--ease),
-    stroke-width 0.16s var(--ease),
-    fill 0.16s var(--ease);
+    stroke var(--dur-fast) var(--ease),
+    stroke-width var(--dur-fast) var(--ease),
+    fill var(--dur-fast) var(--ease);
 }
 
 /* ---------- 加载指示 ---------- */
@@ -433,7 +433,7 @@ body,
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-hover);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-2);
   max-width: 260px;
   overflow: hidden;

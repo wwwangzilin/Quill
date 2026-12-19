@@ -97,8 +97,8 @@
 /* 主题卡片：同样一张接一张 */
 .theme-card {
   animation: item-rise 0.38s var(--ease-out) both;
-  transition: transform 0.22s var(--spring-soft), box-shadow 0.22s var(--ease),
-    background 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition: transform var(--dur) var(--spring-soft), box-shadow var(--dur) var(--ease),
+    background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 .theme-card:nth-child(2) { animation-delay: 40ms; }
 .theme-card:nth-child(3) { animation-delay: 80ms; }
@@ -126,7 +126,7 @@
   /* 松开时用弹簧回位 */
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease),
-    filter var(--dur-fast) var(--ease), transform 0.34s var(--spring);
+    filter var(--dur-fast) var(--ease), transform var(--dur) var(--spring);
 }
 .btn.icon:hover:not(:disabled) {
   transform: translateY(-1px);
@@ -154,7 +154,7 @@
   animation: item-rise 0.3s var(--ease-out) both;
 }
 .settings-nav-item {
-  transition: background var(--dur-fast) var(--ease), transform 0.22s var(--spring-soft);
+  transition: background var(--dur-fast) var(--ease), transform var(--dur) var(--spring-soft);
 }
 .settings-nav-item:hover {
   transform: translateX(2px);
@@ -169,7 +169,7 @@
 /* ---------- 玻璃主题：胶囊也跟着弹一下 ---------- */
 :is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .titlebar::before,
 :is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .statusbar::before {
-  transition: box-shadow 0.3s var(--ease), background 0.3s var(--ease);
+  transition: box-shadow var(--dur) var(--ease), background var(--dur) var(--ease);
 }
 :is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .titlebar:hover::before {
   box-shadow: var(--glass-shadow), 0 6px 22px -10px color-mix(in srgb, var(--accent-1) 40%, transparent);

@@ -17,7 +17,7 @@
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-hover);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--text-2);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
@@ -48,7 +48,7 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 0 0 0 2px;
   opacity: 0.6;
 }
@@ -63,7 +63,7 @@
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 0 9px;
   outline: none;
   transition: border-color var(--dur-fast) var(--ease), width var(--dur) var(--ease);
@@ -87,7 +87,7 @@
 .heat-cell {
   width: 9px;
   height: 9px;
-  border-radius: 2.5px;
+  border-radius: var(--radius-xs);
   background: var(--surface-hover);
   transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
@@ -95,17 +95,17 @@
   transform: scale(1.4);
 }
 .heat-cell.l1 {
-  background: rgba(203, 165, 107, 0.3);
+  background: color-mix(in srgb, var(--accent-1) 30%, transparent);
 }
 .heat-cell.l2 {
-  background: rgba(203, 165, 107, 0.52);
+  background: color-mix(in srgb, var(--accent-1) 52%, transparent);
 }
 .heat-cell.l3 {
-  background: rgba(203, 165, 107, 0.76);
+  background: color-mix(in srgb, var(--accent-1) 76%, transparent);
 }
 .heat-cell.l4 {
   background: var(--accent-1);
-  box-shadow: 0 0 8px rgba(203, 165, 107, 0.5);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-1) 50%, transparent);
 }
 
 .side-foot {
@@ -120,7 +120,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .side-foot .row .grow {
@@ -142,13 +142,13 @@
 .trash-item .t {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .trash-item .when {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   flex: 0 0 auto;
 }

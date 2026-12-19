@@ -116,6 +116,13 @@ export default function LongformEditor({
   const [chaps, setChaps] = useState<Chap[]>([])
   const [current, setCurrent] = useState(0)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  /**
+   * 章节导航（☰ 目录 / 上一章 / 下一章）原本只长在正文最顶上那行信息栏里，
+   * 它是跟着正文一起滚的 —— 读到章节中间就滚出视野，目录再也打不开。
+   * 所以信息栏滚出去之后，在右上角补一条常驻的悬浮导航（见下面 lf-float-nav）。
+   */
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [metaVisible, setMetaVisible] = useState(true)
   const [ready, setReady] = useState(false)
   const [saving, setSaving] = useState<LongformSaving>('idle')
   const [resetKey, setResetKey] = useState(0)
@@ -598,6 +605,23 @@ export default function LongformEditor({
     onExit()
   }, [flushDirty, onExit])
 
+  const hasChapterDoc = chapterDoc !== null
+  useEffect(() => {
+    const root = rootRef.current
+    const meta = root?.querySelector('.doc-meta')
+    const scroller = root?.querySelector('.editor-scroll')
+    if (!meta || !scroller) {
+      setMetaVisible(true)
+      return
+    }
+    const io = new IntersectionObserver(([e]) => setMetaVisible(e.isIntersecting), {
+      root: scroller,
+      threshold: 0,
+    })
+    io.observe(meta)
+    return () => io.disconnect()
+  }, [ready, hasChapterDoc])
+
   const chapterControls = (
     <div className="lf-inline-nav">
       <button
@@ -641,7 +665,7 @@ export default function LongformEditor({
   )
 
   return (
-    <div className="lf">
+    <div className="lf" ref={rootRef}>
       {!ready || !chapterDoc ? (
         <div className="lf-loading" />
       ) : (
@@ -668,6 +692,38 @@ export default function LongformEditor({
           rememberPos={false}
           chapterControls={chapterControls}
         />
+      )}
+      {ready && chapterDoc && !metaVisible && (
+        <div className="lf-float-nav" role="toolbar" aria-label="章节导航">
+          <button
+            className="btn ghost icon"
+            title="章节目录"
+            aria-label="章节目录"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((v) => !v)}
+          >
+            ☰
+          </button>
+          <button
+            className="btn ghost icon"
+            title="上一章"
+            aria-label="上一章"
+            disabled={current <= 0}
+            onClick={() => void jumpTo(current - 1)}
+          >
+            ‹
+          </button>
+          <span>{chaps.length ? `${current + 1} / ${chaps.length}` : '载入中'}</span>
+          <button
+            className="btn ghost icon"
+            title="下一章"
+            aria-label="下一章"
+            disabled={current >= chaps.length - 1}
+            onClick={() => void jumpTo(current + 1)}
+          >
+            ›
+          </button>
+        </div>
       )}
       {sidebarOpen && (
         <>

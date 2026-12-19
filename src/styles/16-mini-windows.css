@@ -31,7 +31,7 @@
 }
 .qn-title,
 .sticky-title {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
   font-weight: 500;
   overflow: hidden;
@@ -45,10 +45,10 @@
   border: none;
   background: transparent;
   color: var(--text-3);
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1;
   padding: 4px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -67,7 +67,7 @@
   background: transparent;
   color: var(--text);
   font-family: var(--font-prose);
-  font-size: 14.5px;
+  font-size: var(--fs-xl);
   line-height: 1.85;
   padding: 14px 16px;
 }
@@ -85,7 +85,7 @@
 }
 .qn-hint {
   flex: 1;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 
@@ -97,17 +97,17 @@
   padding: 8px 10px 10px;
 }
 .qn-recent-title {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-3);
   margin-bottom: 6px;
 }
 .qn-item {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
   padding: 5px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -128,7 +128,7 @@
 .sticky-text {
   margin: 0;
   font-family: var(--font-prose);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.8;
   color: var(--text-2);
   white-space: pre-wrap;
@@ -137,7 +137,7 @@
 .sticky-empty {
   padding: 24px 8px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 

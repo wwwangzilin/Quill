@@ -1,5 +1,5 @@
 import { useAllFonts } from '../core/customFonts'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { storage, type RemoteInfo } from '../core/storage'
 import {
   clampGap,
@@ -39,17 +39,8 @@ import WebdavSection from './WebdavSection'
 type SectionId = 'appearance' | 'writing' | 'ai' | 'backup' | 'webdav' | 'localbackup' | 'desktop' | 'about'
 
 interface Props {
-  /** 嵌在右侧栏时不给 —— 那种形态没有「返回」 */
+  /** 右栏里的「收起」按钮 */
   onClose?: () => void
-  /**
-   * 嵌在右侧栏里。
-   *
-   * ⚠️ 不是「另做一套侧栏设置」—— 就是这个组件换一种排布：去掉顶栏、
-   * 把左侧竖排导航拧成一行横向标签，内容区用**同一份**。
-   * 拆成两个组件的话，改了一边忘了另一边，两边迟早长得不一样
-   * （阅读视图和批注都在这上面栽过，主人两次都是自己看出来的）。
-   */
-  embedded?: boolean
   theme: Theme
   onTheme: (next: Theme) => void
   autoHide: boolean
@@ -87,7 +78,6 @@ const SECTIONS: { id: SectionId; label: string; en: string; hint: string; deskto
  */
 export default function SettingsView({
   onClose,
-  embedded,
   theme,
   onTheme,
   autoHide,
@@ -106,6 +96,22 @@ export default function SettingsView({
   onAutostart,
 }: Props) {
   const [section, setSection] = useState<SectionId>('appearance')
+  /** 标签排成一行横向滚动：切到哪个就把它滚进可视范围，键盘 ←/→ 也靠它移焦点 */
+  const tabRefs = useRef<Partial<Record<SectionId, HTMLButtonElement | null>>>({})
+  useEffect(() => {
+    /*
+     * 只滚标签条自己，不用 scrollIntoView：
+     * 右栏收起时整栏在屏幕外，scrollIntoView 会顺着祖先一路滚过去想把它露出来，
+     * 把整个界面往右推一截。
+     */
+    const tab = tabRefs.current[section]
+    const nav = tab?.parentElement
+    if (!tab || !nav) return
+    const nr = nav.getBoundingClientRect()
+    const tr = tab.getBoundingClientRect()
+    if (tr.left < nr.left) nav.scrollLeft -= nr.left - tr.left + 4
+    else if (tr.right > nr.right) nav.scrollLeft += tr.right - nr.right + 4
+  }, [section])
 
   /* ---- 远程备份 ---- */
   const [url, setUrl] = useState('')
@@ -1058,90 +1064,84 @@ export default function SettingsView({
 
   const current = sections.find((s) => s.id === section) ?? sections[0]
 
-  /*
-   * 嵌在右侧栏的形态：不要顶栏（那儿是主区域，没有「返回」可回），
-   * 竖排导航拧成一行横向标签，内容区跟全屏页**一模一样**。
-   */
-  if (embedded) {
-    return (
-      <div className="settings-view is-embedded">
-        {/*
-          自带一个收起按钮。
-          顶栏是会自动隐藏的（autoHide），藏起来之后标题栏上那个开关就点不到了 ——
-          展开右栏、鼠标一移开、顶栏收起，想关掉右栏就找不到门了。
-          所以出口长在自己身上，不依赖顶栏。
-        */}
-        <div className="settings-aside-head">
-          <nav className="settings-tabs">
-            {sections.map((s) => (
-              <button
-                key={s.id}
-                className={'settings-tab' + (s.id === section ? ' on' : '')}
-                onClick={() => setSection(s.id)}
-                title={s.hint}
-              >
-                {s.label}
-              </button>
-            ))}
-          </nav>
-          {onClose && (
-            <button className="settings-close" onClick={onClose} title="收起这一栏">
-              ✕
-            </button>
-          )}
-        </div>
-        <div className="settings-content">
-          <div className="settings-section">
-            <div className="eyebrow" aria-hidden="true">
-              <span>
-                {String(Math.max(0, sections.indexOf(current)) + 1).padStart(2, '0')} / {current?.en}
-              </span>
-              <i />
-            </div>
-            <h3>{current?.label}</h3>
-            <div className="sc-group">{body}</div>
-          </div>
-        </div>
-      </div>
-    )
+  /** 标签键盘操作：←/→ 切换（首尾循环），Home / End 跳到头 / 尾 */
+  const onTabKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    const i = sections.findIndex((s) => s.id === section)
+    let n = -1
+    if (e.key === 'ArrowRight') n = (i + 1) % sections.length
+    else if (e.key === 'ArrowLeft') n = (i - 1 + sections.length) % sections.length
+    else if (e.key === 'Home') n = 0
+    else if (e.key === 'End') n = sections.length - 1
+    if (n < 0) return
+    e.preventDefault()
+    const id = sections[n].id
+    setSection(id)
+    tabRefs.current[id]?.focus({ preventScroll: true })
   }
 
+  /*
+   * 设置只有右侧栏这一种形态：标签排成一行，内容区自己滚。
+   * 以前还有一个占满主区域的全屏页，已经去掉 —— 两套排布迟早长得不一样。
+   */
   return (
-    <div className="settings-view">
-      <div className="settings-head">
-        <button className="btn ghost icon" onClick={onClose} title="返回">
-          ←
-        </button>
-        <div className="settings-title">设置</div>
-        <span className="grow" />
-        <span className="note">Esc 返回</span>
-      </div>
-
-      <div className="settings-body">
-        <nav className="settings-nav">
+    <div className="settings-view is-embedded">
+      {/*
+        自带一个收起按钮。
+        顶栏是会自动隐藏的（autoHide），藏起来之后标题栏上那个开关就点不到了 ——
+        展开右栏、鼠标一移开、顶栏收起，想关掉右栏就找不到门了。
+        所以出口长在自己身上，不依赖顶栏。
+      */}
+      <div className="settings-aside-head">
+        <nav
+          className="settings-tabs"
+          role="tablist"
+          aria-label="设置分类"
+          onKeyDown={onTabKeyDown}
+          // 鼠标滚轮竖着滚也能横向翻标签
+          onWheel={(e) => {
+            e.currentTarget.scrollLeft += e.deltaY
+          }}
+        >
           {sections.map((s) => (
             <button
               key={s.id}
-              className={'settings-nav-item' + (s.id === section ? ' on' : '')}
+              ref={(el) => {
+                tabRefs.current[s.id] = el
+              }}
+              id={'settings-tab-' + s.id}
+              role="tab"
+              aria-selected={s.id === section}
+              aria-controls="settings-panel"
+              tabIndex={s.id === section ? 0 : -1}
+              className={'settings-tab' + (s.id === section ? ' on' : '')}
               onClick={() => setSection(s.id)}
+              title={s.hint}
             >
-              <span className="label">{s.label}</span>
-              <span className="hint">{s.hint}</span>
+              {s.label}
             </button>
           ))}
         </nav>
-
-        <div className="settings-content">
-          <div className="settings-section">
-            <div className="eyebrow" aria-hidden="true">
-              <span>
-                {String(Math.max(0, sections.indexOf(current)) + 1).padStart(2, '0')} / {current?.en}
-              </span>
-              <i />
-            </div>
-            <h3>{current?.label}</h3>
-            <div className="sc-group">{body}</div>
+        {onClose && (
+          <button className="settings-close" onClick={onClose} title="收起这一栏">
+            ✕
+          </button>
+        )}
+      </div>
+      <div
+        className="settings-content"
+        id="settings-panel"
+        role="tabpanel"
+        aria-labelledby={'settings-tab-' + current?.id}
+      >
+        <div className="settings-section">
+          <div className="eyebrow" aria-hidden="true">
+            <span>
+              {String(Math.max(0, sections.indexOf(current)) + 1).padStart(2, '0')} / {current?.en}
+            </span>
+            <i />
           </div>
+          <h3>{current?.label}</h3>
+          <div className="sc-group">{body}</div>
         </div>
       </div>
     </div>

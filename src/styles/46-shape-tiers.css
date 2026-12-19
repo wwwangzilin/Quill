@@ -1,0 +1,21 @@
+/*
+ * 形状规则：放在所有样式最后，只管「同一类东西」的圆角必须是同一种形状。
+ *
+ * 全站的形状语言：
+ *   面板 / 对话框 / 抽屉 / 侧栏卡片   --radius-lg
+ *   菜单 / 气泡 / 卡片 / 提示条        --radius
+ *   按钮 / 输入框 / 下拉 / 列表行      --radius-sm
+ *   徽标 / 键帽 / 行内代码 / 高亮      --radius-xs
+ *   标签 / 分段控件                    999px
+ *   玻璃主题：文字按钮是胶囊，图标按钮就是圆 —— 不再一个胶囊一个方块
+ *   水墨主题：一切收成方正的小圆角（档位在 45-theme-ink.css 里整体换小）
+ * 写新样式别再手写 4px / 8px / 12px，直接用上面这几档。
+ */
+:is([data-theme="glass"], [data-theme="glass-night"]) .btn.icon,
+:is([data-theme="glass"], [data-theme="glass-night"]) .settings-close {
+  border-radius: 999px;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .btn.icon,
+:is([data-theme="ink"], [data-theme="ink-night"]) .settings-close {
+  border-radius: var(--radius);
+}

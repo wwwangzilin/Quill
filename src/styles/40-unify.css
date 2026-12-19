@@ -4,6 +4,23 @@
  * 阴影和高亮色都跟随当前强调色，不再写死旧的金色。
  */
 :root {
+  /* 圆角四档（外加 999px 胶囊 / 50% 圆）：
+   *   --radius-lg  面板、对话框、抽屉、侧栏卡片
+   *   --radius     浮出来的菜单 / 气泡 / 卡片 / 提示条
+   *   --radius-sm  控件和列表行：按钮、输入框、下拉、菜单项
+   *   --radius-xs  徽标、键帽、行内代码、高亮这类小东西
+   * 写死 3px / 5px / 8px / 12px 的地方已全部收进这四档，水墨主题改档位时才会一起跟着变。 */
+  --radius-xs: 6px;
+  /* 字号档位：界面里的小字只用这六档，不再有 10.5 / 11.5 / 12.5 这种半像素 */
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 15px;
+}
+
+:root {
   --ctl-h: 32px; /* 标准控件高度（设置页） */
   --ctl-h-sm: 26px; /* 紧凑控件高度（面板内、工具条上） */
   --ctl-bg: var(--surface-hover);
@@ -44,10 +61,10 @@ select,
   background-repeat: no-repeat;
   color: var(--text);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   outline: none;
   cursor: pointer;
-  transition: border-color 0.16s, background-color 0.16s;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast);
 }
 .sc-select {
   margin-top: 0;
@@ -58,7 +75,7 @@ select,
 .comment-card-theme,
 .tts-row select {
   height: var(--ctl-h-sm);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding-right: 24px;
 }
 .comment-card-theme {
@@ -85,9 +102,9 @@ select option {
   border-radius: var(--ctl-radius);
   background: var(--surface-solid);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   outline: none;
-  transition: border-color 0.16s;
+  transition: border-color var(--dur-fast);
 }
 .comment-input:focus,
 .field textarea:focus,
@@ -103,9 +120,9 @@ select option {
   background: var(--ctl-bg);
   color: var(--text);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   outline: none;
-  transition: border-color 0.16s;
+  transition: border-color var(--dur-fast);
 }
 .field input:focus {
   border-color: var(--accent-1);
@@ -115,8 +132,8 @@ select option {
 .btn.mini {
   min-height: 22px;
   padding: 2px 8px;
-  font-size: 11.5px;
-  border-radius: 8px;
+  font-size: var(--fs-sm);
+  border-radius: var(--radius-sm);
 }
 
 /* —— 键盘聚焦环：自绘控件也要有 —— */
@@ -178,7 +195,7 @@ select:focus-visible,
 .drawer-title,
 .comments-head > span:first-child,
 .aichat-title {
-  font-size: 13.5px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--text);
 }
@@ -190,7 +207,7 @@ select:focus-visible,
 /* 关闭按钮：设置栏那个原来是另一套（6px 圆角、13px） */
 .settings-close {
   padding: 6px 8px;
-  font-size: 14px;
+  font-size: var(--fs-lg);
   border-radius: var(--ctl-radius);
 }
 

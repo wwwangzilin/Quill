@@ -24,15 +24,15 @@
 }
 .welcome p {
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: var(--fs-lg);
   line-height: 2;
   max-width: 460px;
 }
 .kbd {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--surface-hover);
   color: var(--text-2);

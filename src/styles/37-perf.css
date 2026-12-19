@@ -65,7 +65,7 @@ html.perf-no-motion *::after {
 }
 .perf-lite {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -80,7 +80,7 @@ html.perf-no-motion *::after {
 }
 .perf-hint {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   opacity: 0.75;
 }
@@ -92,7 +92,7 @@ html.perf-no-motion *::after {
 }
 .type-pop-btn {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
   padding: 1px 8px;
@@ -101,7 +101,7 @@ html.perf-no-motion *::after {
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
-  transition: color 0.18s, background 0.18s, border-color 0.18s;
+  transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
 }
 .type-pop-btn:hover,
 .type-pop.open .type-pop-btn {
@@ -139,7 +139,7 @@ html.perf-no-motion *::after {
   grid-template-columns: 34px 1fr 44px;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .type-pop-panel label em {
@@ -166,7 +166,7 @@ html.perf-no-motion *::after {
 }
 .type-pop-reset {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   border: none;
   background: transparent;
   color: var(--text-3);
@@ -180,15 +180,15 @@ html.perf-no-motion *::after {
 .find-opt {
   font: inherit;
   font-family: var(--font-mono, monospace);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   min-width: 26px;
   padding: 2px 6px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
-  transition: color 0.16s, background 0.16s, border-color 0.16s;
+  transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
 }
 .find-opt:hover {
   color: var(--text);
@@ -207,9 +207,9 @@ html.perf-no-motion *::after {
   grid-column: 2 / 4;
   min-width: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   padding: 3px 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text);
@@ -223,7 +223,7 @@ html.perf-no-motion *::after {
 }
 .reader-auto em {
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 .reader-auto.on,
@@ -241,7 +241,7 @@ html.perf-no-motion *::after {
 .reader-bm-count {
   min-width: 22px;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .reader-bm-list {
   position: absolute;
@@ -268,12 +268,12 @@ html.perf-no-motion *::after {
 .reader-bm-go,
 .reader-bm-del {
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   border: none;
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .reader-bm-go {
   flex: 1;

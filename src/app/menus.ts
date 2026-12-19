@@ -68,7 +68,6 @@ export interface MenuCtx {
   setPublishOpen: Dispatch<SetStateAction<boolean>>
   setSprintOpen: Dispatch<SetStateAction<boolean>>
   setLibraryOpen: Dispatch<SetStateAction<boolean>>
-  setSettingsOpen: Dispatch<SetStateAction<boolean>>
   setChatOpen: Dispatch<SetStateAction<boolean>>
   setShortcutsOpen: Dispatch<SetStateAction<boolean>>
   setStatsOpen: Dispatch<SetStateAction<boolean>>
@@ -125,7 +124,6 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
     setPublishOpen,
     setSprintOpen,
     setLibraryOpen,
-    setSettingsOpen,
     setChatOpen,
     setShortcutsOpen,
     setStatsOpen,
@@ -339,13 +337,6 @@ export function buildMoreItems(c: MenuCtx): MenuItem[] {
       onSelect: cycleTheme,
     },
     {
-      key: 'settings',
-      icon: '⚙',
-      label: '设置',
-      hint: '外观 / 备份 / 更新',
-      onSelect: () => setSettingsOpen(true),
-    },
-    {
       key: 'shortcuts',
       icon: '⌘',
       label: '快捷键一览',
@@ -384,7 +375,6 @@ export function buildPaletteCommands(c: MenuCtx): PaletteCommand[] {
     setReaderOpen,
     setCommentsOpen,
     setLibraryOpen,
-    setSettingsOpen,
     setChatOpen,
     setShortcutsOpen,
     setStatsOpen,
@@ -462,7 +452,6 @@ export function buildPaletteCommands(c: MenuCtx): PaletteCommand[] {
     },
     { id: 'trash', title: '打开回收站', icon: '🗑', run: () => setTrashOpen(true) },
     { id: 'library', title: '文档库', icon: '▤', run: () => setLibraryOpen(true) },
-    { id: 'settings', title: '设置', icon: '⚙', run: () => setSettingsOpen(true) },
     {
       id: 'annot',
       title: '批注与书签（跨书检索 / 导出）',

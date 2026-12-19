@@ -21,8 +21,6 @@ export function useAppShortcuts(opts: {
   selectTab: (index: number) => void
   /** 回到上一个用过的文档（MRU） */
   prevDoc: () => void
-  settingsOpen: boolean
-  setSettingsOpen: Dispatch<SetStateAction<boolean>>
   setChatOpen: Dispatch<SetStateAction<boolean>>
   setShortcutsOpen: Dispatch<SetStateAction<boolean>>
   setSidebarOpen: Dispatch<SetStateAction<boolean>>
@@ -37,8 +35,6 @@ export function useAppShortcuts(opts: {
     prevTab,
     selectTab,
     prevDoc,
-    settingsOpen,
-    setSettingsOpen,
     setChatOpen,
     setShortcutsOpen,
     setSidebarOpen,
@@ -71,7 +67,6 @@ export function useAppShortcuts(opts: {
     const onKey = (e: KeyboardEvent) => {
       // 输入法组词中不抢：那一下的 key 是半成品，抢了会把中文吞掉
       if (e.isComposing) return
-      // 设置页开着自己的 Esc；这里只处理带修饰键的组合
       for (const id of Object.keys(SHORTCUTS) as ShortcutId[]) {
         if (!matches(e, id)) continue
         const run = actions[id]
@@ -99,19 +94,4 @@ export function useAppShortcuts(opts: {
     setShortcutsOpen,
     setSidebarOpen,
   ])
-
-  // 设置界面按 Esc 返回
-  useEffect(() => {
-    if (!settingsOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      // 正在输入框里按 Esc 就不抢，交给输入框自己处理
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
-      e.preventDefault()
-      setSettingsOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [settingsOpen, setSettingsOpen])
 }

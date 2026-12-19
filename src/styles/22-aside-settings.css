@@ -14,6 +14,7 @@
  * 正文会自己铺满。左栏、顶栏、底栏全是这么做的。
  */
 .aside {
+  position: relative;
   flex: 0 0 var(--aside-w);
   width: var(--aside-w);
   min-width: 0;
@@ -26,6 +27,35 @@
 }
 .aside.is-hidden {
   margin-right: calc(var(--aside-w) * -1);
+}
+/* 拖宽度的时候不要过渡 —— 负 margin 会跟着宽度变，带动画就会一抖一抖地追 */
+.aside.is-resizing {
+  transition: none;
+}
+/*
+ * 拖动条：贴在右栏左边缘、盖在内容上面的一条细带。
+ * 放在栏里面而不是栏外面，因为 .aside 是 overflow: hidden，伸出去的部分会被裁掉。
+ * 收起时整栏都在屏幕外，拖动条跟着走，不会误触。
+ */
+.aside-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  transition: background var(--dur) var(--ease);
+}
+.aside-resizer:hover,
+.aside.is-resizing .aside-resizer {
+  background: var(--accent-soft, var(--hover));
+}
+.aside-resizer:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: -2px;
 }
 /*
  * 阅读模式与专注模式下右栏也得让位 —— 这两个模式是全屏沉浸的，
@@ -68,8 +98,18 @@
 .settings-aside-head .settings-tabs {
   flex: 1;
   min-width: 0;
-  padding: 0;
+  /* 2px 留给键盘焦点环 —— 横向滚动的容器会把伸出去的描边裁掉 */
+  padding: 2px;
   border-bottom: none;
+  /* 八个标签在窄栏里折成三行太占地方：排成一行，放不下就横向滚 */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.settings-aside-head .settings-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .settings-close {
   flex: 0 0 auto;
@@ -78,10 +118,10 @@
   background: transparent;
   color: var(--text-3);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1;
   padding: 4px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
@@ -100,7 +140,7 @@
   border-radius: var(--radius-sm);
   padding: 4px 11px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-3);
   background: transparent;
   cursor: pointer;
@@ -175,11 +215,11 @@
   color: var(--text);
 }
 .settings-nav-item .label {
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .settings-nav-item .hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .settings-content {
@@ -193,7 +233,7 @@
 }
 .settings-section h3 {
   margin: 0 0 20px;
-  font-size: 15px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   color: var(--text);
 }
@@ -219,22 +259,22 @@
   margin-left: auto;
   font-style: normal;
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .settings-view .desc {
   margin: 0 0 16px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.9;
   color: var(--text-2);
 }
 .settings-view .note {
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .settings-view .hint {
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   line-height: 1.75;
   color: var(--text-3);
 }
@@ -288,23 +328,23 @@
   margin-right: 4px;
   padding: 0 8px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
   cursor: pointer;
-  transition: background 0.15s var(--ease-out, ease);
+  transition: background var(--dur-fast) var(--ease-out, var(--ease));
 }
 .width-slider:hover {
   background: rgba(255, 255, 255, 0.05);
 }
 
 .width-slider .ws-icon {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   opacity: 0.7;
 }
 
 .width-slider .ws-val {
   min-width: 30px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -329,11 +369,11 @@
   background-clip: content-box;
   margin: 0;
   appearance: none;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--grad, linear-gradient(90deg, #7c6cff, #ff6ec7));
   opacity: 0.7;
   cursor: pointer;
-  transition: opacity 0.15s var(--ease-out, ease);
+  transition: opacity var(--dur-fast) var(--ease-out, var(--ease));
 }
 .width-slider:hover input[type='range'] {
   opacity: 1;

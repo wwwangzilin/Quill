@@ -30,11 +30,11 @@
   height: var(--ctl-h, 32px);
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: var(--ctl-radius, 10px);
+  border-radius: var(--ctl-radius);
   background: var(--surface-hover);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   outline: none;
 }
 .book-search-head input:focus {
@@ -49,7 +49,7 @@
 .book-search-tip {
   padding: 22px 10px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .book-search-chapter {
@@ -57,7 +57,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 6px 3px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -71,11 +71,11 @@
   width: 100%;
   padding: 5px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.6;
   text-align: left;
   cursor: pointer;
@@ -91,7 +91,7 @@
 .book-search-foot {
   padding: 6px 12px;
   border-top: 1px solid var(--border);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 /* 跳转后命中词的底色（CSS Custom Highlight API；不支持的 WebView 就没有底色） */
@@ -110,7 +110,7 @@
   padding: 16px;
 }
 .review-doc {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   text-align: center;
 }
@@ -136,11 +136,11 @@
   height: var(--ctl-h, 32px);
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: var(--ctl-radius, 10px);
+  border-radius: var(--ctl-radius);
   background: var(--surface-hover);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   outline: none;
 }
 .annot-head input:focus {
@@ -155,7 +155,7 @@
 .annot-tip {
   padding: 28px 10px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.9;
   color: var(--text-3);
 }
@@ -172,7 +172,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
 }
@@ -180,7 +180,7 @@
   margin-left: 6px;
   font-style: normal;
   font-weight: 400;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .annot-hit {
@@ -189,7 +189,7 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-hover);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   line-height: 1.75;
 }
 .annot-quote {
@@ -206,7 +206,7 @@
   background: var(--accent-soft);
   color: var(--accent-1);
   font-weight: 700;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 /* ---- 自定义章节规则 ---- */
@@ -218,12 +218,12 @@
   padding: 18px;
 }
 .chap-rule-title {
-  font-size: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .chap-rule-help {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   line-height: 1.7;
   color: var(--text-3);
 }
@@ -231,11 +231,11 @@
   height: var(--ctl-h, 32px);
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: var(--ctl-radius, 10px);
+  border-radius: var(--ctl-radius);
   background: var(--surface-hover);
   color: var(--text);
   font-family: var(--font-mono, monospace);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   outline: none;
 }
 .chap-rule-input:focus {
@@ -254,7 +254,7 @@
   padding: 10px 12px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .chap-rule-preview ol {

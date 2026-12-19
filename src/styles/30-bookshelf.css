@@ -89,7 +89,7 @@
     0 22px 36px -14px rgba(10, 25, 50, 0.5),
     0 2px 0 rgba(255, 255, 255, 0.18) inset,
     -1px 0 0 rgba(255, 255, 255, 0.12) inset;
-  transition: box-shadow 0.3s var(--ease);
+  transition: box-shadow var(--dur) var(--ease);
 }
 /* 书脊：左边一条深色的装订带 + 一道高光 */
 .book-spine {
@@ -111,7 +111,7 @@
 }
 .book-label {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.2em;
   opacity: 0.72;
 }
@@ -134,7 +134,7 @@
   justify-content: space-between;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.06em;
   opacity: 0.8;
 }
@@ -143,7 +143,7 @@
   top: 14px;
   right: 16px;
   color: #ffe9a8;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1;
 }
 .book-ribbon {
@@ -153,7 +153,7 @@
   width: 92px;
   padding: 3px 0;
   text-align: center;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.12em;
   background: rgba(255, 255, 255, 0.92);
   color: hsl(var(--hue) 45% 24%);
@@ -187,7 +187,7 @@
 }
 .shelf-count {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.18em;
   color: var(--text-3);
 }
@@ -202,7 +202,7 @@
 }
 .shelf-sub {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .shelf-sub .lr-tag {
@@ -211,7 +211,7 @@
 .shelf-hint {
   margin-top: 6px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
   color: var(--text-3);
 }
@@ -220,7 +220,7 @@
   display: grid;
   place-items: center;
   color: var(--text-3);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .btn.icon.on {
   color: var(--accent-1);
@@ -254,7 +254,7 @@
   background: transparent;
   color: var(--text-3);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.16em;
   cursor: pointer;
 }
@@ -308,7 +308,7 @@
 }
 .shelf.side .book-title {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.35;
   -webkit-line-clamp: 4;
 }
@@ -318,7 +318,7 @@
 .shelf.side .book-star {
   top: 9px;
   right: 9px;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
 }
 .shelf.side .book-ribbon {
   display: none;
@@ -332,10 +332,10 @@
   min-width: 0;
 }
 .shelf.side .shelf-name {
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 .shelf.side .shelf-count {
-  font-size: 9px;
+  font-size: var(--fs-2xs);
 }
 .shelf.side .btn.icon {
   width: 26px;
