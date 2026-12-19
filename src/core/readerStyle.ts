@@ -24,13 +24,15 @@ import {
 export { PAGE_TURNS, TAP_LAYOUTS, TURN_SPEEDS, tapAction } from './pageTurn'
 export type { PageTurn, TapLayout, TurnSpeed } from './pageTurn'
 
-export type ReaderTheme = 'glass' | 'paper' | 'green' | 'dark'
+export type ReaderTheme = 'glass' | 'paper' | 'green' | 'dark' | 'ink' | 'ink-night'
 
 export const READER_THEMES: { id: ReaderTheme; name: string; swatch: string }[] = [
   { id: 'glass', name: '玻璃', swatch: 'linear-gradient(135deg,#dfeef0,#9bc7cf)' },
   { id: 'paper', name: '纸张', swatch: '#f3ead7' },
   { id: 'green', name: '护眼', swatch: '#d9e8d2' },
   { id: 'dark', name: '夜间', swatch: '#15181d' },
+  { id: 'ink', name: '宣纸', swatch: 'linear-gradient(135deg,#f6f1e5,#d9cfb8)' },
+  { id: 'ink-night', name: '墨夜', swatch: 'linear-gradient(135deg,#1b1916,#0e0d0b)' },
 ]
 
 export interface ReaderStyle {
@@ -55,7 +57,7 @@ export interface ReaderStyle {
   speed: TurnSpeed
   /** 点按分区布局 */
   tap: TapLayout
-  /** 纸张主题的纸纹（纤维颗粒 + 书页边缘暗角） */
+  /** 纸张 / 宣纸 / 墨夜主题的纸纹（纸张：纤维颗粒 + 暗角；水墨两套：远山淡墨） */
   paperTex: boolean
   /** 字重：400 常规 / 500 / 600 / 700。只对带多字重的字体有效果，单字重字体会被浏览器合成加粗 */
   weight: 400 | 500 | 600 | 700

@@ -66,6 +66,10 @@ export interface CardTheme {
   ink: string
   sub: string
   line: string
+  /** 这套自带的强调色（引号、竖线）；调用方没指定荧光笔色时用它，不给就是琥珀色 */
+  accent?: string
+  /** 页脚盖的小印：印面颜色 + 一个字。只有水墨两套有 */
+  seal?: { color: string; ink: string; char: string }
 }
 
 export const CARD_THEMES: CardTheme[] = [
@@ -73,6 +77,26 @@ export const CARD_THEMES: CardTheme[] = [
   { id: 'glass', name: '玻璃', bg: ['#eaf4f6', '#cfe3ea'], ink: '#1d2b33', sub: '#5d7480', line: 'rgba(30,70,90,.18)' },
   { id: 'green', name: '护眼', bg: ['#e4f0de', '#cfe3c6'], ink: '#2a3a2b', sub: '#68806a', line: 'rgba(40,80,50,.2)' },
   { id: 'dark', name: '夜间', bg: ['#1d222b', '#12151a'], ink: '#e3e6ea', sub: '#8d95a1', line: 'rgba(255,255,255,.14)' },
+  {
+    id: 'ink',
+    name: '宣纸',
+    bg: ['#f6f1e4', '#e9e1cd'],
+    ink: '#1b1915',
+    sub: '#6a645a',
+    line: 'rgba(52,44,34,.22)',
+    accent: '#a8372b',
+    seal: { color: '#a8372b', ink: '#fbf6ec', char: '摘' },
+  },
+  {
+    id: 'ink-night',
+    name: '墨夜',
+    bg: ['#1b1916', '#0e0d0b'],
+    ink: '#ebe5d6',
+    sub: '#8f897b',
+    line: 'rgba(236,228,210,.2)',
+    accent: '#d9695a',
+    seal: { color: '#d9695a', ink: '#1d0e0a', char: '摘' },
+  },
 ]
 
 export interface CardInput {
@@ -113,7 +137,7 @@ export function layoutCard(input: Pick<CardInput, 'quote' | 'note'>, measureQuot
 export async function renderExcerptCard(input: CardInput): Promise<Blob> {
   const theme = CARD_THEMES.find((t) => t.id === input.theme) ?? CARD_THEMES[0]
   const stack = input.fontStack || '"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif'
-  const accent = input.accent ?? '#d9a23b'
+  const accent = input.accent ?? theme.accent ?? '#d9a23b'
   const probe = document.createElement('canvas').getContext('2d')!
   probe.font = `${QUOTE_PX}px ${stack}`
   const mq: Measure = (s) => probe.measureText(s).width
@@ -194,6 +218,27 @@ export async function renderExcerptCard(input: CardInput): Promise<Blob> {
   g.fillText(shown, PAD, fy)
   g.textAlign = 'right'
   g.fillText('Quill', CARD_W - PAD, fy)
+  if (theme.seal) {
+    // 页脚右下角盖一枚小印：方章、圆角很小，字居中。放在「Quill」左边，留 28px 空隙
+    const sz = 64
+    const sx = CARD_W - PAD - g.measureText('Quill').width - 28 - sz
+    const sy = fy - sz + 18
+    g.save()
+    g.translate(sx + sz / 2, sy + sz / 2)
+    g.rotate(-0.06) // 手盖的印不会正
+    g.fillStyle = theme.seal.color
+    g.globalAlpha = 0.92
+    g.beginPath()
+    g.roundRect(-sz / 2, -sz / 2, sz, sz, 6)
+    g.fill()
+    g.globalAlpha = 1
+    g.fillStyle = theme.seal.ink
+    g.font = `bold 40px ${stack}`
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(theme.seal.char, 0, 2)
+    g.restore()
+  }
 
   return await new Promise<Blob>((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('生成图片失败'))), 'image/png'))
 }

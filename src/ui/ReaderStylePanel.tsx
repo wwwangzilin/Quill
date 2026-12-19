@@ -313,7 +313,7 @@ export default function ReaderStylePanel({ style, onChange, book, onOpenChange, 
               />
               两端对齐
             </label>
-            {style.theme === 'paper' && (
+            {(style.theme === 'paper' || style.theme === 'ink' || style.theme === 'ink-night') && (
               <label className="type-pop-check">
                 <input
                   type="checkbox"

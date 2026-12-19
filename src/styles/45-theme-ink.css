@@ -46,6 +46,8 @@
   --glass-blur: blur(14px) saturate(1.05);
   --grid-line: transparent;
   --glass-hi: rgba(255, 252, 243, 0.5);
+  /* 远山：主窗口背景和阅读器共用，所以做成变量 */
+  --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.07'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.085'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.1'/></g></svg>");
 }
 
 /* 墨夜：焦墨黑底、月白字，点缀的朱砂提亮一档（深底上要偏亮才读得清） */
@@ -77,6 +79,7 @@
   --glass-blur: blur(14px) saturate(1.05);
   --grid-line: transparent;
   --glass-hi: rgba(255, 248, 230, 0.05);
+  --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.035'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.05'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.065'/></g></svg>");
 }
 
 /* 字体：宋体衬线（两套水墨共用）。本机有思源宋体 / 苹果宋体就直接用，没有则由 core/fonts.ts 的 ensureInkFonts 联网补 */
@@ -91,8 +94,7 @@
    只给底色一点远近的层次，不影响阅读。固定在底部、随窗口横向铺满。 */
 [data-theme="ink"] body::before {
   background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.07'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.085'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.1'/></g></svg>")
-      bottom / 100% min(38vh, 340px) no-repeat,
+    var(--ink-hills) bottom / 100% min(38vh, 340px) no-repeat,
     /* 左上、右上两团淡墨，像宣纸上洇开的水痕 */
     radial-gradient(760px 480px at 8% -8%, rgba(60, 54, 46, 0.085), transparent 68%),
     radial-gradient(620px 420px at 96% 2%, rgba(120, 92, 56, 0.07), transparent 64%);
@@ -228,8 +230,7 @@
 /* 山脊换成月白色、浓度更低；右上角一轮淡月 */
 [data-theme="ink-night"] body::before {
   background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.035'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.05'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.065'/></g></svg>")
-      bottom / 100% min(38vh, 340px) no-repeat,
+    var(--ink-hills) bottom / 100% min(38vh, 340px) no-repeat,
     radial-gradient(circle 150px at 84% 15%, rgba(244, 236, 214, 0.1), rgba(244, 236, 214, 0.035) 55%, transparent 72%),
     radial-gradient(760px 480px at 6% -8%, rgba(236, 228, 210, 0.045), transparent 68%);
   -webkit-mask-image: none;
@@ -262,6 +263,74 @@ html.liquid-glass[data-theme="ink-night"] {
   --lq-hi: rgba(255, 244, 224, 0.34);
   --lq-tint: 52%;
   --lq-tint-card: 72%;
+}
+
+
+/* ---------- 阅读器配色：宣纸 / 墨夜 ----------
+   阅读器的配色是它自己的一套（data-rtheme），和应用主题各管各的：应用用玻璃、书却可以读宣纸。
+   所以这里把配色与宋体字栈重新声明在 .reader 上；--font-prose 的「界面字体」档解析到的是 .reader 上的 --font-ui。 */
+.reader[data-rtheme="ink"],
+.reader[data-rtheme="ink-night"] {
+  --glass-bg: var(--surface-solid);
+  --glass-border: var(--border);
+  --glass-blur: none;
+  --panel-bg: var(--surface-solid);
+  --font-ui: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif CJK SC",
+    "Songti SC", "STSong", "Songti TC", SimSun, "Noto Serif", Georgia, serif;
+  --font-display: var(--font-ui);
+  color: var(--text);
+}
+.reader[data-rtheme="ink"] {
+  color-scheme: light;
+  --bg: #f4efe2;
+  --surface-solid: #f8f4ea;
+  --surface-hover: rgba(40, 34, 26, 0.06);
+  --surface-active: rgba(40, 34, 26, 0.11);
+  --text: #1b1915;
+  --text-2: #46413a;
+  --text-3: #6a645a;
+  --border: rgba(52, 44, 34, 0.16);
+  --border-strong: rgba(52, 44, 34, 0.3);
+  --accent-1: #a8372b;
+  --accent-3: #8f2a20;
+  --accent-soft: rgba(168, 55, 43, 0.12);
+  --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.07'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.085'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.1'/></g></svg>");
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 252, 243, 0.6), transparent 62%), var(--bg);
+}
+.reader[data-rtheme="ink-night"] {
+  color-scheme: dark;
+  --bg: #141311;
+  --surface-solid: #1b1916;
+  --surface-hover: rgba(236, 228, 210, 0.06);
+  --surface-active: rgba(236, 228, 210, 0.1);
+  --text: #d9d3c4;
+  --text-2: #b0aa9b;
+  --text-3: #877f72;
+  --border: rgba(236, 228, 210, 0.12);
+  --border-strong: rgba(236, 228, 210, 0.22);
+  --accent-1: #d9695a;
+  --accent-3: #e48a7d;
+  --accent-soft: rgba(217, 105, 90, 0.16);
+  --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.03'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.042'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.055'/></g></svg>");
+}
+/* 「纸纹」开着：脚下铺远山；关掉或关了质感层就是平底 */
+.reader[data-rtheme="ink"][data-ptex] {
+  background:
+    var(--ink-hills) bottom / 100% min(30vh, 280px) no-repeat,
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 252, 243, 0.6), transparent 62%),
+    var(--bg);
+}
+.reader[data-rtheme="ink-night"][data-ptex] {
+  background:
+    var(--ink-hills) bottom / 100% min(30vh, 280px) no-repeat,
+    radial-gradient(circle 130px at 86% 12%, rgba(244, 236, 214, 0.08), transparent 70%),
+    var(--bg);
+}
+html.perf-no-texture .reader[data-rtheme="ink"][data-ptex] {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 252, 243, 0.6), transparent 62%), var(--bg);
+}
+html.perf-no-texture .reader[data-rtheme="ink-night"][data-ptex] {
+  background: var(--bg);
 }
 
 /* ---------- 7. 退化路径：和玻璃主题保持同样的行为 ---------- */
