@@ -10,7 +10,6 @@ import {
   type PrintOptions,
   type PrintPaper,
 } from '../core/print'
-import { isInk, readTheme } from '../core/theme'
 import { paginatePrint } from './printPaginate'
 
 interface Props {
@@ -38,7 +37,8 @@ function loadOptions(ink: boolean): PrintOptions {
  * 只打印正文，能调分栏 / 字号 / 行距 / 页边距 / 纸张。
  */
 export default function PrintDialog({ title, editor, onClose }: Props) {
-  const ink = isInk(readTheme())
+  // 打印一律白纸黑字：以前会跟着水墨主题印成宣纸黄，但纸色不是读者要的
+  const ink = false
   const [opts, setOpts] = useState<PrintOptions>(() => loadOptions(ink))
   const body = useMemo(() => (editor && !editor.isDestroyed ? editor.getHTML() : ''), [editor])
   // 分页在屏幕上要自己量：页数、每页放哪些块都由 paginatePrint 算好
@@ -58,7 +58,7 @@ export default function PrintDialog({ title, editor, onClose }: Props) {
     const next = normalizePrintOptions({ ...opts, [k]: v })
     setOpts(next)
     try {
-      localStorage.setItem(KEY, JSON.stringify({ ...next, ink: undefined }))
+      localStorage.setItem(KEY, JSON.stringify({ ...next, ink: false }))
     } catch {
       /* 忽略存储失败 */
     }
