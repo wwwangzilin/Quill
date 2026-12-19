@@ -53,7 +53,7 @@
   filter: blur(6px);
   pointer-events: none;
 }
-[data-theme="glass-night"] .shelf-floor {
+:is([data-theme="glass-night"], [data-theme="ink-night"]) .shelf-floor {
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
 }
 

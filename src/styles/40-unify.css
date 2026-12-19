@@ -195,7 +195,7 @@ select:focus-visible,
 }
 
 /* 玻璃主题：抽屉和「外观」栏同一种浮起的圆角玻璃卡 */
-:is([data-theme="glass"], [data-theme="glass-night"]) .drawer {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .drawer {
   top: calc(var(--titlebar-h) + 4px);
   right: 10px;
   bottom: 8px;
@@ -210,7 +210,7 @@ select:focus-visible,
   overflow: hidden;
 }
 /* 普通主题：抽屉阴影收轻一点，别比右栏重一截 */
-:root:not([data-theme="glass"]):not([data-theme="glass-night"]) .drawer {
+:root:not([data-theme="glass"]):not([data-theme="glass-night"]):not([data-theme="ink"]):not([data-theme="ink-night"]) .drawer {
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.22);
 }
 
@@ -233,16 +233,16 @@ select:focus-visible,
   backdrop-filter: var(--mask-blur);
 }
 /* 玻璃主题的遮罩保持它自己更通透的配方（28-glass-surfaces 里），这里不盖掉 */
-[data-theme="glass"] .palette-mask,
-[data-theme="glass"] .modal-mask,
-[data-theme="glass"] .wiki-mask {
+:is([data-theme="glass"], [data-theme="ink"]) .palette-mask,
+:is([data-theme="glass"], [data-theme="ink"]) .modal-mask,
+:is([data-theme="glass"], [data-theme="ink"]) .wiki-mask {
   background: rgba(30, 46, 70, 0.26);
   -webkit-backdrop-filter: blur(8px) saturate(1.2);
   backdrop-filter: blur(8px) saturate(1.2);
 }
-[data-theme="glass-night"] .palette-mask,
-[data-theme="glass-night"] .modal-mask,
-[data-theme="glass-night"] .wiki-mask {
+:is([data-theme="glass-night"], [data-theme="ink-night"]) .palette-mask,
+:is([data-theme="glass-night"], [data-theme="ink-night"]) .modal-mask,
+:is([data-theme="glass-night"], [data-theme="ink-night"]) .wiki-mask {
   background: rgba(2, 6, 12, 0.55);
   -webkit-backdrop-filter: blur(8px) saturate(1.1);
   backdrop-filter: blur(8px) saturate(1.1);
@@ -262,7 +262,7 @@ select:focus-visible,
 
 /* —— 主按钮文字对比度：深色（默认）和玻璃夜间的主按钮底是浅青色，白字只有 2.1:1，换成深色字 ≥ 4.8:1 ——
    玻璃白天的底是深青，白字本来就够（≥ 4.5），不动 */
-:root:not([data-theme="glass"]) .btn.primary {
+:root:not([data-theme="glass"]):not([data-theme="ink"]) .btn.primary {
   color: #04222a;
 }
 

@@ -42,7 +42,7 @@ export const FONTS: FontOption[] = [
     name: '界面字体（鸿蒙 HarmonyOS Sans）',
     stack: 'var(--font-ui)',
     probe: '',
-    hint: '和界面统一：鸿蒙 HarmonyOS Sans，本机没有时用系统字体兜底',
+    hint: '和界面统一：鸿蒙 HarmonyOS Sans，本机没有时用系统字体兜底（水墨两套主题下是思源宋体）',
   },
   {
     id: 'wenkai',
@@ -330,6 +330,25 @@ export function ensureFont(id: string): void {
   link.href = option.cdn
   link.dataset.quillFont = option.id
   document.head.appendChild(link)
+}
+
+/**
+ * 水墨两套主题的界面字体：思源宋体的 400 已经由 ensureFont('notoserif') 管，
+ * 标题要的 600 / 700 再补两张分字重的 stylesheet（fontsource 的 <字重>.css 约定）。
+ * 本机装了思源宋体 / 宋体就不会真的用到它们；离线时 <link> 加载失败，字体栈会往后回退，不影响使用。
+ */
+export function ensureInkFonts(): void {
+  ensureFont('notoserif')
+  for (const w of [600, 700]) {
+    const key = `ink-${w}`
+    if (cdnLoaded.has(key)) continue
+    cdnLoaded.add(key)
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = `${FS}/noto-serif-sc@5.0.13/${w}.css`
+    link.dataset.quillFont = key
+    document.head.appendChild(link)
+  }
 }
 
 /** 系统里到底有没有这个字体（有就不用联网拉） */

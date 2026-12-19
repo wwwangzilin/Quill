@@ -16,7 +16,7 @@
   background: rgba(0, 0, 0, 0.18);
   gap: 2px;
 }
-[data-theme="glass"] .seg {
+:is([data-theme="glass"], [data-theme="ink"]) .seg {
   background: rgba(255, 255, 255, 0.6);
 }
 .seg button {

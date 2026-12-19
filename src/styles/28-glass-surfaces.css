@@ -5,14 +5,14 @@
    ========================================================================== */
 
 /* ---- 侧栏：整条悬浮成一张圆角卡片 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .sidebar {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .sidebar {
   padding: 4px 8px 8px 10px;
   border-right: none;
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .sidebar::before {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .sidebar::before {
   content: "";
   position: absolute;
   inset: 4px 8px 8px 10px;
@@ -25,14 +25,14 @@
   backdrop-filter: var(--glass-blur);
   pointer-events: none;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .sidebar-head {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .sidebar-head {
   padding: 14px 12px 8px;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .doc-list {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .doc-list {
   padding: 4px 10px 14px;
   scrollbar-width: thin;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .group-label {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .group-label {
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.16em;
@@ -40,7 +40,7 @@
 }
 
 /* ---- 文档条目：一张张小卡片 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .doc-item {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .doc-item {
   margin-bottom: 6px;
   border-radius: var(--radius);
   border-color: var(--border);
@@ -48,73 +48,73 @@
   transition: transform 0.24s var(--spring-soft), box-shadow 0.24s var(--ease),
     background 0.2s var(--ease), border-color 0.2s var(--ease);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .doc-item:hover {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .doc-item:hover {
   transform: translateY(-1px);
   background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .doc-item.active {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .doc-item.active {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent-1) 42%, transparent);
   box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--accent-1) 55%, transparent);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .doc-item.active::before {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .doc-item.active::before {
   left: 5px;
   width: 3px;
   background: var(--accent-1);
 }
 
 /* ---- 按钮：胶囊形 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .btn:not(.icon) {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .btn:not(.icon) {
   border-radius: 999px;
   padding-left: 14px;
   padding-right: 14px;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .btn.primary {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .btn.primary {
   border: 1px solid color-mix(in srgb, #fff 22%, transparent);
 }
 
 /* ---- 弹窗 / 命令面板 / 菜单 / 提示：同一块玻璃 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .modal,
-:is([data-theme="glass"], [data-theme="glass-night"]) .palette,
-:is([data-theme="glass"], [data-theme="glass-night"]) .menu,
-:is([data-theme="glass"], [data-theme="glass-night"]) .tpl-menu,
-:is([data-theme="glass"], [data-theme="glass-night"]) .model-menu,
-:is([data-theme="glass"], [data-theme="glass-night"]) .toast {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .modal,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .palette,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .menu,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .tpl-menu,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .model-menu,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .toast {
   background: color-mix(in srgb, var(--surface-solid) 78%, transparent);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .menu button:hover,
-:is([data-theme="glass"], [data-theme="glass-night"]) .palette-row.on {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .menu button:hover,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .palette-row.on {
   background: var(--accent-soft);
 }
-[data-theme="glass"] .modal-mask,
-[data-theme="glass"] .palette-mask {
+:is([data-theme="glass"], [data-theme="ink"]) .modal-mask,
+:is([data-theme="glass"], [data-theme="ink"]) .palette-mask {
   background: rgba(30, 46, 70, 0.26);
   -webkit-backdrop-filter: blur(8px) saturate(1.2);
   backdrop-filter: blur(8px) saturate(1.2);
 }
-[data-theme="glass-night"] .modal-mask,
-[data-theme="glass-night"] .palette-mask {
+:is([data-theme="glass-night"], [data-theme="ink-night"]) .modal-mask,
+:is([data-theme="glass-night"], [data-theme="ink-night"]) .palette-mask {
   background: rgba(2, 6, 12, 0.55);
   -webkit-backdrop-filter: blur(8px) saturate(1.1);
   backdrop-filter: blur(8px) saturate(1.1);
 }
 
 /* ---- 设置页：导航与内容都成卡片 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-head {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-head {
   border-bottom: none;
   padding: 16px 24px 6px;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-body {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-body {
   gap: 14px;
   padding: 8px 14px 14px;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-nav {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-nav {
   flex-basis: 196px;
   padding: 10px;
   border: 1px solid var(--glass-border);
@@ -126,13 +126,13 @@
   align-self: flex-start;
   max-height: 100%;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-nav-item {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-nav-item {
   border-radius: var(--radius);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-nav-item.on {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-nav-item.on {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-1) 34%, transparent);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-content {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-content {
   padding: 22px 28px 72px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
@@ -143,27 +143,27 @@
 
 /* 右栏里那层设置视图本来是实心底色，它会把下面那张圆角玻璃卡整个盖住 ——
    于是卡片有圆角、看到的却是方角。玻璃主题下让它透过去，圆角才露得出来。 */
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-view.is-embedded {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-view.is-embedded {
   background: transparent;
 }
 
 /* 右栏里已经是「卡片里的内容」了，别再套一层卡片 ——
    卡中卡会让同一块区域出现两层圆角，看着就像圆角没对齐。 */
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-view.is-embedded .settings-content {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-view.is-embedded .settings-content {
   padding: 14px 16px 40px;
   border: none;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-view.is-embedded .settings-aside-head {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-view.is-embedded .settings-aside-head {
   padding-right: 12px;
 }
 
 /* ---- 右侧「外观」栏：和左栏一样，浮成一张圆角玻璃卡 ----
    以前它是贴着右边缘的直角面板，左栏却是浮起来的卡片 —— 一左一右两套形状，
    摆在同一个界面上很显眼。现在两个栏用同一套「inset + radius-lg + 玻璃底」。 */
-:is([data-theme="glass"], [data-theme="glass-night"]) .aside {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .aside {
   position: relative;
   /* 建一个层叠上下文：否则 ::before 的 z-index:-1 会跑到整个界面底下去 */
   isolation: isolate;
@@ -173,7 +173,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .aside::before {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .aside::before {
   content: "";
   position: absolute;
   inset: 4px 10px 8px 8px;
@@ -187,30 +187,30 @@
 }
 
 /* ---- 文档库 / 双链面板：行与卡片圆润一点 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .wiki-card {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .wiki-card {
   border-radius: var(--radius-sm);
   border-color: var(--border);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .wiki-panel {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .wiki-panel {
   background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .list-row {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .list-row {
   border-bottom-color: var(--border);
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .list-row:hover {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .list-row:hover {
   background: var(--surface-hover);
 }
 
 /* ---- 搜索框 / 标签：同样的圆润 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .search {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .search {
   border-radius: 999px;
   padding: 0 14px;
 }
-:is([data-theme="glass"], [data-theme="glass-night"]) .tag {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .tag {
   border-radius: 999px;
 }
 

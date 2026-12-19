@@ -1,0 +1,290 @@
+/* ==========================================================================
+   水墨宣纸（data-theme="ink"）
+   宣纸暖白底 + 焦墨字 + 朱砂一点红，界面字体换成宋体衬线，背景是远山淡墨。
+
+   版式不另起炉灶：01/26/28/36/40 里「玻璃主题」的选择器已经把 ink 收进来了
+   （悬浮的栏位、弹层、按钮结构都复用），这里只做三件事：
+     1. 换一套变量（颜色 / 圆角 / 阴影 / 字体）
+     2. 把玻璃的「圆润、发亮」收成「方正、含蓄」：小圆角、细线、没有高光
+     3. 背景换成淡墨晕染 + 远山
+
+   ⚠️ 和 26 一样：栏的盒子尺寸一个像素都不能动（收起 / 禅模式靠负外边距），
+   所以这里只改圆角、描边、背景，不碰 height / padding / margin 的栏位尺寸。
+   ⚠️ 必须放在 style.css 最后：同权重的规则靠顺序覆盖前面的玻璃版式。
+   ========================================================================== */
+
+/* ---------- 1. 变量 ---------- */
+[data-theme="ink"] {
+  color-scheme: light;
+  /* 宣纸：偏黄的暖白，不用纯白，眼睛不累 */
+  --bg: #f1ece0;
+  --surface: rgba(250, 247, 239, 0.7);
+  --surface-solid: #f8f4ea;
+  --surface-hover: rgba(40, 34, 26, 0.045);
+  --surface-active: rgba(40, 34, 26, 0.085);
+  --border: rgba(52, 44, 34, 0.14);
+  --border-strong: rgba(52, 44, 34, 0.26);
+  /* 焦墨 / 浓墨 / 淡墨 / 轻墨：对宣纸底的对比度 ≥ 4.5 */
+  --text: #1b1915;
+  --text-2: #46413a;
+  --text-3: #6a645a;
+  /* 朱砂是唯一的点缀；黛青、赭石只在导图 / 标签这类需要多色的地方出场 */
+  --accent-1: #a8372b;
+  --accent-2: #4f6760;
+  --accent-3: #8f6a3c;
+  --accent-soft: rgba(168, 55, 43, 0.1);
+  --grad: linear-gradient(135deg, #b8453a, #912e24);
+  /* 圆角收小：印章、碑帖都是方正的 */
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --shadow: 0 16px 44px rgba(46, 36, 22, 0.16);
+  --shadow-sm: 0 3px 14px rgba(46, 36, 22, 0.1);
+  --glass-bg: rgba(248, 244, 234, 0.82);
+  --glass-border: rgba(52, 44, 34, 0.18);
+  --glass-shadow: 0 6px 22px rgba(46, 36, 22, 0.1);
+  --glass-blur: blur(14px) saturate(1.05);
+  --grid-line: transparent;
+  --glass-hi: rgba(255, 252, 243, 0.5);
+}
+
+/* 墨夜：焦墨黑底、月白字，点缀的朱砂提亮一档（深底上要偏亮才读得清） */
+[data-theme="ink-night"] {
+  color-scheme: dark;
+  --bg: #121110;
+  --surface: rgba(30, 28, 25, 0.68);
+  --surface-solid: #1a1815;
+  --surface-hover: rgba(236, 228, 210, 0.05);
+  --surface-active: rgba(236, 228, 210, 0.09);
+  --border: rgba(236, 228, 210, 0.12);
+  --border-strong: rgba(236, 228, 210, 0.22);
+  --text: #ebe5d6;
+  --text-2: #bdb6a6;
+  --text-3: #8f897b;
+  --accent-1: #d9695a;
+  --accent-2: #8fa89f;
+  --accent-3: #c9a06a;
+  --accent-soft: rgba(217, 105, 90, 0.16);
+  --grad: linear-gradient(135deg, #e27d6e, #c4564a);
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 3px 16px rgba(0, 0, 0, 0.4);
+  --glass-bg: rgba(26, 24, 21, 0.8);
+  --glass-border: rgba(236, 228, 210, 0.16);
+  --glass-shadow: 0 6px 24px rgba(0, 0, 0, 0.42);
+  --glass-blur: blur(14px) saturate(1.05);
+  --grid-line: transparent;
+  --glass-hi: rgba(255, 248, 230, 0.05);
+}
+
+/* 字体：宋体衬线（两套水墨共用）。本机有思源宋体 / 苹果宋体就直接用，没有则由 core/fonts.ts 的 ensureInkFonts 联网补 */
+:is([data-theme="ink"], [data-theme="ink-night"]) {
+  --font-ui: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif CJK SC",
+    "Songti SC", "STSong", "Songti TC", SimSun, "Noto Serif", Georgia, serif;
+  --font-display: var(--font-ui);
+}
+
+/* ---------- 2. 背景：淡墨晕染 + 远山 ---------- */
+/* 山形是手画的三层山脊（SVG 路径），再叠模糊滤镜糊成「洇开」的墨色；整体压在 6~9% 的浓度，
+   只给底色一点远近的层次，不影响阅读。固定在底部、随窗口横向铺满。 */
+[data-theme="ink"] body::before {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.07'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.085'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.1'/></g></svg>")
+      bottom / 100% min(38vh, 340px) no-repeat,
+    /* 左上、右上两团淡墨，像宣纸上洇开的水痕 */
+    radial-gradient(760px 480px at 8% -8%, rgba(60, 54, 46, 0.085), transparent 68%),
+    radial-gradient(620px 420px at 96% 2%, rgba(120, 92, 56, 0.07), transparent 64%);
+  /* 26 里玻璃主题的渐隐遮罩是「上实下虚」，会把远山抹掉；水墨不要遮罩 */
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* ---------- 3. 栏位：从「玻璃胶囊」收成「方正的纸条」 ---------- */
+:is([data-theme="ink"], [data-theme="ink-night"]) .titlebar::before {
+  inset: 4px 10px;
+  border-radius: var(--radius);
+  /* 上下各压一道墨线，像卷轴的天头地脚 */
+  border-width: 1px 0;
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .statusbar::before {
+  inset: 2px 10px 3px;
+  border-radius: var(--radius);
+  border-width: 1px 0 0;
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .sidebar::before {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .titlebar .btn.icon,
+:is([data-theme="ink"], [data-theme="ink-night"]) .win-btn {
+  border-radius: var(--radius);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .btn:not(.icon) {
+  border-radius: var(--radius);
+  letter-spacing: 0.06em;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .btn.primary {
+  /* 朱砂底配宣纸白字（对比度 ≈ 6.4）；去掉玻璃主题那圈白边，印章没有高光 */
+  color: #fbf6ec;
+  border-color: rgba(120, 30, 22, 0.5);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .seg,
+:is([data-theme="ink"], [data-theme="ink-night"]) .search {
+  border-radius: var(--radius);
+  background: rgba(252, 249, 242, 0.75);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .seg button.on {
+  box-shadow: 0 1px 6px color-mix(in srgb, var(--accent-1) 28%, transparent);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .doc-item:hover {
+  transform: none;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .doc-item.active {
+  box-shadow: none;
+}
+
+/* ---------- 4. 小标题与品牌：宋体 + 字距，去掉玻璃主题的等宽「代码感」 ---------- */
+:is([data-theme="ink"], [data-theme="ink-night"]) .brand .mark,
+:is([data-theme="ink"], [data-theme="ink-night"]) .brand .brand-mark {
+  /* 圆形徽标 → 方形小印 */
+  border-radius: 3px;
+  box-shadow: none;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .brand-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .brand-sub,
+:is([data-theme="ink"], [data-theme="ink-night"]) .eyebrow,
+:is([data-theme="ink"], [data-theme="ink-night"]) .group-label {
+  font-family: var(--font-ui);
+  letter-spacing: 0.22em;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .eyebrow::after {
+  /* 小方块 → 一枚朱砂小印 */
+  width: 5px;
+  height: 5px;
+  background: var(--accent-1);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .settings-section h3 {
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+/* ---------- 5. 编辑区：大气的标题，含蓄的引用与分隔线 ---------- */
+:is([data-theme="ink"], [data-theme="ink-night"]) .ProseMirror h1,
+:is([data-theme="ink"], [data-theme="ink-night"]) .ProseMirror h2,
+:is([data-theme="ink"], [data-theme="ink-night"]) .ProseMirror h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .ProseMirror blockquote {
+  border-left-color: var(--accent-1);
+  color: var(--text-2);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .ProseMirror hr {
+  /* 一笔淡墨：中间浓、两头飞白 */
+  border: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--text-3) 18%, var(--text-2) 50%, var(--text-3) 82%, transparent);
+  opacity: 0.55;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .ProseMirror pre,
+:is([data-theme="ink"], [data-theme="ink-night"]) .preview {
+  background: rgba(46, 38, 26, 0.055);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .ProseMirror code {
+  /* 行内代码仍用等宽：衬线不适合对齐代码 */
+  font-family: var(--font-mono);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) ::selection {
+  background: rgba(168, 55, 43, 0.22);
+}
+
+/* ---------- 6. 弹层、遮罩 ---------- */
+:is([data-theme="ink"], [data-theme="ink-night"]) .modal-mask,
+:is([data-theme="ink"], [data-theme="ink-night"]) .palette-mask,
+:is([data-theme="ink"], [data-theme="ink-night"]) .wiki-mask {
+  background: rgba(38, 30, 20, 0.34);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .modal,
+:is([data-theme="ink"], [data-theme="ink-night"]) .palette,
+:is([data-theme="ink"], [data-theme="ink-night"]) .menu,
+:is([data-theme="ink"], [data-theme="ink-night"]) .tpl-menu,
+:is([data-theme="ink"], [data-theme="ink-night"]) .model-menu,
+:is([data-theme="ink"], [data-theme="ink-night"]) .toast {
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- 墨夜专属：背景、以及浅色规则在深底上要翻转的几处 ---------- */
+/* 山脊换成月白色、浓度更低；右上角一轮淡月 */
+[data-theme="ink-night"] body::before {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.035'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.05'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.065'/></g></svg>")
+      bottom / 100% min(38vh, 340px) no-repeat,
+    radial-gradient(circle 150px at 84% 15%, rgba(244, 236, 214, 0.1), rgba(244, 236, 214, 0.035) 55%, transparent 72%),
+    radial-gradient(760px 480px at 6% -8%, rgba(236, 228, 210, 0.045), transparent 68%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+[data-theme="ink-night"] .btn.primary {
+  /* 提亮后的朱砂配深墨字（对比度 ≈ 5.6） */
+  color: #1d0e0a;
+  border-color: rgba(255, 220, 205, 0.25);
+}
+[data-theme="ink-night"] .seg,
+[data-theme="ink-night"] .search {
+  background: rgba(8, 7, 6, 0.4);
+}
+[data-theme="ink-night"] .ProseMirror pre,
+[data-theme="ink-night"] .preview {
+  background: rgba(0, 0, 0, 0.28);
+}
+[data-theme="ink-night"] ::selection {
+  background: rgba(217, 105, 90, 0.34);
+}
+[data-theme="ink-night"] .modal-mask,
+[data-theme="ink-night"] .palette-mask,
+[data-theme="ink-night"] .wiki-mask {
+  background: rgba(4, 3, 2, 0.6);
+}
+html.liquid-glass[data-theme="ink-night"] {
+  --lq-rim: rgba(255, 238, 210, 0.3);
+  --lq-rim-soft: rgba(255, 238, 210, 0.1);
+  --lq-hi: rgba(255, 244, 224, 0.34);
+  --lq-tint: 52%;
+  --lq-tint-card: 72%;
+}
+
+/* ---------- 7. 退化路径：和玻璃主题保持同样的行为 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme="ink"] {
+    --glass-bg: #f8f4ea;
+    --surface: #f8f4ea;
+  }
+  [data-theme="ink-night"] {
+    --glass-bg: #1a1815;
+    --surface: #1a1815;
+  }
+  :is([data-theme="ink"], [data-theme="ink-night"]) .titlebar::before,
+  :is([data-theme="ink"], [data-theme="ink-night"]) .statusbar::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+html.perf-no-blur[data-theme="ink"] {
+  --glass-bg: #f8f4ea;
+  --surface: #f8f4ea;
+}
+html.perf-no-blur[data-theme="ink-night"] {
+  --glass-bg: #1a1815;
+  --surface: #1a1815;
+}

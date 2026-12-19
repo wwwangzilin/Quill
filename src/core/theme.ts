@@ -9,12 +9,15 @@
  * 所以：读、写、初始化都收在这里，谁开窗谁先调 initTheme()。
  *
  * 一套主题 = style.css 里的一段变量覆盖（颜色 + 圆角 + 阴影）。
- * **字体不归主题管** —— 那是「设置 → 外观」里的排版项，用户选了就得算数。
+ * **正文字体不归主题管** —— 那是「设置 → 外观」里的排版项，用户选了就得算数。
+ * 唯一的例外是「水墨」两套（宣纸 / 墨夜）：它把界面字体 --font-ui 换成宋体，所以正文选「界面字体」时会跟着变宋体；
+ * 用户明确选了别的字体（霞鹜文楷、思源黑体……）照样算数，主题不去碰。
  */
 
 import { applyAccent } from './accent'
+import { ensureInkFonts } from './fonts'
 
-export type Theme = 'glass' | 'glass-night'
+export type Theme = 'glass' | 'glass-night' | 'ink' | 'ink-night'
 
 export interface ThemeInfo {
   id: Theme
@@ -45,6 +48,22 @@ export const THEMES: ThemeInfo[] = [
     swatch: ['#0d1218', '#5fb3bd'],
     icon: '◆',
   },
+  {
+    id: 'ink',
+    label: '水墨宣纸',
+    hint: '宣纸暖白底、焦墨字、朱砂一点红，宋体衬线，远山淡墨',
+    dark: false,
+    swatch: ['#f1ece0', '#a8372b'],
+    icon: '墨',
+  },
+  {
+    id: 'ink-night',
+    label: '水墨墨夜',
+    hint: '焦墨黑底、月白字，宋体衬线，远山与一轮淡月，夜里写不刺眼',
+    dark: true,
+    swatch: ['#121110', '#d9695a'],
+    icon: '夜',
+  },
 ]
 
 /** 按当前主题循环到下一个 —— 标题栏那个按钮与命令面板共用 */
@@ -64,7 +83,7 @@ const LEGACY_THEME: Record<string, Theme> = {
   dark: 'glass-night',
   night: 'glass-night',
   light: 'glass',
-  ink: 'glass',
+  // 'ink' 以前是旧主题 id，现在是新的「水墨宣纸」，已经是合法 id，不再走迁移
   paper: 'glass',
   sakura: 'glass',
 }
@@ -106,6 +125,7 @@ export function applyTheme(theme: Theme): void {
     fadeTimer = window.setTimeout(() => root.classList.remove('theme-fading'), 520)
   }
   root.dataset.theme = theme
+  if (theme === 'ink' || theme === 'ink-night') ensureInkFonts()
   // 自选的强调色要按新主题的明暗重新推一遍（深底要偏亮，浅底要偏深）
   applyAccent(themeInfo(theme).dark)
   try {
@@ -122,6 +142,7 @@ export function applyTheme(theme: Theme): void {
 export function initTheme(): Theme {
   const theme = readTheme()
   document.documentElement.dataset.theme = theme
+  if (theme === 'ink' || theme === 'ink-night') ensureInkFonts()
   applyAccent(themeInfo(theme).dark)
   return theme
 }

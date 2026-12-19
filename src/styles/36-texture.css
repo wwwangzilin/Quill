@@ -15,19 +15,19 @@
 }
 
 /* ---- 颗粒 + 上沿高光：叠在所有玻璃层的背景上（背景色由各处自己定，这里只加图层） ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .titlebar::before,
-:is([data-theme="glass"], [data-theme="glass-night"]) .statusbar::before,
-:is([data-theme="glass"], [data-theme="glass-night"]) .sidebar::before,
-:is([data-theme="glass"], [data-theme="glass-night"]) .modal,
-:is([data-theme="glass"], [data-theme="glass-night"]) .palette,
-:is([data-theme="glass"], [data-theme="glass-night"]) .menu,
-:is([data-theme="glass"], [data-theme="glass-night"]) .tpl-menu,
-:is([data-theme="glass"], [data-theme="glass-night"]) .model-menu,
-:is([data-theme="glass"], [data-theme="glass-night"]) .toast,
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-nav,
-:is([data-theme="glass"], [data-theme="glass-night"]) .settings-content,
-:is([data-theme="glass"], [data-theme="glass-night"]) .aside,
-:is([data-theme="glass"], [data-theme="glass-night"]) .wiki-panel {
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .titlebar::before,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .statusbar::before,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .sidebar::before,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .modal,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .palette,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .menu,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .tpl-menu,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .model-menu,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .toast,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-nav,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .settings-content,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .aside,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .wiki-panel {
   background-image: linear-gradient(180deg, var(--glass-hi), transparent 46%), var(--grain);
   background-size: 100% 100%, 160px 160px;
 }
@@ -99,7 +99,7 @@
 }
 
 /* ---- 底栏写作目标：进度环 ---- */
-:is([data-theme="glass"], [data-theme="glass-night"]) .sb-goal,
+:is([data-theme="glass"], [data-theme="glass-night"], [data-theme="ink"], [data-theme="ink-night"]) .sb-goal,
 .sb-goal {
   position: relative;
   display: inline-grid;
