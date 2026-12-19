@@ -2,6 +2,8 @@
  * 导出用的浏览器侧小工具：触发下载、拼单文件 HTML。
  */
 
+import { INK_CSS, INK_SEAL_HTML } from './exportInkStyle.ts'
+
 export function download(name: string, text: string, mime: string) {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` })
   const url = URL.createObjectURL(blob)
@@ -27,19 +29,10 @@ export function downloadBytes(name: string, bytes: Uint8Array, mime: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
-/** 把正文 HTML 包成一个自带排版样式的独立文件，发出去就能直接看 */
-export function buildStandaloneHtml(title: string, body: string): string {
-  const safe = title.replace(
-    /[<>&]/g,
-    (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] ?? c,
-  )
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${safe}</title>
-<style>
+/** 导出页面的外观：plain 是素净版；ink 是水墨版（宣纸 / 墨夜，样式见 exportInkStyle.ts） */
+export type ExportLook = 'plain' | 'ink'
+
+const PLAIN_CSS = `
   :root { color-scheme: light dark; }
   body { margin: 0 auto; max-width: 720px; padding: 56px 24px 96px;
          font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
@@ -64,10 +57,26 @@ export function buildStandaloneHtml(title: string, body: string): string {
     th, td { border-color: #322f26; }
     hr { border-color: #322f26; }
   }
-</style>
+`
+
+/** 把正文 HTML 包成一个自带排版样式的独立文件，发出去就能直接看 */
+export function buildStandaloneHtml(title: string, body: string, look: ExportLook = 'plain'): string {
+  const safe = title.replace(
+    /[<>&]/g,
+    (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] ?? c,
+  )
+  const css = look === 'ink' ? INK_CSS : PLAIN_CSS
+  const seal = look === 'ink' ? `\n${INK_SEAL_HTML}` : ''
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${safe}</title>
+<style>${css}</style>
 </head>
 <body>
-${body}
+${body}${seal}
 </body>
 </html>
 `

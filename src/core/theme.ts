@@ -113,7 +113,8 @@ export function readTheme(): Theme {
   }
 }
 
-const isInk = (t: string | undefined): boolean => t === 'ink' || t === 'ink-night'
+/** 是不是水墨两套之一（宣纸 / 墨夜） */
+export const isInk = (t: string | undefined): boolean => t === 'ink' || t === 'ink-night'
 
 /**
  * 最近一次按下的位置 —— 水墨主题切换时，墨色从这里晕开。

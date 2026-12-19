@@ -9,6 +9,7 @@ import { makeZip, safeName } from '../core/zip'
 import type { Doc } from '../core/types'
 import { docToDocx } from '../core/docx'
 import { download, downloadBytes, buildStandaloneHtml } from './exportUtils'
+import { isInk, readTheme } from '../core/theme'
 
 /**
  * 导出（Markdown / HTML / PDF / JSON / 富文本）与导入（文件夹 / 文本文件 / 拖入路径）。
@@ -67,7 +68,9 @@ export function useExportImport(opts: {
     const live = liveRef.current
     if (!ed || ed.isDestroyed || !live) return
     const name = `${safeFileName(live.title)}.html`
-    download(name, buildStandaloneHtml(live.title, ed.getHTML()), 'text/html')
+    // 导出的外观跟着当前主题走：在水墨下写，导出的也是宣纸 / 墨夜（读者系统深色时自动换墨夜）
+    const look = isInk(readTheme()) ? 'ink' : 'plain'
+    download(name, buildStandaloneHtml(live.title, ed.getHTML(), look), 'text/html')
     toast.success('已导出 HTML', name)
   }, [])
 
