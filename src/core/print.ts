@@ -193,7 +193,9 @@ body {
     break-after: page;
   }
   .print-sheet:last-child { break-after: auto; }
-  .print-sheet-num { position: static; padding-top: 6px; }
+  /* 打印时不要页码：纸页高度是按内容区算死的，页码多出这一行会把每张纸挤成两页
+     （3 页变 6 页）；系统打印窗口自己会打页码 / 页眉 */
+  .print-sheet-num { display: none !important; }
 }
 `
 }

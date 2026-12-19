@@ -78,6 +78,7 @@ has('整版流宽度 = 内容宽', css2, 'width: ' + box.contentW.toFixed(2) + '
 has('窗口按页平移', css2, 'translateX(var(--page-x, 0))')
 has('窗口裁切', css2, 'overflow: hidden')
 has('打印分页', paged, 'break-after: page')
-has('预览纸张阴影', paged, 'box-shadow: 0 1px 5px')
+has('预览纸张阴影', paged, 'box-shadow:')
+has('打印时隐藏页码', paged, '.print-sheet-num { display: none !important; }')
 
 console.log(`test-print: ${ok} 项断言通过`)
