@@ -47,6 +47,7 @@
   --glass-blur: blur(14px) saturate(1.05);
   --grid-line: transparent;
   --glass-hi: rgba(255, 252, 243, 0.5);
+  --seal-text: #fbf6ec; /* 朱砂底上的字色 */
   /* 远山：主窗口背景和阅读器共用，所以做成变量 */
   --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.07'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.085'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%232b2a28' fill-opacity='0.1'/></g></svg>");
 }
@@ -81,6 +82,7 @@
   --glass-blur: blur(14px) saturate(1.05);
   --grid-line: transparent;
   --glass-hi: rgba(255, 248, 230, 0.05);
+  --seal-text: #1d0e0a;
   --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.035'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.05'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.065'/></g></svg>");
 }
 
@@ -132,6 +134,12 @@
 :is([data-theme="ink"], [data-theme="ink-night"]) .btn:not(.icon) {
   border-radius: var(--radius);
   letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+/* 导图右上角的工具条：宋体 + 字距让布局切换的小标签比无衬线宽，一行放不下就折成两行，
+   flex 默认 stretch 会把整排按钮一起撑到 54px 高；让按钮保持自己的高度，折行只影响标签那一块 */
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-tools {
+  align-items: flex-start;
 }
 :is([data-theme="ink"], [data-theme="ink-night"]) .btn.primary {
   /* 朱砂底配宣纸白字（对比度 ≈ 6.4）；去掉玻璃主题那圈白边，印章没有高光 */
@@ -333,6 +341,43 @@ html.perf-no-texture .reader[data-rtheme="ink"][data-ptex] {
 }
 html.perf-no-texture .reader[data-rtheme="ink-night"][data-ptex] {
   background: var(--bg);
+}
+
+/* ---------- 导图：方正的墨框、朱砂根节点、毛边的墨线 ----------
+   形状语言同全站：框收成 --radius-xs 的小圆角；根节点是一枚朱砂印（实心，字用 --seal-text）；
+   标题节点描朱砂边；连线是有一点毛边的淡墨（滤镜 #mm-ink-rough 定义在 MindMapSvg.tsx 的 InkDefs 里）。
+   导出的 SVG / PNG 走 mindmapImage.ts 里 exportCss 的 ink 分支，值与这里一致。 */
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-node .box {
+  rx: var(--radius-xs);
+  fill: var(--surface-solid);
+  stroke: var(--border-strong);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-node.root .box {
+  fill: var(--accent-1);
+  stroke: none;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-node.root text {
+  fill: var(--seal-text);
+  letter-spacing: 0.08em;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-node.heading .box {
+  fill: var(--surface-solid);
+  stroke: var(--accent-1);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-node.sel .box {
+  stroke: var(--accent-1);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-link {
+  stroke: var(--text-3);
+  stroke-opacity: 0.6;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  filter: url(#mm-ink-rough);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .mm-link.root {
+  stroke: var(--accent-1);
+  stroke-opacity: 0.85;
+  stroke-width: 2.1;
 }
 
 /* ---------- 朱砂小印：保存提示里的 ✓ 换成一枚「存」字印 ---------- */

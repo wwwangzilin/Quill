@@ -38,6 +38,22 @@ const PAD = 16
 /** 连线 id 形如 `l-<子节点 id>` / `m-…` / `sp-…` / `ss-…`：取出它连着的那个子节点 */
 const linkTarget = (id: string): string => id.replace(/^(?:l|m|sp|ss)-/, '')
 
+/**
+ * 水墨主题下连线用的「毛边」滤镜：用噪声轻轻位移线条边缘，像毛笔压在宣纸上。
+ * 只有水墨的样式引用它（styles/45-theme-ink.css、导出样式），别的主题里它只是一段不被引用的定义。
+ * 主导图和内嵌导图共用，导出时随 SVG 一起被克隆，所以导出的图里也有。
+ */
+export function InkDefs() {
+  return (
+    <defs>
+      <filter id="mm-ink-rough" x="-2%" y="-2%" width="104%" height="104%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" />
+      </filter>
+    </defs>
+  )
+}
+
 /** 「适应」时的可见区域：包住所有节点，四周留白 */
 export function mapRect(map: MapResult): Rect {
   if (!map.nodes.length) return { x: 0, y: 0, w: 120, h: 60 }
@@ -82,6 +98,7 @@ export default function MindMapSvg({
       // 不能用 onClick：节点上的 click 会冒泡上来，把刚选中的节点又取消掉
       onPointerDown={onBackgroundPointerDown}
     >
+      <InkDefs />
       {map.links.map((l) => (
         <path
           key={l.id}

@@ -15,7 +15,8 @@ import {
 import { addChild, deleteNode, moveNode, renameNode } from '../core/mindmapEdit'
 import { toMarkdownOutline, toOpml } from '../core/mindmapExport'
 import { isDarkTheme } from '../core/theme'
-import { exportCss } from './mindmapImage'
+import { exportBg, exportCss, exportIsInk } from './mindmapImage'
+import { InkDefs } from './MindMapSvg'
 import { toast } from './toast'
 
 const LAYOUT_KEY = 'quill-map-layout'
@@ -342,14 +343,15 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
 
     // 用主题自己声明的深浅，别去猜 dataset 的值 —— 现在不止暗/亮两套了
     const dark = isDarkTheme()
+    const ink = exportIsInk()
     const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
-    style.textContent = exportCss(dark)
+    style.textContent = exportCss(dark, ink)
     const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
     bg.setAttribute('x', '0')
     bg.setAttribute('y', '0')
     bg.setAttribute('width', '100%')
     bg.setAttribute('height', '100%')
-    bg.setAttribute('fill', dark ? '#0f0e0d' : '#faf7f2')
+    bg.setAttribute('fill', exportBg(dark, ink))
     clone.insertBefore(style, clone.firstChild)
     clone.insertBefore(bg, clone.firstChild)
 
@@ -414,6 +416,7 @@ export default function MindMap({ content, title, onJump, editor }: Props) {
           if (!movedRef.current) setSelected(null)
         }}
       >
+        <InkDefs />
         <g transform={`translate(${view.x}, ${view.y}) scale(${view.k})`}>
           {map.links.map((l) => (
             <path
