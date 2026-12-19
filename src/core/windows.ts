@@ -23,6 +23,22 @@ export async function openSticky(doc: string, title: string): Promise<void> {
   await invoke('open_sticky', { doc, title })
 }
 
+/**
+ * 拖无边框小窗（快捷便签 / 桌面磁贴）。
+ *
+ * Tauri 的 `data-tauri-drag-region` 只认「按下去的那个元素本身」带属性 ——
+ * 标题栏里塞了标题、撑开的占位、按钮，鼠标一落在这些子元素上就不算拖拽区，
+ * 表现就是「整个小窗拖不动」。这里显式调 startDragging：只要不是按在按钮上，
+ * 落在标题栏的任何位置都能拖。
+ */
+export function beginWindowDrag(e: { button: number; target: EventTarget | null }): void {
+  if (e.button !== 0) return
+  if (!isTauri()) return
+  const t = e.target as HTMLElement | null
+  if (t?.closest('button, input, textarea, select, a')) return
+  void getCurrentWindow().startDragging().catch(() => {})
+}
+
 /** 小窗自己关自己 */
 export async function closeSelf(): Promise<void> {
   if (!isTauri()) return

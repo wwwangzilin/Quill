@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import { initStorage, storage } from '../core/storage'
-import { closeSelf, markWindowReady } from '../core/windows'
+import { beginWindowDrag, closeSelf, markWindowReady } from '../core/windows'
 import { toast } from '../ui/toast'
 import ToastHost from '../ui/ToastHost'
 
@@ -91,9 +91,11 @@ export default function QuickNote() {
 
   return (
     <div className="qn-root">
-      <div className="qn-bar" data-tauri-drag-region>
-        <span className="qn-title">快捷便签</span>
-        <span className="grow" />
+      <div className="qn-bar" data-tauri-drag-region onMouseDown={beginWindowDrag}>
+        <span className="qn-title" data-tauri-drag-region>
+          快捷便签
+        </span>
+        <span className="grow" data-tauri-drag-region />
         <button className="qn-x" onClick={() => void closeSelf()} title="关闭 · Esc">
           ×
         </button>

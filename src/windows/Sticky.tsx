@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { JSONContent } from '@tiptap/core'
 import { initStorage, storage } from '../core/storage'
-import { closeSelf, markWindowReady } from '../core/windows'
+import { beginWindowDrag, closeSelf, markWindowReady } from '../core/windows'
 import { toast } from '../ui/toast'
 import ToastHost from '../ui/ToastHost'
 
@@ -92,9 +92,11 @@ export default function Sticky({ doc }: Props) {
 
   return (
     <div className="sticky-root">
-      <div className="sticky-bar" data-tauri-drag-region>
-        <span className="sticky-title">{title}</span>
-        <span className="grow" />
+      <div className="sticky-bar" data-tauri-drag-region onMouseDown={beginWindowDrag}>
+        <span className="sticky-title" data-tauri-drag-region>
+          {title}
+        </span>
+        <span className="grow" data-tauri-drag-region />
         <button
           className="sticky-btn"
           title="复制全文"
