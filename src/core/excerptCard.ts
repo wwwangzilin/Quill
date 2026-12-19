@@ -2,6 +2,7 @@
  * 摘录卡片：把一条划线（和批注）画成一张能发朋友圈 / 存相册的 PNG。
  * 不引依赖，直接 Canvas 2D；换行排版是纯函数（measure 注入），node 下可测。
  */
+
 export type Measure = (s: string) => number
 
 /** 不能出现在行首的标点（避头），遇到就把它挤回上一行 */
@@ -136,8 +137,17 @@ export function layoutCard(input: Pick<CardInput, 'quote' | 'note'>, measureQuot
 
 export async function renderExcerptCard(input: CardInput): Promise<Blob> {
   const theme = CARD_THEMES.find((t) => t.id === input.theme) ?? CARD_THEMES[0]
-  const stack = input.fontStack || '"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif'
+  const stack = input.fontStack || '"Noto Serif SC Variable","Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif'
   const accent = input.accent ?? theme.accent ?? '#d9a23b'
+  // canvas 不会像 DOM 那样等字体：先把这张卡片用到的字都载好，再量字、再画，否则会按备用字体折行
+  try {
+    // 动态引入：这个文件要能在 node 下单测（test-card.mjs），顶层不能带需要打包器解析的依赖
+    await (await import('./fonts')).ensureInkFonts()
+    const text = input.quote + input.note + input.title
+    await Promise.all([document.fonts.load(`${QUOTE_PX}px ${stack}`, text), document.fonts.load(`bold 170px ${stack}`, '“')])
+  } catch {
+    /* 取不到就按备用字体画，不拦着导出 */
+  }
   const probe = document.createElement('canvas').getContext('2d')!
   probe.font = `${QUOTE_PX}px ${stack}`
   const mq: Measure = (s) => probe.measureText(s).width

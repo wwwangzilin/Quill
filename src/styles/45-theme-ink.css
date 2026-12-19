@@ -82,10 +82,10 @@
   --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.035'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.05'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='%23e8dfc8' fill-opacity='0.065'/></g></svg>");
 }
 
-/* 字体：宋体衬线（两套水墨共用）。本机有思源宋体 / 苹果宋体就直接用，没有则由 core/fonts.ts 的 ensureInkFonts 联网补 */
+/* 字体：宋体衬线（两套水墨共用）。优先用随应用打包的思源宋体可变字重版（core/fonts.ts 的 ensureInkFonts 按需加载），再退到本机的思源宋体 / 苹果宋体 */
 :is([data-theme="ink"], [data-theme="ink-night"]) {
-  --font-ui: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif CJK SC",
-    "Songti SC", "STSong", "Songti TC", SimSun, "Noto Serif", Georgia, serif;
+  --font-ui: "Noto Serif SC Variable", "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN",
+    "Noto Serif CJK SC", "Songti SC", "STSong", "Songti TC", SimSun, "Noto Serif", Georgia, serif;
   --font-display: var(--font-ui);
 }
 
@@ -275,8 +275,8 @@ html.liquid-glass[data-theme="ink-night"] {
   --glass-border: var(--border);
   --glass-blur: none;
   --panel-bg: var(--surface-solid);
-  --font-ui: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif CJK SC",
-    "Songti SC", "STSong", "Songti TC", SimSun, "Noto Serif", Georgia, serif;
+  --font-ui: "Noto Serif SC Variable", "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN",
+    "Noto Serif CJK SC", "Songti SC", "STSong", "Songti TC", SimSun, "Noto Serif", Georgia, serif;
   --font-display: var(--font-ui);
   color: var(--text);
 }

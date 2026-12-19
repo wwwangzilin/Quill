@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { getBookStyle, setBookStyle } from './bookStyle'
-import { ensureFont, fontOption, readProse } from './fonts'
+import { ensureFont, ensureInkFonts, fontOption, readProse } from './fonts'
 import {
   PAGE_TURNS,
   TAP_LAYOUTS,
@@ -189,6 +189,7 @@ export function useReaderStyle(docId?: string): [ReaderStyle, (next: ReaderStyle
   const [global, setGlobal] = useState<ReaderStyle>(() => {
     const s = readReaderStyle()
     ensureFont(fontOption(s.font).id)
+    if (s.theme === 'ink' || s.theme === 'ink-night') void ensureInkFonts()
     return s
   })
   const load = useCallback((): ReaderStyle | null => {
@@ -211,6 +212,7 @@ export function useReaderStyle(docId?: string): [ReaderStyle, (next: ReaderStyle
   const set = useCallback(
     (next: ReaderStyle) => {
       ensureFont(fontOption(next.font).id)
+      if (next.theme === 'ink' || next.theme === 'ink-night') void ensureInkFonts()
       if (own && docId) {
         setOwn(next)
         setBookStyle(localStorage, docId, next)

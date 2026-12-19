@@ -42,7 +42,7 @@ export const FONTS: FontOption[] = [
     name: '界面字体（鸿蒙 HarmonyOS Sans）',
     stack: 'var(--font-ui)',
     probe: '',
-    hint: '和界面统一：鸿蒙 HarmonyOS Sans，本机没有时用系统字体兜底（水墨两套主题下是思源宋体）',
+    hint: '和界面统一：鸿蒙 HarmonyOS Sans，本机没有时用系统字体兜底（水墨两套主题下是思源宋体，已随应用打包，离线可用）',
   },
   {
     id: 'wenkai',
@@ -333,22 +333,23 @@ export function ensureFont(id: string): void {
 }
 
 /**
- * 水墨两套主题的界面字体：思源宋体的 400 已经由 ensureFont('notoserif') 管，
- * 标题要的 600 / 700 再补两张分字重的 stylesheet（fontsource 的 <字重>.css 约定）。
- * 本机装了思源宋体 / 宋体就不会真的用到它们；离线时 <link> 加载失败，字体栈会往后回退，不影响使用。
+ * 水墨两套主题的界面字体：思源宋体（可变字重版）**随应用打包**，不依赖网络。
+ *
+ * 做法：@fontsource-variable 的 index.css 里是 101 张按 unicode-range 切开的 woff2，
+ * 一套字重轴 200~900 全包。动态 import 让 Vite 把它拆成独立的块 —— 不用水墨主题的人
+ * 既不加载它、也不为它多等一帧；用了之后浏览器只取页面上出现过的字所在的那几片，
+ * 都在本地，没有网络往返。
+ *
+ * 返回的 Promise 在样式表注入完成时落定；失败（理论上不会，除非打包缺文件）只是退回字体栈里的
+ * 「系统自带思源宋体 / 宋体」，不抛错。
  */
-export function ensureInkFonts(): void {
-  ensureFont('notoserif')
-  for (const w of [600, 700]) {
-    const key = `ink-${w}`
-    if (cdnLoaded.has(key)) continue
-    cdnLoaded.add(key)
-    const link = document.createElement('link')
-    link.rel = 'stylesheet'
-    link.href = `${FS}/noto-serif-sc@5.0.13/${w}.css`
-    link.dataset.quillFont = key
-    document.head.appendChild(link)
-  }
+let inkFontsLoading: Promise<void> | null = null
+export function ensureInkFonts(): Promise<void> {
+  inkFontsLoading ??= import('@fontsource-variable/noto-serif-sc/index.css').then(
+    () => undefined,
+    () => undefined,
+  )
+  return inkFontsLoading
 }
 
 /** 系统里到底有没有这个字体（有就不用联网拉） */

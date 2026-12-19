@@ -27,6 +27,7 @@
     ]
   },
   "dependencies": {
+    "@fontsource-variable/noto-serif-sc": "^5.3.2",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-notification": "2.4.0",
     "@tauri-apps/plugin-process": "^2.3.1",
