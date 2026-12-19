@@ -113,21 +113,92 @@ export function readTheme(): Theme {
   }
 }
 
+const isInk = (t: string | undefined): boolean => t === 'ink' || t === 'ink-night'
+
+/**
+ * 最近一次按下的位置 —— 水墨主题切换时，墨色从这里晕开。
+ * 切换多半是点标题栏按钮或设置里的主题卡片触发的；键盘 / 命令面板触发的就没有「最近的点击」，用屏幕上方居中。
+ */
+let lastPointer = { x: 0, y: 0, t: 0 }
+let pointerHooked = false
+function hookPointer(): void {
+  if (pointerHooked) return
+  pointerHooked = true
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      lastPointer = { x: e.clientX, y: e.clientY, t: Date.now() }
+    },
+    true,
+  )
+}
+
+/** 浏览器支持 View Transition、且没有被「减少动态效果 / 性能模式」关掉动画 */
+function canSpread(): boolean {
+  const c = document.documentElement.classList
+  if (typeof document.startViewTransition !== 'function') return false
+  if (c.contains('perf-no-motion')) return false
+  if (c.contains('respect-motion') && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+  return true
+}
+
+/**
+ * 墨晕过渡：新主题从点击处像墨滴在宣纸上那样晕开（边缘是渐隐的，不是硬圆）。
+ * 做法：View Transition 把旧界面截成图，新界面在上面用一个会长大的径向蒙版显出来。
+ * 蒙版的位置随尺寸一起动，使圆心始终钉在点击处。动画挂在 ::view-transition-new(root) 上，
+ * 样式见 styles/45-theme-ink.css 的 html.ink-spreading。
+ */
+function inkSpread(apply: () => void): void {
+  const root = document.documentElement
+  const fresh = Date.now() - lastPointer.t < 4000
+  const x = fresh ? lastPointer.x : window.innerWidth / 2
+  const y = fresh ? lastPointer.y : window.innerHeight * 0.3
+  // 蒙版直径：要让渐隐边缘也越过最远的角，所以比到最远角的距离再放大一些
+  const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+  const d = Math.ceil(reach * 2 * 1.25)
+  root.classList.add('ink-spreading')
+  const vt = document.startViewTransition(apply)
+  vt.ready
+    .then(() => {
+      root.animate(
+        {
+          maskSize: ['0px 0px', `${d}px ${d}px`],
+          maskPosition: [`${x}px ${y}px`, `${x - d / 2}px ${y - d / 2}px`],
+        },
+        { duration: 1000, easing: 'cubic-bezier(0.4, 0.1, 0.3, 1)', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
+      )
+    })
+    .catch(() => {
+      /* 过渡被打断（连点两次）：新的一次会接手，不用处理 */
+    })
+  vt.finished.finally(() => root.classList.remove('ink-spreading'))
+}
+
 /** 应用并记住主题 */
 let fadeTimer: number | undefined
 
 export function applyTheme(theme: Theme): void {
   const root = document.documentElement
-  // 真换了主题（不是启动时首次贴上）才做颜色渐变：先挂 .theme-fading 再改，样式见 styles/35-motion-polish.css
-  if (root.dataset.theme && root.dataset.theme !== theme) {
-    root.classList.add('theme-fading')
-    window.clearTimeout(fadeTimer)
-    fadeTimer = window.setTimeout(() => root.classList.remove('theme-fading'), 520)
+  const prev = root.dataset.theme
+  const switching = !!prev && prev !== theme
+  const apply = (): void => {
+    root.dataset.theme = theme
+    // 自选的强调色要按新主题的明暗重新推一遍（深底要偏亮，浅底要偏深）
+    applyAccent(themeInfo(theme).dark)
   }
-  root.dataset.theme = theme
-  if (theme === 'ink' || theme === 'ink-night') ensureInkFonts()
-  // 自选的强调色要按新主题的明暗重新推一遍（深底要偏亮，浅底要偏深）
-  applyAccent(themeInfo(theme).dark)
+  if (isInk(theme)) ensureInkFonts()
+  if (switching && (isInk(theme) || isInk(prev)) && canSpread()) {
+    // 换进 / 换出水墨：走墨晕过渡，不再叠颜色渐变（两个动画会打架）
+    inkSpread(apply)
+  } else {
+    // 真换了主题（不是启动时首次贴上）才做颜色渐变：先挂 .theme-fading 再改，样式见 styles/35-motion-polish.css
+    if (switching) {
+      root.classList.add('theme-fading')
+      window.clearTimeout(fadeTimer)
+      fadeTimer = window.setTimeout(() => root.classList.remove('theme-fading'), 520)
+    }
+    apply()
+  }
   try {
     localStorage.setItem(THEME_KEY, theme)
   } catch {
@@ -141,8 +212,9 @@ export function applyTheme(theme: Theme): void {
  */
 export function initTheme(): Theme {
   const theme = readTheme()
+  hookPointer()
   document.documentElement.dataset.theme = theme
-  if (theme === 'ink' || theme === 'ink-night') ensureInkFonts()
+  if (isInk(theme)) ensureInkFonts()
   applyAccent(themeInfo(theme).dark)
   return theme
 }

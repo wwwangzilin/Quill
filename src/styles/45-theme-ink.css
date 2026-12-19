@@ -333,6 +333,52 @@ html.perf-no-texture .reader[data-rtheme="ink-night"][data-ptex] {
   background: var(--bg);
 }
 
+/* ---------- 朱砂小印：保存提示里的 ✓ 换成一枚「存」字印 ---------- */
+:is([data-theme="ink"], [data-theme="ink-night"]) .sb-save.saved .sb-tick {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-right: 4px;
+  vertical-align: -3px;
+  border-radius: 2px;
+  background: var(--accent-1);
+  transform: rotate(-4deg);
+  font-size: 0; /* 藏起 ✓ 字符，印面文字由 ::before 画 */
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .sb-save.saved .sb-tick::before {
+  content: "存";
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fbf6ec;
+}
+[data-theme="ink-night"] .sb-save.saved .sb-tick::before {
+  color: #1d0e0a;
+}
+
+/* ---------- 墨晕过渡（脚本：core/theme.ts 的 inkSpread） ----------
+   只在切进 / 切出水墨主题的那一瞬挂着 .ink-spreading。关掉浏览器默认的交叉淡入，
+   新界面用一个「中间实、边缘渐隐」的径向蒙版显出来，蒙版的尺寸和位置由脚本动画驱动。 */
+html.ink-spreading::view-transition-group(root),
+html.ink-spreading::view-transition-image-pair(root),
+html.ink-spreading::view-transition-old(root),
+html.ink-spreading::view-transition-new(root) {
+  animation: none;
+}
+html.ink-spreading::view-transition-old(root),
+html.ink-spreading::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+html.ink-spreading::view-transition-new(root) {
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 68%, rgba(0, 0, 0, 0.6) 84%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 68%, rgba(0, 0, 0, 0.6) 84%, transparent 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 0 0;
+  mask-size: 0 0;
+}
+
 /* ---------- 7. 退化路径：和玻璃主题保持同样的行为 ---------- */
 @media (prefers-reduced-transparency: reduce) {
   [data-theme="ink"] {

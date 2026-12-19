@@ -58,7 +58,12 @@ export default function StatusBar({
         {saving === 'saving'
           ? '保存中…'
           : saving === 'saved'
-            ? '✓ 已保存'
+            ? (
+              <>
+                {/* 水墨主题把这个 ✓ 换成朱砂小印（styles/45-theme-ink.css），其余主题照旧显示 ✓ */}
+                <span className="sb-tick">✓</span> 已保存
+              </>
+            )
             : saving === 'conflict'
               ? '⚠ 外部改动未处理'
               : ''}
