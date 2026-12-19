@@ -380,6 +380,45 @@ html.perf-no-texture .reader[data-rtheme="ink-night"][data-ptex] {
   stroke-width: 2.1;
 }
 
+/* ---------- 墨圈：写作目标环画成一笔未合拢的圆（enso），达成时盖一枚朱砂小印 ---------- */
+:is([data-theme="ink"], [data-theme="ink-night"]) .goal-ring .goal-track {
+  stroke: var(--border);
+  stroke-width: 1.1;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .goal-ring .goal-fill {
+  stroke: var(--text);
+  stroke-width: 3;
+  filter: url(#goal-ink-rough);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .goal-ring.done .goal-fill {
+  stroke: var(--text);
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .goal-ring .goal-tick {
+  display: none; /* 勾换成小印 */
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .goal-ring .goal-seal {
+  display: block;
+  fill: var(--accent-1);
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-6deg);
+  animation: goal-stamp 0.38s var(--spring) both;
+}
+:is([data-theme="ink"], [data-theme="ink-night"]) .sb-goal:has(.goal-ring.done)::after {
+  border-color: var(--accent-1);
+}
+/* 落印：从大一圈、半透明「按」下来，像印章压在纸上 */
+@keyframes goal-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-6deg) scale(2.1);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+}
+
 /* ---------- 朱砂小印：保存提示里的 ✓ 换成一枚「存」字印 ---------- */
 :is([data-theme="ink"], [data-theme="ink-night"]) .sb-save.saved .sb-tick {
   display: inline-grid;

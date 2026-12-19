@@ -121,6 +121,9 @@
   stroke: var(--accent-1);
   transition: stroke-dasharray var(--dur-slow) var(--ease-out);
 }
+.goal-seal {
+  display: none; /* 只有水墨主题才盖这枚小印，见 45-theme-ink.css */
+}
 .goal-tick {
   stroke: #2f8a5a;
   stroke-dasharray: 14;
