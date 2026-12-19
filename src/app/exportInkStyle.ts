@@ -6,13 +6,12 @@
  * 配色与应用里的水墨主题同值（styles/45-theme-ink.css），改那边时这里一起改。
  */
 
-const hills = (fill: string, a: [string, string, string]): string =>
-  `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='5'/></filter></defs><g filter='url(%23b)'><path d='M0 236 C90 190 150 150 230 170 C300 188 340 120 430 112 C520 104 560 170 650 176 C740 182 790 118 880 126 C970 134 1040 190 1120 178 C1160 172 1185 164 1200 160 L1200 320 L0 320Z' fill='${fill}' fill-opacity='${a[0]}'/><path d='M0 270 C110 236 180 214 270 232 C360 250 420 196 520 200 C620 204 680 252 780 248 C880 244 940 200 1040 212 C1110 220 1160 238 1200 232 L1200 320 L0 320Z' fill='${fill}' fill-opacity='${a[1]}'/><path d='M0 300 C140 282 240 270 360 282 C480 294 560 270 690 276 C820 282 900 298 1020 290 C1100 285 1160 280 1200 284 L1200 320 L0 320Z' fill='${fill}' fill-opacity='${a[2]}'/></g></svg>")`
+import { inkHills } from '../core/inkArt.ts'
 
 export const INK_CSS = `
   :root { color-scheme: light dark; --paper: #f1ece0; --ink: #1b1915; --ink2: #46413a; --ink3: #6a645a;
           --line: rgba(52,44,34,.22); --seal: #a8372b; --seal-text: #fbf6ec; --code: rgba(46,38,26,.07);
-          --hills: ${hills('%232b2a28', ['0.07', '0.085', '0.1'])}; }
+          --hills: ${inkHills('day')}; }
   /* 背景放在 html 上：放 body 上的话，远山只会铺在 720px 的正文宽度里，两侧出现硬边 */
   html { background: var(--hills) bottom / 100% min(34vh, 300px) no-repeat fixed, var(--paper); }
   body { margin: 0 auto; max-width: 720px; min-height: 100vh; box-sizing: border-box; padding: 64px 28px 140px;
@@ -42,7 +41,7 @@ export const INK_CSS = `
   @media (prefers-color-scheme: dark) {
     :root { --paper: #121110; --ink: #ebe5d6; --ink2: #bdb6a6; --ink3: #8f897b; --line: rgba(236,228,210,.22);
             --seal: #d9695a; --seal-text: #1d0e0a; --code: rgba(0,0,0,.3);
-            --hills: ${hills('%23e8dfc8', ['0.035', '0.05', '0.065'])}; }
+            --hills: ${inkHills('night')}; }
   }
 `
 

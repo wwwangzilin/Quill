@@ -6,6 +6,8 @@
  * 渲染在 ui/EditorBackdrop.tsx，设置界面在 ui/BackgroundPicker.tsx。
  */
 
+import { inkBamboo, inkHills } from './inkArt.ts'
+
 export type BgKind = 'none' | 'solid' | 'paper' | 'gradient' | 'flow' | 'image' | /** 仅阅读器：直接用编辑器的背景 */ 'follow'
 /** 背景用在哪：编辑器，还是阅读器（两份配置、两张图，互不影响） */
 export type BgSlot = 'editor' | 'reader'
@@ -100,6 +102,25 @@ export const PAPERS: Paper[] = [
   },
   { id: 'nightgrid', label: '夜间方格', tone: 'dark', css: `${gridCss('rgba(160,190,230,.09)', 26)}, #10151c` },
   { id: 'ink', label: '墨纸', tone: 'dark', css: 'var(--grain), var(--grain), #181a1e' },
+  // 水墨三张：远山 / 夜山 / 竹影。素材在 core/inkArt.ts。尺寸用百分比（不用 vh），这样选择器里的小缩略图和整页是同一个比例
+  {
+    id: 'hills',
+    label: '远山',
+    tone: 'light',
+    css: `${inkHills('day')} bottom / 100% 34% no-repeat, var(--grain), radial-gradient(900px 600px at 20% 6%, rgba(255,255,255,.5), transparent 70%), #f3eee2`,
+  },
+  {
+    id: 'hills-night',
+    label: '夜山',
+    tone: 'dark',
+    css: `${inkHills('night')} bottom / 100% 34% no-repeat, radial-gradient(circle 160px at 84% 14%, rgba(244,236,214,.1), transparent 72%), var(--grain), #141311`,
+  },
+  {
+    id: 'bamboo',
+    label: '竹影',
+    tone: 'light',
+    css: `${inkBamboo('day')} right top / auto 100% no-repeat, var(--grain), radial-gradient(800px 560px at 12% 8%, rgba(255,255,255,.45), transparent 70%), #f4efe3`,
+  },
 ]
 
 /* ------------------------------- 渐变 ------------------------------- */
