@@ -10,7 +10,7 @@
  *
  * 一套主题 = style.css 里的一段变量覆盖（颜色 + 圆角 + 阴影）。
  * **正文字体不归主题管** —— 那是「设置 → 外观」里的排版项，用户选了就得算数。
- * 唯一的例外是「水墨」两套（宣纸 / 墨夜）：它把界面字体 --font-ui 换成宋体，所以正文选「界面字体」时会跟着变宋体；
+ * 唯一的例外是界面字体：四套主题（玻璃两套、水墨两套）都把 --font-ui 换成宋体，所以正文选「界面字体」时会跟着变宋体；
  * 用户明确选了别的字体（霞鹜文楷、思源黑体……）照样算数，主题不去碰。
  */
 
@@ -35,17 +35,17 @@ export const THEMES: ThemeInfo[] = [
   {
     id: 'glass',
     label: '玻璃奶白',
-    hint: '冷调奶白底，栏位浮成玻璃胶囊，单一深青点缀',
+    hint: '月白底带一点天青，烟雨青山，宋体衬线，栏位浮成玻璃纸条，黛青一点',
     dark: false,
-    swatch: ['#f3f6fa', '#1f6f78'],
+    swatch: ['#eef2f1', '#24616a'],
     icon: '◇',
   },
   {
     id: 'glass-night',
     label: '玻璃夜墨',
-    hint: '深蓝墨色底，同样的玻璃质感，夜里写不刺眼',
+    hint: '青黑底、月白字，同样的玻璃纸条与烟雨青山，夜里写不刺眼',
     dark: true,
-    swatch: ['#0d1218', '#5fb3bd'],
+    swatch: ['#0e1415', '#6bbcc4'],
     icon: '◆',
   },
   {
@@ -187,7 +187,7 @@ export function applyTheme(theme: Theme): void {
     // 自选的强调色要按新主题的明暗重新推一遍（深底要偏亮，浅底要偏深）
     applyAccent(themeInfo(theme).dark)
   }
-  if (isInk(theme)) ensureInkFonts()
+  ensureInkFonts() // 四套主题都用宋体界面字体
   if (switching && (isInk(theme) || isInk(prev)) && canSpread()) {
     // 换进 / 换出水墨：走墨晕过渡，不再叠颜色渐变（两个动画会打架）
     inkSpread(apply)
@@ -215,7 +215,7 @@ export function initTheme(): Theme {
   const theme = readTheme()
   hookPointer()
   document.documentElement.dataset.theme = theme
-  if (isInk(theme)) ensureInkFonts()
+  ensureInkFonts() // 四套主题都用宋体界面字体
   applyAccent(themeInfo(theme).dark)
   return theme
 }

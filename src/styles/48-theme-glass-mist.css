@@ -1,0 +1,163 @@
+/* ==========================================================================
+   玻璃两套（glass / glass-night）——按水墨的质感重做
+   名字、悬浮纸条式的栏位、半透明的材质都留着，换的是「手艺」：
+     · 色：奶白改成月白带一点天青，夜墨改成青黑；点缀只留一点黛青（水墨里是朱砂）
+     · 字：界面字体换成宋体衬线（共用 45 里的字体栈），标题、小标题带字距
+     · 形：圆角收成与水墨一样的四档小圆角，图标按钮不再是圆
+     · 景：去掉网格底纹，换成「烟雨青山」——几层模糊的远山脊，山色偏青灰
+   结构性的规则（栏位、弹层、导图、写作目标环、小印……）已在 45-theme-ink.css 里
+   把选择器扩到了四套主题，这里只放玻璃独有的：变量、背景、以及几处「水墨是暖色、玻璃要换冷色」的覆盖。
+
+   ⚠️ 必须在 45 / 46 之后引入：同权重的规则靠顺序覆盖。
+   ⚠️ 和 26 / 45 一样：栏的盒子尺寸一个像素都不能动，这里只改颜色、圆角、描边、背景。
+   ========================================================================== */
+
+/* ---------- 1. 变量 ---------- */
+/* 玻璃奶白：月白底带一点天青，焦墨字，黛青一点 */
+[data-theme="glass"] {
+  color-scheme: light;
+  --bg: #eef2f1;
+  --surface: rgba(247, 250, 249, 0.7);
+  --surface-solid: #f7f9f8;
+  --surface-hover: rgba(24, 44, 48, 0.045);
+  --surface-active: rgba(24, 44, 48, 0.085);
+  --border: rgba(30, 52, 58, 0.13);
+  --border-strong: rgba(30, 52, 58, 0.25);
+  /* 对月白底的对比度：正文 15.4、次级 8.1、三级 4.9 */
+  --text: #151b1c;
+  --text-2: #3f4a4c;
+  --text-3: #5d6b6e;
+  --accent-1: #24616a; /* 黛青 */
+  --accent-2: #5d7a96; /* 远山蓝 */
+  --accent-3: #a65f48; /* 赭石，只在导图 / 标签这类需要多色的地方出场 */
+  --accent-soft: rgba(36, 97, 106, 0.1);
+  --grad: linear-gradient(135deg, #2e7a83, #1c555d);
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --shadow: 0 16px 44px rgba(20, 40, 46, 0.14);
+  --shadow-sm: 0 3px 14px rgba(20, 40, 46, 0.09);
+  --glass-bg: rgba(246, 250, 249, 0.76);
+  --glass-border: rgba(30, 52, 58, 0.16);
+  --glass-shadow: 0 6px 22px rgba(20, 40, 46, 0.09);
+  --glass-blur: blur(18px) saturate(1.2);
+  --grid-line: transparent;
+  --glass-hi: rgba(255, 255, 255, 0.5);
+  --seal-text: #f4f8f7; /* 黛青底上的字色，对比度 6.5 */
+  --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='6'/></filter></defs><g filter='url(%23b)'><path d='M0 210 C70 176 120 120 200 132 C270 142 300 188 380 176 C460 164 500 96 590 92 C680 88 710 150 790 160 C870 170 930 110 1010 118 C1090 126 1140 170 1200 150 L1200 320 L0 320Z' fill='%232a3b40' fill-opacity='0.055'/><path d='M0 258 C100 222 170 196 260 214 C350 232 410 178 510 184 C610 190 670 238 770 234 C870 230 940 190 1040 200 C1110 208 1160 226 1200 220 L1200 320 L0 320Z' fill='%232a3b40' fill-opacity='0.075'/><path d='M0 298 C150 280 250 268 370 280 C490 292 570 268 700 274 C830 280 910 296 1030 288 C1110 283 1160 278 1200 282 L1200 320 L0 320Z' fill='%232a3b40' fill-opacity='0.095'/></g></svg>");
+}
+
+/* 玻璃夜墨：青黑底、月白字，点缀的黛青提亮一档（深底上要偏亮才读得清） */
+[data-theme="glass-night"] {
+  color-scheme: dark;
+  --bg: #0e1415;
+  --surface: rgba(21, 29, 31, 0.7);
+  --surface-solid: #151d1f;
+  --surface-hover: rgba(200, 225, 225, 0.05);
+  --surface-active: rgba(200, 225, 225, 0.09);
+  --border: rgba(200, 225, 225, 0.12);
+  --border-strong: rgba(200, 225, 225, 0.22);
+  /* 对青黑底的对比度：正文 15.3、次级 9.0、三级 5.5 */
+  --text: #e3ebe9;
+  --text-2: #aab7b5;
+  --text-3: #7f8e8d;
+  --accent-1: #6bbcc4;
+  --accent-2: #8aa6c8;
+  --accent-3: #d49a7c;
+  --accent-soft: rgba(107, 188, 196, 0.16);
+  --grad: linear-gradient(135deg, #78c6ce, #47a0aa);
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 3px 16px rgba(0, 0, 0, 0.4);
+  --glass-bg: rgba(18, 26, 28, 0.78);
+  --glass-border: rgba(200, 225, 225, 0.16);
+  --glass-shadow: 0 6px 24px rgba(0, 0, 0, 0.42);
+  --glass-blur: blur(18px) saturate(1.15);
+  --grid-line: transparent;
+  --glass-hi: rgba(220, 240, 240, 0.05);
+  --seal-text: #07191b; /* 提亮后的黛青配深色字，对比度 8.3 */
+  --ink-hills: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 320' preserveAspectRatio='none'><defs><filter id='b' x='-5%25' y='-5%25' width='110%25' height='110%25'><feGaussianBlur stdDeviation='6'/></filter></defs><g filter='url(%23b)'><path d='M0 210 C70 176 120 120 200 132 C270 142 300 188 380 176 C460 164 500 96 590 92 C680 88 710 150 790 160 C870 170 930 110 1010 118 C1090 126 1140 170 1200 150 L1200 320 L0 320Z' fill='%23cfe3e6' fill-opacity='0.03'/><path d='M0 258 C100 222 170 196 260 214 C350 232 410 178 510 184 C610 190 670 238 770 234 C870 230 940 190 1040 200 C1110 208 1160 226 1200 220 L1200 320 L0 320Z' fill='%23cfe3e6' fill-opacity='0.045'/><path d='M0 298 C150 280 250 268 370 280 C490 292 570 268 700 274 C830 280 910 296 1030 288 C1110 283 1160 278 1200 282 L1200 320 L0 320Z' fill='%23cfe3e6' fill-opacity='0.06'/></g></svg>");
+}
+
+/* ---------- 2. 背景：烟雨青山（替换 26 里的网格 + 渐隐遮罩） ---------- */
+[data-theme="glass"] body::before {
+  background:
+    var(--ink-hills) bottom / 100% min(38vh, 340px) no-repeat,
+    /* 左上一团天青的雨雾、右上一团远山蓝 */
+    radial-gradient(760px 480px at 8% -8%, rgba(36, 97, 106, 0.085), transparent 68%),
+    radial-gradient(620px 420px at 96% 2%, rgba(93, 122, 150, 0.07), transparent 64%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+[data-theme="glass-night"] body::before {
+  background:
+    var(--ink-hills) bottom / 100% min(38vh, 340px) no-repeat,
+    radial-gradient(780px 500px at 10% -10%, rgba(60, 150, 165, 0.13), transparent 66%),
+    radial-gradient(620px 420px at 94% 4%, rgba(90, 120, 190, 0.09), transparent 64%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* ---------- 3. 水墨里是暖色、玻璃要换成冷色的几处 ---------- */
+[data-theme="glass"] .btn.primary {
+  color: var(--seal-text);
+  border-color: rgba(14, 54, 60, 0.5);
+}
+[data-theme="glass-night"] .btn.primary {
+  border-color: rgba(200, 240, 244, 0.25);
+}
+[data-theme="glass"] .seg,
+[data-theme="glass"] .search {
+  background: rgba(250, 253, 252, 0.75);
+}
+[data-theme="glass"] .ProseMirror pre,
+[data-theme="glass"] .preview {
+  background: rgba(24, 44, 48, 0.05);
+}
+[data-theme="glass"] ::selection {
+  background: rgba(36, 97, 106, 0.2);
+}
+[data-theme="glass-night"] ::selection {
+  background: rgba(107, 188, 196, 0.3);
+}
+[data-theme="glass"] .modal-mask,
+[data-theme="glass"] .palette-mask,
+[data-theme="glass"] .wiki-mask {
+  background: rgba(14, 28, 32, 0.34);
+}
+[data-theme="glass-night"] .modal-mask,
+[data-theme="glass-night"] .palette-mask,
+[data-theme="glass-night"] .wiki-mask {
+  background: rgba(2, 5, 6, 0.6);
+}
+/* 保存提示的小印、写作目标环的小印：45 里写的是朱砂 + 暖白字，玻璃下跟着黛青走（--accent-1 已经是黛青，字色用 --seal-text） */
+[data-theme="glass"] .sb-save.saved .sb-tick::before {
+  color: var(--seal-text);
+}
+[data-theme="glass-night"] .sb-save.saved .sb-tick::before {
+  color: var(--seal-text);
+}
+
+/* ---------- 4. 退化路径：和水墨、玻璃原来的行为保持一致 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme="glass"] {
+    --glass-bg: #f7f9f8;
+    --surface: #f7f9f8;
+  }
+  [data-theme="glass-night"] {
+    --glass-bg: #151d1f;
+    --surface: #151d1f;
+  }
+}
+html.perf-no-blur[data-theme="glass"] {
+  --glass-bg: #f7f9f8;
+  --surface: #f7f9f8;
+}
+html.perf-no-blur[data-theme="glass-night"] {
+  --glass-bg: #151d1f;
+  --surface: #151d1f;
+}
