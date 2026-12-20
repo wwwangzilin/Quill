@@ -1,0 +1,191 @@
+/* ==========================================================================
+   阅读界面打磨：顶栏减负 + 全书进度细线 + 版心与页脚更安静
+   ========================================================================== */
+
+/* 顶栏：按钮少了，标题就该有地方呼吸；右侧工具不被挤压 */
+.reader-bar {
+  position: relative;
+  gap: 6px;
+}
+.reader-bar .btn {
+  flex: none;
+}
+.reader-now {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(46%, 480px);
+  margin-left: 4px;
+  font-weight: 500;
+}
+.reader-page {
+  flex: none;
+  margin-right: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+}
+
+/* 全书进度：贴在顶栏下边框上的一条细线，翻页时平滑推进 */
+.reader-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-3));
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+  opacity: 0.75;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-progress {
+    transition: none;
+  }
+}
+
+/* 「⋯」菜单在阅读配色下也要跟着变（.reader 上重定义了 --surface-solid 等） */
+.reader .menu.more {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.reader .menu .mi .mi-hint {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+/* 页脚：次要信息降一档，沉浸时不抢戏 */
+.reader-meta {
+  font-size: var(--fs-xs);
+}
+.reader-foot .btn {
+  flex: none;
+}
+@media (max-width: 860px) {
+  /* 窄窗口：页脚只留翻章和滑块，进度文字交给顶栏细线 */
+  .reader-meta {
+    display: none;
+  }
+  .reader-bar .reader-now {
+    max-width: 38%;
+  }
+}
+
+/* 单栏时别让一行字拉到两百多字符：限制版心宽度并居中 */
+@media (min-width: 981px) {
+  .reader-track[data-cols='1'] {
+    max-width: 46em;
+    margin-inline: auto;
+  }
+}
+
+/* ==========================================================================
+   和主界面是同一套 —— 阅读层不该像「另一个功能」盖上来
+   原则：进出场、顶栏、侧栏（目录）、底栏都借主界面已有的写法和变量。
+   ========================================================================== */
+
+/* 进场：和文库 / 设置页一样，从下方轻轻浮入。去掉「放大落定 + 各部件错开飞入」的编排，
+   那套是「进入某个模式」的观感；这里只是换了一种看这篇文档的方式。 */
+.reader {
+  animation: page-in 0.24s var(--ease-out) both;
+}
+.reader:not(.entered):not(.leaving) .reader-bar,
+.reader:not(.entered):not(.leaving) .reader-foot,
+.reader:not(.entered):not(.leaving) .reader-track {
+  animation: none;
+}
+
+/* 打开阅读时侧栏不再退到背景里：它和平时一样亮、一样能点（要换书就直接点）。
+   「暗下去」是让人觉得进了另一个世界的最大一个信号。 */
+.app.reader-on .body > .sidebar {
+  opacity: 1;
+}
+
+/* 顶栏 = 标题栏的写法：同高度、同半透明模糊底、同内边距 */
+.reader-bar {
+  height: var(--titlebar-h);
+  padding: 0 12px;
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* 目录 = 侧栏的写法：同宽度变量、同底、同模糊 */
+.reader-toc {
+  flex-basis: var(--sidebar-w);
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  backdrop-filter: blur(18px) saturate(1.35);
+}
+
+/* 页脚 = 状态栏的写法：矮一点、同字号、底色一致；章节滑块和进度文字照旧 */
+.reader-foot {
+  height: calc(var(--statusbar-h) + 8px);
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: var(--fs-sm);
+}
+.reader-foot .btn.ghost {
+  height: var(--ctl-h-sm);
+  padding: 0 10px;
+}
+
+/* 纸张 / 护眼 / 夜间这些自带配色的主题，栏和目录用它们自己的底（上面的 surface 是玻璃主题的） */
+.reader[data-rtheme='paper'] .reader-bar,
+.reader[data-rtheme='green'] .reader-bar,
+.reader[data-rtheme='dark'] .reader-bar,
+.reader[data-rtheme='paper'] .reader-toc,
+.reader[data-rtheme='green'] .reader-toc,
+.reader[data-rtheme='dark'] .reader-toc {
+  background: var(--surface-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---- 点按翻页的提示：鼠标挪到左右边缘，露出一道淡色和箭头，光标变手型 ---- */
+.reader-pages::before,
+.reader-pages::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: clamp(56px, 9%, 120px);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--accent-1);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.reader-pages::before {
+  content: '‹';
+  left: 0;
+  background: linear-gradient(90deg, var(--accent-soft), transparent);
+}
+.reader-pages::after {
+  content: '›';
+  right: 0;
+  background: linear-gradient(270deg, var(--accent-soft), transparent);
+}
+.reader-pages[data-zone='l']::before,
+.reader-pages[data-zone='r']::after {
+  opacity: 1;
+}
+.reader-pages[data-zone] {
+  cursor: pointer;
+}
+/* 沉浸模式下提示更淡，不打扰 */
+.reader.immersive .reader-pages[data-zone]::before,
+.reader.immersive .reader-pages[data-zone]::after {
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-pages::before,
+  .reader-pages::after {
+    transition: none;
+  }
+}

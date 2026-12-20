@@ -96,3 +96,21 @@
   color: #fff;
 }
 
+
+/* 分组：只有在没输入关键字时才有标题，检索结果是一份平铺的排序列表 */
+.slash-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.slash-section + .slash-section {
+  margin-top: 2px;
+}
+.slash-section > .slash-head {
+  padding-top: 8px;
+  padding-bottom: 3px;
+}
+.slash-more {
+  margin-bottom: 3px;
+  color: var(--text-2);
+}

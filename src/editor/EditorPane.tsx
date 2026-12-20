@@ -9,7 +9,15 @@ import { formatWhen } from '../core/time'
 import { storage } from '../core/storage'
 import { toast } from '../ui/toast'
 import type { Doc } from '../core/types'
-import SlashMenu, { filterSlash, type SlashItem } from '../ui/SlashMenu'
+import SlashMenu from '../ui/SlashMenu'
+import {
+  buildSlash,
+  detectSlash,
+  pushRecent,
+  readRecent,
+  type SlashItem,
+  type SlashView,
+} from './slashItems'
 import SyntaxHint from '../ui/SyntaxHint'
 import { detectSyntax, type SyntaxItem } from './syntaxHints'
 import FindBar from '../ui/FindBar'
@@ -20,6 +28,7 @@ import AiSelectionBar from '../ui/AiSelectionBar'
 import { importAssetFile } from '../core/desktop'
 import { isImportable } from '../core/txtToMd'
 import { MAX_ANCHOR, posLabel, readPos, writePos, type DocPos } from '../core/lastPos'
+import { createFollowScroller } from '../core/followScroll'
 
 export interface EditorPaneProps {
   doc: Doc
@@ -73,6 +82,8 @@ interface SlashState {
   y: number
   query: string
   index: number
+  /** 那个 `/` 在文档里的位置：用来认出「Esc 关掉的就是这一个」 */
+  at: number
 }
 
 /** 能当锚点的那些块 */
@@ -247,6 +258,7 @@ export default function EditorPane({
   const scrollRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const slashRef = useRef<SlashState | null>(null)
+  const slashViewRef = useRef<SlashView | null>(null)
   /** onUpdate 是在 useEditor 里一次性闭包捕获的，用 ref 拿到最新的触发器 */
   const aiScheduleRef = useRef<() => void>(() => {})
   /** 字数统计的防抖计时器 */
@@ -256,6 +268,67 @@ export default function EditorPane({
   useEffect(() => {
     slashRef.current = slash
   }, [slash])
+
+  /** 被 Esc 关掉的那个 `/` 的位置；同一个 `/` 后面接着打字不会再弹 */
+  const slashDismissedRef = useRef(-1)
+
+  /**
+   * 斜杠菜单与文档同步：**由光标前的文字决定**菜单开不开、查什么。
+   *
+   * 以前是靠监听 `/` 这个按键来开、再靠每次输入去刷新查询词，于是：
+   *   · 中文输入法下按键事件是 Process，菜单弹不出来；
+   *   · 查询词里带了空格 / 光标点到别处，菜单也不收；
+   *   · 没有匹配项时菜单还在，回车被它吞掉，连换行都做不到。
+   * 现在三种情况都用同一个判断：光标前没有「/命令」、或没有匹配项，就收起来。
+   *
+   * canOpen：只有真的在打字（文档变了）才允许新开；光标在已有的 /xxx 上移动不弹。
+   */
+  const syncSlash = useCallback((ed: Editor, canOpen: boolean) => {
+    // 组词中先不管，等上屏了再说（同 onUpdate 里的约定）
+    if (ed.view.composing) return
+    const { $from, from, empty } = ed.state.selection
+    const open = slashRef.current
+    const close = () => {
+      if (open) setSlash(null)
+    }
+    if (!empty || $from.parent.type.spec.code) {
+      slashDismissedRef.current = -1
+      return close()
+    }
+    const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc')
+    const hit = detectSlash(before)
+    if (!hit) {
+      slashDismissedRef.current = -1
+      return close()
+    }
+    const at = from - hit.length
+    if (slashDismissedRef.current === at) return close()
+    // 没有匹配项就收起来，别把回车吞了
+    if (!buildSlash(hit.query, readRecent()).list.length) return close()
+
+    if (open) {
+      if (open.query !== hit.query || open.at !== at) {
+        setSlash({ ...open, query: hit.query, at, index: 0 })
+      }
+      return
+    }
+    if (!canOpen) return
+    const host = hostRef.current
+    if (!host) return
+    try {
+      const coords = ed.view.coordsAtPos(at)
+      const rect = host.getBoundingClientRect()
+      setSlash({
+        x: coords.left - rect.left,
+        y: coords.bottom - rect.top + 8,
+        query: hit.query,
+        index: 0,
+        at,
+      })
+    } catch {
+      /* 位置算不出来就算了 */
+    }
+  }, [])
 
   const editor = useEditor({
     extensions: buildExtensions('写点什么吧……试试输入 - 或 1. 直接变成大纲，输入 / 插入块'),
@@ -330,14 +403,8 @@ export default function EditorPane({
         setWiki(null)
       }
 
-      // 斜杠菜单跟随输入实时过滤
-      if (slashRef.current) {
-        const { $from } = editor.state.selection
-        const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc')
-        const idx = before.lastIndexOf('/')
-        if (idx >= 0) setSlash((s) => (s ? { ...s, query: before.slice(idx + 1) } : s))
-        else setSlash(null)
-      }
+      // 斜杠菜单：打字时开 / 刷新 / 收起
+      syncSlash(editor, true)
 
       // AI 续写：停手一会儿再问模型（打字过程中反复调用只会保留最后一次）
       aiScheduleRef.current()
@@ -445,6 +512,19 @@ export default function EditorPane({
     return () => dom.removeEventListener('keydown', onKey, true)
   }, [editor])
 
+  // 光标挪走 / 点到别处 / 失焦，菜单跟着收起；光标在已有的 /xxx 上移动不会新弹
+  useEffect(() => {
+    if (!editor) return
+    const onSel = () => syncSlash(editor, false)
+    const onBlur = () => setSlash(null)
+    editor.on('selectionUpdate', onSel)
+    editor.on('blur', onBlur)
+    return () => {
+      editor.off('selectionUpdate', onSel)
+      editor.off('blur', onBlur)
+    }
+  }, [editor, syncSlash])
+
   // 挂载即聚焦（切文档时组件按 key 重建，所以每次都会重新聚焦）
   useEffect(() => {
     if (!editor) return
@@ -508,6 +588,9 @@ export default function EditorPane({
       moved = false
     }
 
+    // 跟随滚动自己做缓动，不依赖浏览器原生 smooth（那个会被系统「动画效果」开关左右）
+    const follower = scrollRef.current ? createFollowScroller(scrollRef.current) : null
+
     const center = () => {
       // 真在拖拽就不动视口
       if (isDown && moved) return
@@ -526,7 +609,7 @@ export default function EditorPane({
       }
       const rect = el.getBoundingClientRect()
       const delta = top - rect.top - rect.height * 0.4
-      if (Math.abs(delta) > 6) el.scrollBy({ top: delta, behavior: 'smooth' })
+      if (Math.abs(delta) > 6) follower?.by(delta)
     }
 
     editor.on('selectionUpdate', center)
@@ -535,6 +618,7 @@ export default function EditorPane({
     window.addEventListener('mouseup', onUp, true)
     window.addEventListener('blur', onUp)
     return () => {
+      follower?.dispose()
       editor.off('selectionUpdate', center)
       window.removeEventListener('mousedown', onDown, true)
       window.removeEventListener('mousemove', onMove, true)
@@ -715,7 +799,12 @@ export default function EditorPane({
     return () => window.clearTimeout(t)
   }, [editor, doc.id, doc.content, savePosNow, offerRestore])
 
-  const items = useMemo(() => (slash ? filterSlash(slash.query) : []), [slash])
+  const slashView = useMemo(
+    () => (slash ? buildSlash(slash.query, readRecent()) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [slash?.query, slash !== null],
+  )
+  slashViewRef.current = slashView
 
   /** 拖着文件悬在窗口上时的高亮 */
   const [dropping, setDropping] = useState(false)
@@ -876,10 +965,11 @@ export default function EditorPane({
       if (!editor) return
       const { from, $from } = editor.state.selection
       const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc')
-      const idx = before.lastIndexOf('/')
-      const start = idx >= 0 ? from - (before.length - idx) : from
+      const hit = detectSlash(before)
+      const start = hit ? from - hit.length : from
       editor.chain().focus().deleteRange({ from: start, to: from }).run()
       setSlash(null)
+      pushRecent(item.id)
       if (item.media) {
         pickMedia(item.media)
         return
@@ -888,6 +978,44 @@ export default function EditorPane({
     },
     [editor, pickMedia],
   )
+
+  /**
+   * 斜杠菜单的键位，同样放在捕获阶段 —— 回车 / Tab 在冒泡阶段会被 ProseMirror 先认领
+   * （回车先换了行、Tab 先缩进了），菜单就再也截不到。
+   * 输入法组词时的回车 / 方向键是在选候选词，不能被菜单抢走。
+   */
+  useEffect(() => {
+    const dom = editor?.view.dom
+    if (!dom) return
+    const onKey = (e: KeyboardEvent) => {
+      const cur = slashRef.current
+      const view = slashViewRef.current
+      if (!cur || !view || !view.list.length) return
+      if (e.isComposing || e.key === 'Process') return
+      const n = view.list.length
+      const eat = () => {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+      if (e.key === 'ArrowDown') {
+        eat()
+        setSlash({ ...cur, index: (cur.index + 1) % n })
+      } else if (e.key === 'ArrowUp') {
+        eat()
+        setSlash({ ...cur, index: (cur.index - 1 + n) % n })
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        eat()
+        const picked = view.list[cur.index] ?? view.list[0]
+        if (picked) runSlash(picked)
+      } else if (e.key === 'Escape') {
+        eat()
+        slashDismissedRef.current = cur.at
+        setSlash(null)
+      }
+    }
+    dom.addEventListener('keydown', onKey, true)
+    return () => dom.removeEventListener('keydown', onKey, true)
+  }, [editor, runSlash])
 
   const wikiItems = useMemo(() => {
     if (!wiki) return []
@@ -954,63 +1082,8 @@ export default function EditorPane({
         }
       }
 
-      if (slash) {
-        const list = filterSlash(slash.query)
-        if (e.key === 'ArrowDown') {
-          e.preventDefault()
-          setSlash({ ...slash, index: (slash.index + 1) % Math.max(list.length, 1) })
-          return
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault()
-          setSlash({
-            ...slash,
-            index: (slash.index - 1 + Math.max(list.length, 1)) % Math.max(list.length, 1),
-          })
-          return
-        }
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          const picked = list[slash.index] ?? list[0]
-          if (picked) runSlash(picked)
-          return
-        }
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          setSlash(null)
-          return
-        }
-      }
-
-      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        // 只在行首或空白之后触发，免得打 URL 时乱弹
-        const { $from } = editor.state.selection
-        const prev =
-          $from.parentOffset > 0
-            ? $from.parent.textBetween($from.parentOffset - 1, $from.parentOffset, undefined, '\ufffc')
-            : ''
-        if (prev && !/\s/.test(prev)) return
-
-        window.setTimeout(() => {
-          const view = editor.view
-          const host = hostRef.current
-          if (!host) return
-          try {
-            const coords = view.coordsAtPos(view.state.selection.from)
-            const rect = host.getBoundingClientRect()
-            setSlash({
-              x: coords.left - rect.left,
-              y: coords.bottom - rect.top + 8,
-              query: '',
-              index: 0,
-            })
-          } catch {
-            /* 位置算不出来就算了 */
-          }
-        }, 0)
-      }
     },
-    [editor, slash, runSlash, wiki, wikiItems, runWiki],
+    [editor, runSlash, wiki, wikiItems, runWiki],
   )
 
   const minutes = Math.max(1, Math.round(stats.chars / 350))
@@ -1105,9 +1178,9 @@ export default function EditorPane({
           />
         </div>
         <EditorContent editor={editor} />
-        {slash && (
+        {slash && slashView && (
           <SlashMenu
-            items={items}
+            view={slashView}
             index={slash.index}
             x={slash.x}
             y={slash.y}

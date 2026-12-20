@@ -27,6 +27,7 @@ import { fmtEta, hasStoredCpm, loadCpm, minutesFor, remaining, saveCpm, updateCp
 import { aheadBy } from '../core/progressAhead'
 import { BM_CATS } from '../core/bookmarks'
 import { Icon } from './Icon'
+import MoreMenu, { type MenuItem } from './MoreMenu'
 import GoalRing from './GoalRing'
 import Recap from './reader/Recap'
 import RelationGraph from './reader/RelationGraph'
@@ -690,6 +691,9 @@ export default function ReaderView({
 
   /* ---------- 阅读外观 / 沉浸 / 进度 ---------- */
   const [immersive, setImmersive] = useState(false)
+  /* 前情提要 / 关系图的入口收进了「⋯」菜单，开合由这里管 */
+  const recapState = useState(false)
+  const graphState = useState(false)
   /* 沉浸时连窗口的标题栏、侧栏、状态栏一起收起（样式在 styles/38-novel-*.css），退出或关闭阅读时还原 */
   useEffect(() => {
     document.documentElement.classList.toggle('novel-immersive', immersive)
@@ -1179,6 +1183,80 @@ export default function ReaderView({
   // 背景偏亮 → 深色字，偏暗 → 浅色字（「文字颜色」手动选了就按手动的）
   const rbgText = rbg.active ? (bgTone(rbg.cfg) === 'dark' ? 'light' : 'dark') : undefined
 
+  /* 不常用的工具收进「⋯」：顶栏只留翻页、外观、搜索、书签、批注这些天天用的 */
+  const moreItems: MenuItem[] = [
+    {
+      key: 'recap',
+      icon: '✨',
+      label: '前情提要',
+      hint: '只用读过的章节',
+      onSelect: () => recapState[1](true),
+    },
+    {
+      key: 'graph',
+      icon: '👥',
+      label: '人物关系图',
+      hint: '不剧透',
+      onSelect: () => graphState[1](true),
+    },
+    {
+      key: 'purify',
+      icon: '净',
+      divider: true,
+      label: '净化规则',
+      hint: purify.length ? `${purify.length} 条生效` : '去广告 / 水印',
+      on: purify.length > 0,
+      onSelect: () => setPurifyOpen(true),
+    },
+    {
+      key: 'zh',
+      icon: '繁',
+      label: '简繁转换',
+      hint: ZH_LABEL[zhMode],
+      on: zhMode !== 'off',
+      onSelect: () => {
+        const m = nextZhMode(zhMode)
+        setZhMode(m)
+        saveZhMode(m)
+      },
+    },
+    {
+      key: 'auto',
+      icon: '▶',
+      label: '自动翻页',
+      hint: autoSec ? `每 ${autoSec} 秒` : '关',
+      on: Boolean(autoSec),
+      onSelect: () => setAutoIdx((i) => (i + 1) % AUTO_STEPS.length),
+    },
+    { key: 'keys', icon: '⌘', label: '翻页键位', onSelect: () => setKeysOpen(true) },
+    {
+      key: 'rule',
+      icon: '章',
+      label: '章节规则',
+      hint: rule ? '已自定义' : '认错章时用',
+      on: Boolean(rule),
+      onSelect: () => setRuleOpen(true),
+    },
+  ]
+
+  /* 鼠标移到页面左右边缘时露出「点这里翻页」的提示 —— 直接改 DOM 属性，不走 state，移动鼠标不会重渲染 */
+  const onPagesHover = (e: React.MouseEvent<HTMLElement>) => {
+    const el = e.currentTarget
+    const box = el.getBoundingClientRect()
+    const x = (e.clientX - box.left) / box.width
+    const busy =
+      Boolean((e.target as HTMLElement).closest('a, button, input, textarea, [data-comment], .ai-sel')) ||
+      window.getSelection()?.isCollapsed === false
+    const act = busy ? 'toggle' : tapAction(vert ? 1 - x : x, rstyle.tap)
+    const zone = act === 'toggle' ? '' : x < 0.5 ? 'l' : 'r'
+    if ((el.dataset.zone ?? '') === zone) return
+    if (zone) el.dataset.zone = zone
+    else delete el.dataset.zone
+  }
+  const onPagesLeave = (e: React.MouseEvent<HTMLElement>) => {
+    delete e.currentTarget.dataset.zone
+  }
+
   return (
     <div
       className={'reader' + (leaving ? ' leaving' : '') + (entered ? ' entered' : '') + (immersive ? ' immersive' : '')}
@@ -1274,29 +1352,6 @@ export default function ReaderView({
           <span className="reader-page">
             {page + 1} / {pages}
           </span>
-          <button
-            className={'btn ghost icon' + (purify.length ? ' pf-active' : '')}
-            onClick={() => setPurifyOpen(true)}
-            title={purify.length ? `净化规则（${purify.length} 条生效）` : '净化规则：去广告 / 水印 / 错别字（只改显示，不改原文）'}
-          >
-            <Icon name="filter" />
-          </button>
-          <button
-            className={'btn ghost' + (zhMode !== 'off' ? ' pf-active' : '')}
-            onClick={() => {
-              const m = nextZhMode(zhMode)
-              setZhMode(m)
-              saveZhMode(m)
-            }}
-            title={`简繁转换：当前「${ZH_LABEL[zhMode]}」，点击切换（只改显示，不改原文）`}
-          >
-            {zhMode === 's2t' ? '繁' : zhMode === 't2s' ? '简' : '简/繁'}
-          </button>
-          <button className="btn ghost icon" onClick={() => setKeysOpen(true)} title="翻页键位">
-            <Icon name="command" />
-          </button>
-          <Recap docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} />
-          <RelationGraph docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} />
           <GoalRing />
           <ReaderStylePanel
             style={rstyle}
@@ -1317,14 +1372,16 @@ export default function ReaderView({
           >
             <Icon name="expand" />
           </button>
-          <button
-            className={'btn ghost icon reader-auto' + (autoSec ? ' on' : '')}
-            onClick={() => setAutoIdx((i) => (i + 1) % AUTO_STEPS.length)}
-            title={autoSec ? `自动翻页：每 ${autoSec} 秒 · 点击切换速度` : '自动翻页（关）· 点击开启'}
-          >
-            <Icon name={autoSec ? 'pause' : 'play'} />
-            {autoSec ? <em>{autoSec}s</em> : null}
-          </button>
+          {autoSec ? (
+            <button
+              className="btn ghost icon reader-auto on"
+              onClick={() => setAutoIdx((i) => (i + 1) % AUTO_STEPS.length)}
+              title={`自动翻页：每 ${autoSec} 秒 · 点击切换速度，转一圈关闭`}
+            >
+              <Icon name="pause" />
+              <em>{autoSec}s</em>
+            </button>
+          ) : null}
           <ReadAloudButton ctl={tts} />
           <button
             className={'btn ghost icon' + (searchOpen ? ' on' : '')}
@@ -1336,13 +1393,6 @@ export default function ReaderView({
             aria-expanded={searchOpen}
           >
             <Icon name="search" />
-          </button>
-          <button
-            className={'btn ghost mini' + (rule ? ' on' : '')}
-            onClick={() => setRuleOpen(true)}
-            title="章节没切对？自己写一条切章规则"
-          >
-            章规则
           </button>
           <Bookmarks
             marked={marked}
@@ -1365,15 +1415,21 @@ export default function ReaderView({
           >
             ❝
           </button>
+          <MoreMenu title="阅读工具" items={moreItems} />
+          <Recap docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} openState={recapState} bare />
+          <RelationGraph docId={docId} ci={ci} titles={searchTitles} loadChapterText={loadChapterText} openState={graphState} bare />
           <button className="btn ghost icon" onClick={close} title="退出阅读 · Esc">
             ✕
           </button>
+          <i className="reader-progress" aria-hidden="true" style={{ '--p': bookPct / 100 } as React.CSSProperties} />
         </header>
 
         <div
           className="reader-pages"
           ref={viewRef}
           onMouseUp={pickSelection}
+          onMouseMove={onPagesHover}
+          onMouseLeave={onPagesLeave}
           onClick={onPagesClick}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -1466,7 +1522,7 @@ export default function ReaderView({
         )}
 
         <footer className="reader-foot">
-          <button className="btn" disabled={!slicing || ci === 0} onClick={() => setCi(ci - 1)}>
+          <button className="btn ghost" disabled={!slicing || ci === 0} onClick={() => setCi(ci - 1)}>
             上一章
           </button>
           {slicing && nCh > 1 ? (
@@ -1491,7 +1547,7 @@ export default function ReaderView({
             <span className="reader-pos">整篇</span>
           )}
           <button
-            className="btn"
+            className="btn ghost"
             disabled={!slicing || ci + 1 >= chapters.length}
             onClick={() => setCi(ci + 1)}
           >

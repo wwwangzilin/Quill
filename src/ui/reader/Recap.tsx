@@ -20,6 +20,10 @@ interface Props {
   titles: string[]
   /** 取第 i 章的纯文字（和页面显示同一条管线） */
   loadChapterText: (i: number) => Promise<string>
+  /** 由外部（顶栏「⋯」菜单）控制开合；不给就自己管 */
+  openState?: [boolean, React.Dispatch<React.SetStateAction<boolean>>]
+  /** 不画顶栏上的按钮，只保留弹层 —— 入口收进了菜单 */
+  bare?: boolean
 }
 
 /** 同时在途的「章笔记」请求数：快一点，又不至于撞上接口限速 */
@@ -33,8 +37,9 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0
  * 防剧透：只取当前章**之前**的章节（recapRange），当前章及之后的文字不会发给 AI。
  * 章笔记按「章名 + 正文摘要」缓存在本机，往后读时前面的不用重新生成。
  */
-export default function Recap({ docId, ci, titles, loadChapterText }: Props) {
-  const [open, setOpen] = useState(false)
+export default function Recap({ docId, ci, titles, loadChapterText, openState, bare }: Props) {
+  const own = useState(false)
+  const [open, setOpen] = openState ?? own
   const [win, setWin] = useState<number>(DEFAULT_WINDOW)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
@@ -108,14 +113,16 @@ export default function Recap({ docId, ci, titles, loadChapterText }: Props) {
 
   return (
     <span className="recap-wrap" ref={wrapRef}>
-      <button
-        className={'btn ghost icon' + (away >= AWAY_DAYS ? ' recap-away' : '')}
-        onClick={() => setOpen((v) => !v)}
-        title={away >= AWAY_DAYS ? `隔了 ${away} 天没读 · 看看前情提要` : '前情提要（只用你读过的章节，不剧透）'}
-        aria-expanded={open}
-      >
-        <Icon name="sparkles" />
-      </button>
+      {!bare && (
+        <button
+          className={'btn ghost icon' + (away >= AWAY_DAYS ? ' recap-away' : '')}
+          onClick={() => setOpen((v) => !v)}
+          title={away >= AWAY_DAYS ? `隔了 ${away} 天没读 · 看看前情提要` : '前情提要（只用你读过的章节，不剧透）'}
+          aria-expanded={open}
+        >
+          <Icon name="sparkles" />
+        </button>
+      )}
       {open && (
         <div className="recap-pop" onMouseDown={(e) => e.stopPropagation()}>
           <div className="goal-pop-title">前情提要</div>

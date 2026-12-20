@@ -92,9 +92,10 @@ export function defaultReaderStyle(): ReaderStyle {
     font: p.font,
     size: p.size,
     leading: p.leading,
-    gap: 0.85,
-    indent: 2,
-    justify: false,
+    // 段距 / 缩进 / 对齐 / 字距跟编辑器右栏里设的走：同一个软件里，同一本书不该读起来是两套排版
+    gap: p.gap,
+    indent: p.indent,
+    justify: p.justify,
     margin: 44,
     cols: 2,
     rule: true,
@@ -103,7 +104,7 @@ export function defaultReaderStyle(): ReaderStyle {
     tap: 'standard',
     paperTex: true,
     weight: 400,
-    track: 0,
+    track: p.tracking,
     vertical: false,
   }
 }

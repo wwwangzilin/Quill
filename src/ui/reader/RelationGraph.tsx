@@ -23,6 +23,10 @@ interface Props {
   ci: number
   titles: string[]
   loadChapterText: (i: number) => Promise<string>
+  /** 由外部（顶栏「⋯」菜单）控制开合；不给就自己管 */
+  openState?: [boolean, React.Dispatch<React.SetStateAction<boolean>>]
+  /** 不画顶栏上的按钮，只保留弹层 —— 入口收进了菜单 */
+  bare?: boolean
 }
 
 const W = 640
@@ -35,8 +39,9 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0
  * 防剧透：和前情提要一样，只用当前章**之前**的章节；人物、出场、同章共现来自章笔记
  * （和前情提要共用缓存，通常不用再花调用），只有「关系是什么」问模型一次。
  */
-export default function RelationGraph({ docId, ci, titles, loadChapterText }: Props) {
-  const [open, setOpen] = useState(false)
+export default function RelationGraph({ docId, ci, titles, loadChapterText, openState, bare }: Props) {
+  const own = useState(false)
+  const [open, setOpen] = openState ?? own
   const [win, setWin] = useState<number>(DEFAULT_REL_WINDOW)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
@@ -142,13 +147,15 @@ export default function RelationGraph({ docId, ci, titles, loadChapterText }: Pr
 
   return (
     <>
-      <button
-        className="btn ghost icon"
-        onClick={() => setOpen(true)}
-        title="人物关系图（只用你读过的章节，不剧透）"
-      >
-        <Icon name="users" />
-      </button>
+      {!bare && (
+        <button
+          className="btn ghost icon"
+          onClick={() => setOpen(true)}
+          title="人物关系图（只用你读过的章节，不剧透）"
+        >
+          <Icon name="users" />
+        </button>
+      )}
       {open && (
         <div className="modal-mask" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
           <div className="modal rg" role="dialog" aria-label="人物关系图">

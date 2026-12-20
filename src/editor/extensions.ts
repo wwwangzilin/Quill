@@ -19,6 +19,7 @@ import { createLowlight, common } from 'lowlight'
 import { MathInline, MathBlock, FootnoteRef, FootnoteDef } from './math'
 import { MindmapBlock } from './mindmapBlock'
 import { SmartPunct } from './smartPunct'
+import { TypedMarkdown } from './typedMarkdown'
 
 /** 代码块语法高亮的语言包：常用语言全都有，纯前端、不加其它依赖 */
 const lowlight = createLowlight(common)
@@ -339,6 +340,8 @@ export function buildExtensions(placeholder: string) {
     // 嵌在正文里的导图（```mindmap 围栏块），可直接在图上改
     MindmapBlock,
     SmartPunct,
+    // 打字时的行内 Markdown：中文里紧跟汉字也能转，公式 / 脚注 / 链接打完即转
+    TypedMarkdown,
     FootnoteRef,
     FootnoteDef,
     // 放最前面：Tab 要优先被「接受续写建议」截走，没建议时才轮到缩进
