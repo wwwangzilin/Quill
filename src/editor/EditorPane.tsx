@@ -8,6 +8,7 @@ import { buildExtensions } from './extensions'
 import { formatWhen } from '../core/time'
 import { storage } from '../core/storage'
 import { toast } from '../ui/toast'
+import { welcomeBack } from '../ui/welcomeBack'
 import type { Doc } from '../core/types'
 import SlashMenu from '../ui/SlashMenu'
 import {
@@ -27,7 +28,7 @@ import { acceptAi, aiState, clearAi } from './aiComplete'
 import AiSelectionBar from '../ui/AiSelectionBar'
 import { importAssetFile } from '../core/desktop'
 import { isImportable } from '../core/txtToMd'
-import { MAX_ANCHOR, posLabel, readPos, writePos, type DocPos } from '../core/lastPos'
+import { MAX_ANCHOR, readPos, writePos, type DocPos } from '../core/lastPos'
 import { createFollowScroller } from '../core/followScroll'
 
 export interface EditorPaneProps {
@@ -717,17 +718,43 @@ export default function EditorPane({
     if (!p) return
     // 本来就停在开头附近就别问了
     if ((p.ratio ?? 0) < 0.06 && (p.scroll ?? 0) <= 160) return
-    toast.ask('上次读到这儿', posLabel(p), [
-      { label: '跳过去', primary: true, run: () => jumpToStoredPos(p) },
-      {
-        label: '从头看',
-        run: () => {
-          const el = scrollRef.current
-          if (el) el.scrollTop = 0
-        },
-      },
-    ])
-  }, [jumpToStoredPos])
+    // Word 式的「欢迎回来」小卡片（全局单例，不会叠）；关掉就是从头看
+    welcomeBack.show({
+      docId: docIdRef.current,
+      pos: p,
+      resume: () => jumpToStoredPos(p),
+      anchor: () => scrollRef.current,
+    })
+  }, [jumpToStoredPos, rememberPos])
+
+  /*
+   * 卡片什么时候算「看过了」：开始写字、自己往下翻了一大截、换文档、离开编辑器。
+   * 都不用人专门去点关闭。
+   */
+  useEffect(() => {
+    if (!editor) return
+    const onEdit = () => welcomeBack.dismiss(docIdRef.current)
+    editor.on('update', onEdit)
+    return () => {
+      editor.off('update', onEdit)
+    }
+  }, [editor])
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const onScroll = () => {
+      if (el.scrollTop > 200) welcomeBack.dismiss(docIdRef.current)
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [])
+  useEffect(
+    () => () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      welcomeBack.dismiss(docIdRef.current)
+    },
+    [],
+  )
 
   // 滚动时记位置。节流 500ms —— 滚动事件太密，每次都写 localStorage 是白费
   useEffect(() => {
@@ -765,6 +792,7 @@ export default function EditorPane({
       docIdRef.current = doc.id
     } else {
       // 先把旧文档读到哪儿落下来 —— 这时 docIdRef 还指着旧的
+      welcomeBack.dismiss(docIdRef.current)
       if (scrollTimer.current) {
         window.clearTimeout(scrollTimer.current)
         scrollTimer.current = 0

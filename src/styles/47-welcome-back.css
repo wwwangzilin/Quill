@@ -1,0 +1,101 @@
+/* ---------- 「欢迎回来」卡片（Word 那种：贴在编辑区右下角，点一下回到上次的位置） ---------- */
+.welcome-back {
+  position: fixed;
+  z-index: 89; /* 比 toast（90）低一层：真有提示冒出来，让它压在上面 */
+  display: flex;
+  align-items: flex-start;
+  width: 292px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  animation: wb-in 0.34s var(--ease-out) both;
+}
+/* 没找到编辑区就贴窗口右下角，留出底栏的高度 */
+.welcome-back.floating {
+  right: 22px;
+  bottom: calc(var(--statusbar-h, 28px) + 18px);
+}
+@keyframes wb-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wb-main {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 4px 14px 16px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.wb-main:hover .wb-title {
+  color: var(--accent, var(--text));
+}
+.wb-main:focus-visible,
+.wb-close:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: -2px;
+}
+
+.wb-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--grad);
+  color: #fff;
+}
+.wb-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wb-title {
+  font-size: var(--fs-md, 15px);
+  font-weight: 600;
+  transition: color var(--dur-fast, 0.12s) var(--ease);
+}
+.wb-sub {
+  font-size: var(--fs-sm);
+  color: var(--text-2, var(--text));
+}
+.wb-meta {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-close {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 8px 8px 0 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.wb-close:hover {
+  background: rgba(128, 128, 128, 0.16);
+  color: var(--text);
+}

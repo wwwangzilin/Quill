@@ -15,6 +15,7 @@ import type { Card } from './core/cards'
 import SprintDock from './ui/SprintDock'
 import { loadActive as sprintActive } from './core/sprint'
 import ToastHost from './ui/ToastHost'
+import WelcomeBackHost from './ui/WelcomeBackHost'
 import { toast } from './ui/toast'
 import { useSetting } from './core/settings'
 import ShortcutsPanel from './ui/ShortcutsPanel'
@@ -799,6 +800,7 @@ export default function App() {
       {/* 整个窗口的背景：侧栏 / 顶栏 / 底栏本来就是半透明 + 模糊，垫在它们下面才没有色差 */}
       <EditorBackdrop theme={theme} />
       <ToastHost />
+      <WelcomeBackHost />
       {zen && <div className="zen-hint">F11 退出禅模式</div>}
       {reading && (
         <button className="reading-badge" onClick={toggleReading} title="退出阅读模式 · F9">

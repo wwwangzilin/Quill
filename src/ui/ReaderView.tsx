@@ -47,6 +47,7 @@ import { bgTone } from '../core/editorBg'
 import { ReadAloudButton, useReadAloud } from './ReadAloud'
 import { layoutSig, pitchOf, readerVars, tapAction, useReaderStyle, type ReaderTheme } from '../core/readerStyle'
 import { toast } from './toast'
+import { welcomeBack } from './welcomeBack'
 
 interface Props {
   /** 用到哪篇 —— 上次读到哪一屏是按文档记的 */
@@ -630,10 +631,8 @@ export default function ReaderView({
     const idx = p.chapter ? chapters.findIndex((c) => c.title === p.chapter) : -1
     const want = p.page ?? 0
     if (idx <= 0 && want === 0) return
-    toast.ask('上次读到这儿', posLabel(p), [
-      { label: '跳过去', primary: true, run: () => jump(p) },
-      { label: '从头读', run: () => {} },
-    ])
+    welcomeBack.show({ docId, pos: p, resume: () => jump(p) })
+    return () => welcomeBack.dismiss(docId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
