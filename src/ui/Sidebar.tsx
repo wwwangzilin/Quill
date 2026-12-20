@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { isTauri } from '../core/windows'
 import { Glyph } from './Icon'
 import type { JSONContent } from '@tiptap/core'
 import { formatWhen, groupOf } from '../core/time'
@@ -36,6 +38,8 @@ interface Props {
   onOpenTrash: () => void
   /** 文档库：独立一页，用来浏览与筛选全部文档 */
   onOpenLibrary: () => void
+  /** 右键 → 在新窗口中打开 */
+  onOpenInNewWindow?: (id: string) => void
 }
 
 const ORDER = ['今天', '昨天', '七天内', '更早']
@@ -78,8 +82,26 @@ export default function Sidebar({
   onTagFilter,
   onOpenTrash,
   onOpenLibrary,
+  onOpenInNewWindow,
 }: Props) {
   const [q, setQ] = useState('')
+  /** 文档右键菜单：对着哪一篇、在屏幕哪个位置 */
+  const [ctx, setCtx] = useState<{ id: string; x: number; y: number } | null>(null)
+  useEffect(() => {
+    if (!ctx) return
+    const close = () => setCtx(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [ctx])
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [tplOpen, setTplOpen] = useState(false)
   const [hits, setHits] = useState<Record<string, string>>({})
@@ -374,6 +396,11 @@ export default function Sidebar({
                     setFocus({ id: d.id })
                     onSelect(d.id)
                   }}
+                  onContextMenu={(e) => {
+                    if (!onOpenInNewWindow || !isTauri()) return
+                    e.preventDefault()
+                    setCtx({ id: d.id, x: e.clientX, y: e.clientY })
+                  }}
                 >
                   <div className="row">
                     {d.starred && <span className="star"><Glyph g="★" filled /></span>}
@@ -429,6 +456,35 @@ export default function Sidebar({
           </div>
         ))}
       </div>
+
+      {ctx &&
+        onOpenInNewWindow &&
+        createPortal(
+          <div
+            className="tab-menu"
+            style={{ left: ctx.x, top: ctx.y }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <button
+              onClick={() => {
+                onSelect(ctx.id)
+                setCtx(null)
+              }}
+            >
+              打开
+            </button>
+            <button
+              onClick={() => {
+                onOpenInNewWindow(ctx.id)
+                setCtx(null)
+              }}
+            >
+              在新窗口中打开
+            </button>
+          </div>,
+          document.body,
+        )}
 
       <div className="side-foot">
         <div className="row">

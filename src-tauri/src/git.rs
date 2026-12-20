@@ -14,6 +14,13 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// 本地提交的全局锁。
+///
+/// 多窗口之后两个窗口可能同时保存，各自起一个 `git add / commit`，
+/// 会撞 `.git/index.lock`（后到的那个报错、那次提交丢了）。提交类操作排队走。
+/// 只锁本地提交，不锁 push —— push 要走网络，不能让它把保存堵住。
+static COMMIT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// 跑一条 git 命令，返回 stdout（失败时返回带 stderr 的错误）
 fn run(dir: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new("git");
@@ -117,6 +124,7 @@ fn ensure_slow(dir: &Path) -> Result<(), String> {
 
 /// 全部暂存并提交；没有改动时返回 None。
 pub fn commit_all(dir: &Path, message: &str) -> Result<Option<String>, String> {
+    let _guard = COMMIT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     run(dir, &["add", "-A", "--", "."])?;
     let status = run(dir, &["status", "--porcelain"])?;
     if status.trim().is_empty() {
@@ -142,6 +150,7 @@ pub fn commit_all_coalescing(
     message: &str,
     window_secs: i64,
 ) -> Result<Option<String>, String> {
+    let _guard = COMMIT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     run(dir, &["add", "-A", "--", "."])?;
     let status = run(dir, &["status", "--porcelain"])?;
     if status.trim().is_empty() {

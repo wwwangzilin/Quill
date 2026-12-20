@@ -3,6 +3,7 @@ import type { DocMeta } from '../core/types'
 import { hintOf } from '../core/shortcuts'
 import { Icon } from './Icon'
 import { useFlip } from './useFlip'
+import { isTauri } from '../core/windows'
 
 /**
  * 顶部的文档标签栏。
@@ -29,6 +30,10 @@ interface Props {
   /** 拖动排序：把 from 位置的标签放到 to 位置 */
   onReorder: (from: number, to: number) => void
   onToggleSplit: () => void
+  /** 在新窗口中打开（右键菜单） */
+  onOpenInWindow?: (id: string) => void
+  /** 把标签拖出了窗口：x / y 是松手处的屏幕坐标（新窗口放在那儿） */
+  onTearOff?: (id: string, x: number, y: number) => void
 }
 
 export default function TabBar({
@@ -44,6 +49,8 @@ export default function TabBar({
   onTogglePin,
   onReorder,
   onToggleSplit,
+  onOpenInWindow,
+  onTearOff,
 }: Props) {
   const items = tabs
     .map((id) => docs.find((d) => d.id === id))
@@ -146,7 +153,8 @@ export default function TabBar({
               }}
               onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = 'move'
-                e.dataTransfer.setData('text/plain', d.id)
+                // 自定义类型而不是 text/plain：拖到正文里时，编辑器会把 text/plain 当文字插进去
+                e.dataTransfer.setData('application/x-quill-tab', d.id)
                 setDrag({ from: i, over: i })
               }}
               onDragOver={(e) => {
@@ -160,7 +168,21 @@ export default function TabBar({
                 if (drag && drag.from !== i) onReorder(drag.from, i)
                 setDrag(null)
               }}
-              onDragEnd={() => setDrag(null)}
+              onDragEnd={(e) => {
+                const dragging = drag
+                setDrag(null)
+                if (!dragging || !onTearOff || !isTauri()) return
+                // 落在了某个能接收的目标上（排序）：不是拖出窗口
+                if (e.dataTransfer.dropEffect !== 'none') return
+                // 按 Esc 取消拖动时坐标是 0,0：别当成「拖出去了」
+                if (e.screenX === 0 && e.screenY === 0) return
+                const outside =
+                  e.screenX < window.screenX ||
+                  e.screenX > window.screenX + window.outerWidth ||
+                  e.screenY < window.screenY ||
+                  e.screenY > window.screenY + window.outerHeight
+                if (outside) onTearOff(d.id, e.screenX - 160, e.screenY - 16)
+              }}
             >
               {isPinned && (
                 <span className="tab-pin" aria-hidden="true">
@@ -234,6 +256,16 @@ export default function TabBar({
           >
             {pinned.includes(menu.id) ? '取消固定' : '固定标签页'}
           </button>
+          {onOpenInWindow && isTauri() && (
+            <button
+              onClick={() => {
+                onOpenInWindow(menu.id)
+                setMenu(null)
+              }}
+            >
+              在新窗口中打开
+            </button>
+          )}
         </div>
       )}
     </div>

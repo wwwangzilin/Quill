@@ -24,6 +24,33 @@ export async function openSticky(doc: string, title: string): Promise<void> {
 }
 
 /**
+ * 在新窗口里打开一篇文档（完整编辑器）。
+ * 返回 'opened'（新开了一个窗口）或 'focused'（这篇本来就在别的窗口里，已把它叫到前面）。
+ * `pos` 是新窗口左上角的逻辑坐标；不给就居中。
+ */
+export async function openDocWindow(
+  doc: string,
+  pos?: { x: number; y: number },
+): Promise<'opened' | 'focused'> {
+  if (!isTauri()) throw new Error('只有桌面版支持多窗口')
+  return await invoke<'opened' | 'focused'>('open_doc_window', {
+    doc,
+    x: pos?.x ?? null,
+    y: pos?.y ?? null,
+  })
+}
+
+/** 告诉 Rust：本窗口现在开着哪一篇（用来在别处再点这一篇时直接聚焦过来） */
+export async function reportWindowDoc(doc: string | null): Promise<void> {
+  if (!isTauri()) return
+  try {
+    await invoke('report_window_doc', { doc })
+  } catch {
+    /* 老版本后端没有这个命令，忽略 */
+  }
+}
+
+/**
  * 拖无边框小窗（快捷便签 / 桌面磁贴）。
  *
  * Tauri 的 `data-tauri-drag-region` 只认「按下去的那个元素本身」带属性 ——
@@ -71,11 +98,14 @@ export async function markWindowReady(): Promise<void> {
 }
 
 const STICKY_PREFIX = 'sticky-'
+/** 完整编辑窗口：label 是 doc-<文档名十六进制>-<时间戳十六进制> */
+const DOC_PREFIX = 'doc-'
 
 export type WindowRole =
   | { kind: 'main' }
   | { kind: 'quicknote' }
   | { kind: 'sticky'; doc: string }
+  | { kind: 'doc'; doc: string }
 
 /** 当前窗口的 label —— 主窗口是 main，靠它分辨自己是谁，不依赖 URL */
 function currentLabel(): string {
@@ -113,6 +143,11 @@ function param(name: string): string | null {
 export function windowRole(): WindowRole {
   const label = currentLabel()
   if (label === 'quicknote') return { kind: 'quicknote' }
+  if (label.startsWith(DOC_PREFIX)) {
+    // 十六进制里没有 '-'，第一段就是文档名
+    const doc = decodeHex(label.slice(DOC_PREFIX.length).split('-')[0])
+    if (doc) return { kind: 'doc', doc }
+  }
   if (label.startsWith(STICKY_PREFIX)) {
     const doc = decodeHex(label.slice(STICKY_PREFIX.length))
     if (doc) return { kind: 'sticky', doc }

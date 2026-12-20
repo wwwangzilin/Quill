@@ -10,7 +10,7 @@ use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 /// 一阵连续写入（保存、git 切分支、同步）静默这么久才通知一次
 const QUIET: Duration = Duration::from_millis(300);
@@ -82,7 +82,12 @@ where
 
 pub fn start(app: AppHandle, dir: PathBuf) -> notify::Result<VaultWatcher> {
     let watcher = watch_dir(dir, move |names| {
-        let _ = app.emit_to("main", "quill:vault-changed", names);
+        // 主窗口 + 所有完整编辑窗口都要知道（便签 / 磁贴不处理这个事件，不发）
+        for (label, _) in app.webview_windows() {
+            if label == "main" || label.starts_with("doc-") {
+                let _ = app.emit_to(label.as_str(), "quill:vault-changed", names.clone());
+            }
+        }
     })?;
     Ok(VaultWatcher(Mutex::new(watcher)))
 }

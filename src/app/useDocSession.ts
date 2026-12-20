@@ -46,6 +46,8 @@ export interface SessionUi {
   prepareForDocSwitch: () => Promise<boolean>
   /** 进长文本模式（按章节窗口化加载，可编辑） */
   openLongform: (file: string, title: string, allowExit?: boolean) => void
+  /** 新窗口：启动时直接打开这一篇（找不到才退回「上次最后看的那篇」） */
+  startDocId?: string
 }
 
 /**
@@ -62,6 +64,7 @@ export function useDocSession(ui: SessionUi) {
     setReaderOpen,
     prepareForDocSwitch,
     openLongform,
+    startDocId,
   } = ui
 
   const [docs, setDocs] = useState<DocMeta[]>([])
@@ -343,7 +346,10 @@ export function useDocSession(ui: SessionUi) {
       // 启动时也走同一个打开入口：大文档在这里同样要进长文本模式，
       // 否则「自动判定」只在手动切文档时生效，一重启就漏了
       // 打开上次最后看的那篇（而不是列表第一篇 = 最近修改的那篇）
-      const startId = pickStartDoc(list, readMru())
+      const startId =
+        startDocId && list.some((d) => d.id === startDocId)
+          ? startDocId
+          : pickStartDoc(list, readMru())
       if (startId && !cancelled) void openDoc(startId)
       setReady(true)
     })()

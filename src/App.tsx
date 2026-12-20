@@ -17,6 +17,15 @@ import { loadActive as sprintActive } from './core/sprint'
 import ToastHost from './ui/ToastHost'
 import WelcomeBackHost from './ui/WelcomeBackHost'
 import { toast } from './ui/toast'
+import { pickStartDoc } from './core/startDoc'
+import {
+  closeSelf,
+  isTauri,
+  markWindowReady,
+  openDocWindow,
+  reportWindowDoc,
+  windowRole,
+} from './core/windows'
 import { useSetting } from './core/settings'
 import ShortcutsPanel from './ui/ShortcutsPanel'
 import StatsPanel from './ui/StatsPanel'
@@ -153,7 +162,16 @@ export default function App() {
    * 标签页：只是「打开过哪几篇」的序列。
    * 每篇的内容状态仍然只在 useDocSession 里 —— 标签不复制一份数据。
    */
+  /**
+   * 多窗口：这是不是「在新窗口中打开」开出来的完整编辑窗口。
+   * 它的标签 / 固定 / MRU 只活在这个窗口的内存里 —— 这三份在 localStorage 里是整个应用共用的一份，
+   * 新窗口再去读写，会把主窗口的标签栏冲掉。
+   */
+  const role = useMemo(() => windowRole(), [])
+  const secondary = role.kind === 'doc'
+  const startDocId = role.kind === 'doc' ? role.doc : undefined
   const [tabs, setTabs] = useState<string[]>(() => {
+    if (startDocId) return [startDocId]
     try {
       const raw = localStorage.getItem('quill:tabs')
       const arr = raw ? (JSON.parse(raw) as unknown) : []
@@ -165,12 +183,12 @@ export default function App() {
   /** 分屏右栏对照哪一篇（null = 不分屏） */
   const [splitId, setSplitId] = useState<string | null>(null)
   /** 固定住的标签：排在前面，重启后还在 */
-  const [pinned, setPinned] = useState<string[]>(() => readList('quill:pins'))
+  const [pinned, setPinned] = useState<string[]>(() => (secondary ? [] : readList('quill:pins')))
   /**
    * 最近使用顺序（MRU）。**和标签排列是两回事**：标签按你的排法，MRU 按你实际打开的先后。
    * 关掉当前标签时先回最近用过的那篇，而不是标签栏里相邻的那篇。
    */
-  const [mru, setMru] = useState<string[]>(() => readList('quill:mru'))
+  const [mru, setMru] = useState<string[]>(() => (startDocId ? [startDocId] : readList('quill:mru')))
   /** 小说阅读视图：左边章节目录，右边正文按栏排（跟编辑模式完全分开，只读） */
   const [readerOpen, setReaderOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
@@ -252,6 +270,7 @@ export default function App() {
     setReaderOpen,
     prepareForDocSwitch,
     openLongform,
+    startDocId,
   })
 
   /** 标签的展示顺序：固定的在前，其余按用户排的顺序 */
@@ -475,22 +494,22 @@ export default function App() {
     importPaths,
   } = useExportImport({ docRef, liveRef, editorRef, refreshDocs, onPrint: () => setPrintOpen(true) })
   // 双击 .md / .txt / .epub 或再开一次 Quill 时，把文件导入并打开
-  useOpenWith({ importPaths, openDoc })
+  useOpenWith({ importPaths, openDoc, enabled: !secondary })
   // 每日阅读提醒（到点、今天还没读够 → 系统通知）
-  useReadingReminder()
+  useReadingReminder(!secondary)
   const { desk, autostart, applyDesk, applyAutostart } = useDesktopPrefs()
-  useUpdateCheck()
+  useUpdateCheck(!secondary)
 
   // 标签栏 / 固定 / MRU 都记在本地：下次打开还是那几篇、那几篇是固定的
   useEffect(() => {
-    writeList('quill:tabs', tabs)
-  }, [tabs])
+    if (!secondary) writeList('quill:tabs', tabs)
+  }, [tabs, secondary])
   useEffect(() => {
-    writeList('quill:pins', pinned)
-  }, [pinned])
+    if (!secondary) writeList('quill:pins', pinned)
+  }, [pinned, secondary])
   useEffect(() => {
-    writeList('quill:mru', mru)
-  }, [mru])
+    if (!secondary) writeList('quill:mru', mru)
+  }, [mru, secondary])
 
   // 当前这篇进 MRU 头部（关标签时的回退顺序就靠它）
   useEffect(() => {
@@ -538,6 +557,7 @@ export default function App() {
   // 桌面版：全局快捷键唤起时，Rust 侧会发这个事件
   useEffect(() => {
     if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return
+    if (secondary) return // 这个事件是广播的；只让主窗口弹，不然每个窗口各弹一个
     let unlisten: (() => void) | undefined
     void (async () => {
       try {
@@ -548,7 +568,7 @@ export default function App() {
       }
     })()
     return () => unlisten?.()
-  }, [])
+  }, [secondary])
 
   /*
    * 设置面板只有这一份。
@@ -590,6 +610,105 @@ export default function App() {
     const flushChapter = longformFlushRef.current
     return flushChapter ? flushChapter() : flush()
   }, [flush])
+
+  /* ---------------- 多窗口 ---------------- */
+
+  const activeDocId = longform?.id ?? heavyOutline?.id ?? doc?.id ?? null
+
+  // 告诉 Rust 本窗口开着哪一篇：别处再点这一篇时直接聚焦过来，不重复开
+  useEffect(() => {
+    void reportWindowDoc(activeDocId)
+  }, [activeDocId])
+
+  // 新窗口：渲染出来了就报到（10 秒不报到会被看门狗关掉，免得留下关不掉的白窗）
+  useEffect(() => {
+    if (secondary) void markWindowReady()
+  }, [secondary])
+
+  // 新窗口点 ×：Rust 先拦住并发来这个事件，存完再关。自动保存有 ~1.4 秒防抖，直接关会吞字。
+  const flushActiveRef = useRef(flushActiveEditor)
+  flushActiveRef.current = flushActiveEditor
+  useEffect(() => {
+    if (!secondary || !isTauri()) return
+    let alive = true
+    let off: (() => void) | undefined
+    let busy = false
+    let lastFail = 0
+    void (async () => {
+      try {
+        const { listen } = await import('@tauri-apps/api/event')
+        const un = await listen('quill:close-requested', async () => {
+          // 上一次没存下来、用户又点了一次关闭：这是明确要关，不再拦
+          if (Date.now() - lastFail < 8000) {
+            await closeSelf()
+            return
+          }
+          if (busy) return
+          busy = true
+          let ok = false
+          try {
+            ok = await flushActiveRef.current()
+          } catch {
+            ok = false
+          }
+          busy = false
+          if (ok) {
+            await closeSelf()
+          } else {
+            lastFail = Date.now()
+            toast.error('这一篇还没能存下来', '窗口先留着；8 秒内再点一次关闭会直接关掉（没存的改动会丢）')
+          }
+        })
+        if (alive) off = un
+        else un()
+      } catch {
+        /* 浏览器模式没有 Tauri API */
+      }
+    })()
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [secondary])
+
+  /**
+   * 把一篇文档放到新窗口里（侧栏右键 / 标签右键 / 把标签拖出窗口）。
+   * 这篇已经在别的窗口当前打开 → 只聚焦那个窗口。
+   * 新开了窗口的话，这个窗口里的这个标签就「搬走」（像浏览器的把标签拖成新窗口）。
+   */
+  const openInNewWindow = useCallback(
+    async (id: string, pos?: { x: number; y: number }) => {
+      const active = longform?.id ?? heavyOutline?.id ?? docRef.current?.id
+      // 新窗口是从磁盘读的：当前窗口里还没落盘的字必须先存下去
+      if (id === active && !(await flushActiveEditor())) {
+        toast.error('没能在新窗口打开', '这一篇还没存下来，先处理保存问题')
+        return
+      }
+      let res: 'opened' | 'focused'
+      try {
+        res = await openDocWindow(id, pos)
+      } catch (e) {
+        toast.error('新窗口打开失败', String(e))
+        return
+      }
+      if (res !== 'opened' || !orderedTabs.includes(id)) return
+      const remaining = orderedTabs.filter((x) => x !== id)
+      if (remaining.length === 0) {
+        // 这是本窗口唯一的标签：换一篇别的顶上，别让同一篇在两个窗口里同时开着
+        const other = pickStartDoc(
+          docs.filter((d) => d.id !== id),
+          mru.filter((m) => m !== id),
+        )
+        if (!other) return
+        setTabs([other])
+        setSplitId((cur) => (cur === id ? null : cur))
+        openInTab(other)
+        return
+      }
+      closeTab(id)
+    },
+    [longform?.id, heavyOutline?.id, flushActiveEditor, orderedTabs, docs, mru, openInTab, closeTab],
+  )
 
   useAppShortcuts({
     flush: flushActiveEditor,
@@ -900,6 +1019,7 @@ export default function App() {
           onTagFilter={setActiveTag}
           onOpenTrash={() => setTrashOpen(true)}
           onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenInNewWindow={(id) => void openInNewWindow(id)}
         />
 
         <div className="main">
@@ -916,6 +1036,8 @@ export default function App() {
               onCloseRight={closeRight}
               onTogglePin={togglePin}
               onReorder={reorderTabs}
+              onOpenInWindow={(id) => void openInNewWindow(id)}
+              onTearOff={(id, x, y) => void openInNewWindow(id, { x, y })}
               onToggleSplit={() =>
                 setSplitId((cur) =>
                   cur ? null : (longform?.id ?? heavyOutline?.id ?? docRef.current?.id ?? null),

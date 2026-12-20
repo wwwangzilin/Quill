@@ -649,6 +649,105 @@ async fn open_sticky(app: tauri::AppHandle, doc: String, title: String) -> Resul
     Ok(())
 }
 
+/// 多窗口：登记「哪个窗口此刻正开着哪一篇」（主窗口 + 完整编辑窗口）。
+/// 用来在「新窗口打开」时认出这篇已经在别的窗口里了，直接把那个窗口叫到前面，
+/// 而不是再开一个、让同一篇被两个编辑器同时写。
+#[derive(Default)]
+struct DocWindows(Mutex<HashMap<String, String>>);
+
+/// 前端报告：本窗口当前打开的是哪一篇（None = 没有）
+#[tauri::command]
+fn report_window_doc(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, DocWindows>,
+    doc: Option<String>,
+) {
+    if let Ok(mut m) = state.0.lock() {
+        match doc {
+            Some(d) => {
+                m.insert(window.label().to_string(), d);
+            }
+            None => {
+                m.remove(window.label());
+            }
+        }
+    }
+}
+
+/// 完整编辑窗口的 label：`doc-<文档名十六进制>-<毫秒时间戳十六进制>`。
+/// 时间戳保证同一篇先后开两次也不会撞 label；两段都只含 [0-9a-f]，不会带 `-`。
+fn doc_label(doc: &str) -> String {
+    let mut s = String::from("doc-");
+    for b in doc.as_bytes() {
+        s.push_str(&format!("{b:02x}"));
+    }
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    s.push_str(&format!("-{ms:x}"));
+    s
+}
+
+/// 在新窗口里打开一篇文档（完整编辑器，不是置顶小窗）。
+///
+/// 这篇已经是别的窗口的当前文档 → 只把那个窗口叫到前面，返回 "focused"；
+/// 否则新建窗口，返回 "opened"。`x` / `y` 是新窗口左上角的逻辑坐标（拖出标签时用），
+/// 不给就居中。
+///
+/// 同样**必须是 async**（Windows 上同步命令里建窗口会死锁，见 toggle_quicknote_at）。
+#[tauri::command]
+async fn open_doc_window(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, DocWindows>,
+    doc: String,
+    x: Option<f64>,
+    y: Option<f64>,
+) -> Result<String, String> {
+    let me = window.label().to_string();
+    let existing = state.0.lock().ok().and_then(|m| {
+        m.iter()
+            .find(|(label, d)| **label != me && **d == doc)
+            .map(|(label, _)| label.clone())
+    });
+    if let Some(label) = existing {
+        if let Some(w) = app.get_webview_window(&label) {
+            let _ = w.show();
+            let _ = w.unminimize();
+            let _ = w.set_focus();
+            return Ok("focused".into());
+        }
+        // 登记表里有、窗口已经没了：清掉，当作没开过
+        if let Ok(mut m) = state.0.lock() {
+            m.remove(&label);
+        }
+    }
+
+    let label = doc_label(&doc);
+    let mut builder = WebviewWindowBuilder::new(&app, &label, child_url())
+        .title("Quill")
+        .inner_size(1100.0, 780.0)
+        .min_inner_size(920.0, 620.0)
+        .decorations(false)
+        .shadow(true)
+        .resizable(true)
+        .background_color(WINDOW_BG);
+    builder = match (x, y) {
+        (Some(x), Some(y)) => builder.position(x, y),
+        _ => builder.center(),
+    };
+    builder
+        .build()
+        .map_err(|e| format!("创建文档窗口失败: {e}"))?;
+    if let Ok(mut m) = state.0.lock() {
+        m.insert(label.clone(), doc.clone());
+    }
+    log::info!("文档窗口已创建 {label}（{doc}）");
+    arm_watchdog(app.clone(), label);
+    Ok("opened".into())
+}
+
 /// 小窗口自己关自己
 #[tauri::command]
 async fn close_self(window: tauri::WebviewWindow) -> Result<(), String> {
@@ -730,6 +829,7 @@ pub fn run() {
             queue_open(app, paths_from_args(&argv, Some(std::path::Path::new(&cwd))));
         }))
         .manage(ReadyWindows::default())
+        .manage(DocWindows::default())
         .manage(PendingOpen::default())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -821,14 +921,29 @@ pub fn run() {
             Ok(())
         })
         // 点 × 默认收进托盘：主进程活着，Ctrl+Space 的快速便签才一直可用
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
                 if window.label() == "main" && desktop::current(window.app_handle()).close_to_tray {
                     api.prevent_close();
                     let _ = window.hide();
                     log::info!("主窗口已收进托盘（便签快捷键仍然可用）");
+                } else if window.label().starts_with("doc-") {
+                    // 完整编辑窗口：自动保存有 ~1.4 秒的防抖，直接关会吞掉最后几个字。
+                    // 先拦住，让前端把没落盘的存完，再由前端调 close_self 真正关掉。
+                    api.prevent_close();
+                    let _ = window
+                        .app_handle()
+                        .emit_to(window.label(), "quill:close-requested", ());
                 }
             }
+            tauri::WindowEvent::Destroyed => {
+                if let Some(state) = window.app_handle().try_state::<DocWindows>() {
+                    if let Ok(mut m) = state.0.lock() {
+                        m.remove(window.label());
+                    }
+                }
+            }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             vault_info,
@@ -879,6 +994,8 @@ pub fn run() {
             toggle_quicknote,
             open_quicknote,
             open_sticky,
+            open_doc_window,
+            report_window_doc,
             close_self,
             is_sticky,
             window_ready,

@@ -39,12 +39,15 @@ export function useOpenWith(opts: {
   /** 导入这些路径，成功返回 true（已自带提示 toast） */
   importPaths: (paths: string[]) => Promise<boolean>
   openDoc: (id: string) => Promise<void>
+  /** 只有主窗口处理「用 Quill 打开」；新开的文档窗口不要抢这份队列 */
+  enabled?: boolean
 }) {
   const optsRef = useRef(opts)
   optsRef.current = opts
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return
+    if (optsRef.current.enabled === false) return
     let alive = true
     let unlisten: (() => void) | undefined
     let busy = false

@@ -25,8 +25,9 @@ export async function notifyNow(title: string, body: string): Promise<boolean> {
  * Rust 拿不到。主窗口收进托盘后页面照样在跑（只是定时器被系统放慢到约每分钟一次），
  * 对「几点几分提醒」这个精度够用。
  */
-export function useReadingReminder() {
+export function useReadingReminder(enabled = true) {
   useEffect(() => {
+    if (!enabled) return // 多窗口：只有主窗口发提醒，别每开一个窗口就多一条通知
     if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return
     let busy = false
     const tick = async () => {
@@ -57,5 +58,5 @@ export function useReadingReminder() {
     void tick()
     const id = window.setInterval(() => void tick(), 30_000)
     return () => window.clearInterval(id)
-  }, [])
+  }, [enabled])
 }
