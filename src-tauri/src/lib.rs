@@ -1021,6 +1021,21 @@ pub fn run() {
         .expect("error while building tauri application");
 
     app.run(|app_handle, event| {
+        // 用户关窗口引起的退出请求（code 为 None）：只要还有别的窗口开着，就别退出。
+        // 主窗口关掉后文档窗口 / 便签 / 磁贴还应当继续存在；
+        // 程序自己调的 app.exit(0)（托盘「退出」）带 code，不受影响。
+        if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
+            if code.is_none() {
+                let others = app_handle
+                    .webview_windows()
+                    .keys()
+                    .filter(|label| *label != "main")
+                    .count();
+                if others > 0 {
+                    api.prevent_exit();
+                }
+            }
+        }
         // 退出前补一次同步（内部有 6 秒超时，绝不会把退出卡住）
         if let tauri::RunEvent::ExitRequested { .. } = event {
             desktop::sync_on_exit(app_handle);
